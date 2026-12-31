@@ -9,7 +9,7 @@ use rustwin_core::gfx::{Bitmap, Canvas, Font, Gfx, RectF, contains, rect};
 use rustwin_core::log;
 use rustwin_core::material::{self, Applied, Material, Shape};
 use rustwin_core::miniature::Stand;
-use rustwin_core::tasks::{focus, is_minimized};
+use rustwin_core::tasks::{ask_to_close, focus, is_minimized};
 use rustwin_core::theme::{Color, Theme};
 use rustwin_core::thumbnail::Thumbnail;
 use rustwin_core::tiles::tile;
@@ -225,9 +225,7 @@ impl Peek {
                 focus(window);
             }
             // The dock finds out that it is gone, and shows the rest.
-            Spot::Close(i) => {
-                let _ = unsafe { PostMessageW(Some(self.shown[i].window), WM_SYSCOMMAND, WPARAM(SC_CLOSE as usize), LPARAM(0)) };
-            }
+            Spot::Close(i) => ask_to_close(self.shown[i].window),
         }
     }
 }

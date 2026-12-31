@@ -1,12 +1,10 @@
 //! Lo que los atajos hacen con las ventanas: cerrarlas, minimizarlas y ocultarlas.
 
 use crate::engine::Action;
-use rustwin_core::tasks::{Identifier, app_windows, is_minimized};
+use rustwin_core::tasks::{self, Identifier, app_windows, is_minimized};
 use rustwin_core::win::window_pid;
-use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
-use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_STYLE, GetWindowLongPtrW, PostMessageW, SC_CLOSE, SW_MINIMIZE, ShowWindowAsync, WINDOW_STYLE, WM_SYSCOMMAND, WS_MINIMIZEBOX, WS_SYSMENU,
-};
+use windows::Win32::Foundation::HWND;
+use windows::Win32::UI::WindowsAndMessaging::{GWL_STYLE, GetWindowLongPtrW, WINDOW_STYLE, WS_MINIMIZEBOX, WS_SYSMENU};
 
 /// Las ventanas a la vista del programa de una, y las de los demás.
 fn siblings(front: HWND) -> (Vec<HWND>, Vec<HWND>) {
@@ -21,7 +19,7 @@ fn siblings(front: HWND) -> (Vec<HWND>, Vec<HWND>) {
 
 fn minimize(windows: Vec<HWND>) {
     for hwnd in windows {
-        let _ = unsafe { ShowWindowAsync(hwnd, SW_MINIMIZE) };
+        tasks::minimize(hwnd);
     }
 }
 
@@ -45,7 +43,7 @@ pub fn perform(action: Action, front: HWND) {
                 windows.push(front);
             }
             for hwnd in windows {
-                let _ = unsafe { PostMessageW(Some(hwnd), WM_SYSCOMMAND, WPARAM(SC_CLOSE as usize), LPARAM(0)) };
+                tasks::ask_to_close(hwnd);
             }
         }
         _ => {}

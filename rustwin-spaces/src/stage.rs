@@ -5,7 +5,7 @@
 use crate::arrange::arrange;
 use crate::model::{Id, MOST, Model};
 use crate::sheet::{Card, Look, Pose, Poses, Sheet, Small};
-use crate::side::shadow_of;
+use crate::side::{Badge, icon_size, icons_at, shadow_of};
 use crate::windows_now::{has_painted, hwnd as window, id, loose, parts_of, rect_of, unpack};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -125,6 +125,9 @@ struct Item {
     /// How much it is turned and how much of it is seen, which only changes in stage mode, and where both go.
     pose: [Spring; 2],
     pose_goal: [f32; 2],
+    /// How much of the icons of its set is seen, which only goes with the first window of each one, and where it goes.
+    icons: Spring,
+    icons_goal: f32,
     /// How much it is the window in use, whose shadow is another.
     used: Spring,
     /// Of the picture as Windows gives it, and the part of it that is shown when it is not all.
@@ -457,6 +460,8 @@ impl Stage {
                 sides: Default::default(),
                 pose: [Spring::at(0.0), Spring::at(1.0)],
                 pose_goal: [0.0, 1.0],
+                icons: Spring::default(),
+                icons_goal: 0.0,
                 used: Spring::at(if part == front { 1.0 } else { 0.0 }),
                 size,
                 cut,
@@ -711,11 +716,12 @@ impl Stage {
         RectF { left: r.left - x, top: r.top - y, right: r.right - x, bottom: r.bottom - y }
     }
 
-    /// `poses` are those of the windows that are at the side in stage mode.
-    pub fn overview(&self, model: &Model, poses: &Poses) -> Result<()> {
+    /// `poses` are those of the windows that are at the side in stage mode, and `badges` the icons of their sets.
+    pub fn overview(&self, model: &Model, poses: &Poses, badges: &[Badge]) -> Result<()> {
         self.prepare()?;
         self.collect(model, true, None, Vec::new(), |_| true);
         self.rest(poses, true);
+        self.dress(badges, true);
         self.at.set(Spring::at(model.current as f32));
         self.goal.set(model.current as f32);
         self.grown.set(Spring::at(model.spaces.len() as f32));
@@ -768,8 +774,9 @@ impl Stage {
     }
 
     /// Takes the windows back to their places, in the space where it is going. `front` is the one that will be in use, and
-    /// `poses` are those of the windows that go to the side in stage mode.
-    pub fn leave(&self, to: usize, front: Option<Id>, poses: &Poses) {
+    /// `poses` are those of the windows that go to the side in stage mode, with the icons of their sets.
+    pub fn leave(&self, to: usize, front: Option<Id>, poses: &Poses, badges: &[Badge]) {
+        self.dress(badges, false);
         self.crown(to, front);
         self.goal.set(to as f32);
         self.mode.set(Mode::Leaving);
@@ -779,15 +786,39 @@ impl Stage {
         self.clock.wake();
     }
 
+    /// Gives the sets of the side their icons, which go with their first window. They were there and go away, or come if
+    /// it is not `leaving` from there. The windows of each set are one over another in the same order as there.
+    fn dress(&self, badges: &[Badge], leaving: bool) {
+        let view = self.view.borrow();
+        let Some((view, sheet)) = view.as_ref().and_then(|v| Some((v, v.sheet.as_ref()?))) else { return };
+        let mut items = self.items.borrow_mut();
+        items.iter_mut().for_each(|i| i.icons_goal = 0.0);
+        for badge in badges {
+            for (deep, id) in badge.windows.iter().enumerate().rev() {
+                for item in items.iter_mut().filter(|i| i.owner == *id) {
+                    let Picture::Card(card) = &mut item.picture else { continue };
+                    if let (0, true, Some(icons)) = (deep, item.part == window(item.owner), &badge.icons) {
+                        match sheet.dress(&view.gfx, card, icons) {
+                            Ok(()) if leaving => item.icons = Spring::at(badge.much),
+                            Ok(()) => item.icons_goal = badge.much,
+                            Err(e) => log!("icons of a set: {e}"),
+                        }
+                    }
+                    card.raise(None);
+                }
+            }
+        }
+    }
+
     /// The model changed while the overview is on screen.
     pub fn follow(&self, model: &Model) {
         let before = self.items.take();
-        let kept: Vec<(HWND, RectF, [Spring; 4])> = before.iter().map(|i| (i.part, i.shown, i.sides)).collect();
+        let kept: Vec<Moving> = before.iter().map(Item::moving).collect();
         self.collect(model, true, None, before, |_| true);
         for item in self.items.borrow_mut().iter_mut() {
             // From where it was seen, if it was, and without stopping.
-            if let Some((_, shown, sides)) = kept.iter().find(|(part, ..)| *part == item.part) {
-                (item.shown, item.sides) = (*shown, *sides);
+            if let Some(k) = kept.iter().find(|k| k.part == item.part) {
+                (item.shown, item.sides, item.icons) = (k.shown, k.sides, k.icons);
             }
         }
         self.goal.set(model.current as f32);
@@ -1006,6 +1037,8 @@ impl Stage {
                 pose.go(goal, elapsed, SOFT, 0.002);
                 moving |= *pose != Spring::at(goal);
             }
+            item.icons.go(item.icons_goal, elapsed, SOFT, 0.004);
+            moving |= item.icons != Spring::at(item.icons_goal);
         }
         self.clock.keep(moving);
         moving
@@ -1182,6 +1215,8 @@ impl Stage {
                     let (straight, turned) = (bend(item, &r), ROUND * self.scale_of(item.monitor));
                     card.shade(if item.flat { item.smallness(&r) } else { 1.0 }, item.used.value);
                     card.pose(&Pose { r, turn, opacity: opacity * item.pose[1].value, round: straight + (turned - straight) * turn.clamp(0.0, 1.0) });
+                    let scale = self.scale_of(item.monitor);
+                    card.place_badge(badge_at(&r, scale, item.icons.value), opacity * item.pose[1].value * item.icons.value);
                 }
                 Picture::Plain(picture) => picture.show_within(r, if held { whole } else { monitor }, item.size, opacity),
             }
@@ -1656,11 +1691,12 @@ struct Moving {
     sides: [Spring; 4],
     pose: [Spring; 2],
     used: Spring,
+    icons: Spring,
 }
 
 impl Item {
     fn moving(&self) -> Moving {
-        Moving { part: self.part, shown: self.shown, sides: self.sides, pose: self.pose, used: self.used }
+        Moving { part: self.part, shown: self.shown, sides: self.sides, pose: self.pose, used: self.used, icons: self.icons }
     }
 
     fn size_at_home(&self) -> (f32, f32) {
@@ -1680,6 +1716,14 @@ impl Item {
         let down = (r.bottom - r.top) / (self.home.bottom - self.home.top).max(1.0);
         ((1.0 - self.zoom(r).max(down)) / 0.2).clamp(0.0, 1.0)
     }
+}
+
+/// Where the icons of a set go with its first window. In whole pixels at the side, as they are drawn there, and on the
+/// way wherever the window is, or they would tremble beside it.
+fn badge_at(r: &RectF, scale: f32, much: f32) -> (f32, f32) {
+    let (x, y) = icons_at(r, scale);
+    let (left, top) = (r.left - 5.0 * scale, r.bottom - icon_size(scale) * 0.6);
+    (left + (x - left) * much, top + (y - top) * much)
 }
 
 /// The curve of the corners of a window that is seen at `r`: as large as they are seen, but never so small that they
@@ -1927,6 +1971,18 @@ mod tests {
         let (after, end) = at(3, 3.0);
         assert_eq!(last[2].left, after[2].left);
         assert_eq!((after[2].right - after[2].left, after[2].left - after[1].left, end.left - after[2].left), (160.0, 176.0, 176.0));
+    }
+
+    #[test]
+    fn the_icons_of_a_set_leave_the_side_without_a_jump() {
+        let r = RectF { left: 30.4, top: 200.3, right: 190.4, bottom: 302.7 };
+        // There, exactly where the side draws them.
+        assert_eq!(badge_at(&r, 1.5, 1.0), icons_at(&r, 1.5));
+        // And on the way, less than a pixel from there.
+        for i in 0..=10 {
+            let (now, there) = (badge_at(&r, 1.5, i as f32 / 10.0), icons_at(&r, 1.5));
+            assert!((now.0 - there.0).abs() <= 0.5 && (now.1 - there.1).abs() <= 0.5);
+        }
     }
 
     #[test]

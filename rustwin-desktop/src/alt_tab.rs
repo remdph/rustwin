@@ -19,7 +19,7 @@ use rustwin_core::i18n::tr;
 use rustwin_core::gfx::{self, Bitmap, Canvas, Font, Gfx, Pixels, RectF, contains, measure, rect};
 use rustwin_core::ipc::SpacesOrder;
 use rustwin_core::process;
-use rustwin_core::log;
+use rustwin_core::{log, tasks};
 use rustwin_core::material::{self, Applied, Material, Shape};
 use rustwin_core::shell::images::app_icon;
 use rustwin_core::shortcuts::{self, Chord};
@@ -767,13 +767,13 @@ impl Session {
         let windows = &entries[self.selected.get()].windows;
         let chosen = self.window.get().map_or(&windows[..], |i| &windows[i..=i]);
         for hwnd in chosen {
-            let _ = unsafe { PostMessageW(Some(*hwnd), WM_SYSCOMMAND, WPARAM(SC_CLOSE as usize), LPARAM(0)) };
+            tasks::ask_to_close(*hwnd);
         }
     }
 
     fn hide(&self) {
         for hwnd in &self.entries.borrow()[self.selected.get()].windows {
-            let _ = unsafe { ShowWindowAsync(*hwnd, SW_MINIMIZE) };
+            tasks::minimize(*hwnd);
         }
     }
 

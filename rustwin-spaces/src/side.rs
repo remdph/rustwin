@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use rustwin_core::anim::{Clock, Spring};
 use rustwin_core::backdrop::Monitor;
-use rustwin_core::gfx::{Bitmap, Canvas, Gfx, RectF, Surface, contains, rect};
+use rustwin_core::gfx::{Bitmap, Canvas, Gfx, Pixels, RectF, Surface, contains, rect};
 use rustwin_core::miniature::{ROUND, has_dark_title};
 use rustwin_core::shell::images::ImageLoader;
 use rustwin_core::theme::{self, Color, Theme};
@@ -148,6 +148,16 @@ impl Entry {
         let (x, y) = (self.seat.place.left, self.seat.place.top);
         self.pose_of(id).map(|p| [p.r.left - x, p.r.top - y, p.r.right - x, p.r.bottom - y])
     }
+}
+
+/// The icons of a set, for who shows its windows instead of the side.
+pub struct Badge {
+    /// Those of the set. The icons are of the first one.
+    pub windows: Vec<Id>,
+    /// How much of them is seen.
+    pub much: f32,
+    /// `None` when they are not loaded yet.
+    pub icons: Option<Pixels>,
 }
 
 /// The icons of a set that has just gone to the middle. They go with it for a moment.
@@ -367,11 +377,57 @@ impl Side {
         self.wake();
     }
 
-    /// Without moving, because something else takes its place.
+    /// The icons of its sets: as they are seen now, or as they will be once everything is in its place.
+    pub fn badges(&self, now: bool) -> Vec<Badge> {
+        let view = self.view.borrow();
+        let s = self.monitor.scale;
+        let one = |(i, entry): (usize, &Entry)| {
+            let near = if now { entry.near.value } else { 0.0 };
+            let much = match now {
+                true => entry.icons.value * entry.there.value,
+                false if entry.seat.hidden => 0.0,
+                false => 1.0,
+            };
+            let first = entry.seat.windows.first().and_then(|id| entry.pictures.iter().find(|p| p.id == *id));
+            let loaded = entry.faces.iter().take(DEEP).any(|f| matches!(self.icons.borrow().get(&f.icon), Some(Some(_))));
+            let icons = first.filter(|_| loaded).and_then(|first| {
+                let size = icon_size(s);
+                let right = column(&self.monitor) - 6.0 * s - icons_at(&self.pose_now(i, entry, first).r, s).0;
+                let wide = if near > 0.01 { right } else { size * (1.0 + 0.82 * (entry.faces.len().clamp(1, DEEP) - 1) as f32) };
+                let drawn = view.gfx.offscreen(wide.ceil().max(1.0) as u32, size as u32, |c| {
+                    self.draw_label(c, &view, &entry.faces, (0.0, 0.0), right, 1.0, near);
+                    Ok(())
+                });
+                drawn.and_then(|b| view.gfx.read(&b)).inspect_err(|e| log!("side: icons: {e}")).ok()
+            });
+            Badge { windows: entry.seat.windows.clone(), much, icons }
+        };
+        self.entries.borrow().iter().enumerate().map(one).collect()
+    }
+
+    /// Everything is in its place at once: whoever was showing it has brought it there.
+    fn rest(&self) {
+        self.ghosts.borrow_mut().clear();
+        for entry in self.entries.borrow_mut().iter_mut() {
+            entry.top = Spring::at(entry.seat.place.top);
+            entry.there = Spring::at(if entry.seat.hidden { 0.0 } else { 1.0 });
+            (entry.near, entry.icons) = (Spring::at(0.0), Spring::at(1.0));
+            let mut pictures = std::mem::take(&mut entry.pictures);
+            for shown in &mut pictures {
+                shown.sides = entry.goal_of(shown.id).unwrap_or_default().map(Spring::at);
+                shown.seen = Spring::at(entry.pose_of(shown.id).map_or(0.0, |p| p.opacity));
+                shown.shade = Spring::at(1.0);
+            }
+            entry.pictures = pictures;
+        }
+    }
+
+    /// Without moving, because something else takes its place, or leaves it.
     pub fn show_now(&self, on: bool) {
         self.leaves.set(!on);
         self.out.set(Spring::at(if on { 0.0 } else { 1.0 }));
         if on {
+            self.rest();
             self.paint();
         }
         for hwnd in [self.hwnd, self.pad] {
@@ -606,13 +662,17 @@ impl Side {
         if now.opacity <= 0.01 || held {
             return;
         }
-        let size = icon_size(s);
         // A plain picture is over everything that is drawn.
         let (x, y) = if view.sheet.is_some() { icons_at(&now.r, s) } else { ((now.r.left + dx - 5.0 * s).round(), now.r.bottom.round()) };
-        let x = self.draw_icons(c, &entry.faces, (x, y), now.opacity);
-        let near = entry.near.value * now.opacity;
-        let names: Vec<&str> = entry.faces.iter().map(|f| f.name.as_str()).collect();
-        let right = column(&self.monitor) - 6.0 * s;
+        self.draw_label(c, view, &entry.faces, (x, y), column(&self.monitor) - 6.0 * s, now.opacity, entry.near.value * now.opacity);
+    }
+
+    /// The icons, and beside them as much as `near` of the names, which end before `right`.
+    #[allow(clippy::too_many_arguments)]
+    fn draw_label(&self, c: &Canvas, view: &View, faces: &[Face], (x, y): (f32, f32), right: f32, opacity: f32, near: f32) {
+        let (s, size) = (self.monitor.scale, icon_size(self.monitor.scale));
+        let x = self.draw_icons(c, faces, (x, y), opacity);
+        let names: Vec<&str> = faces.iter().map(|f| f.name.as_str()).collect();
         let Ok(layout) = view.gfx.layout(&names.join(", "), &view.fonts.small, (right - x - 22.0 * s).max(1.0), 20.0 * s) else { return };
         if near > 0.01 {
             let (left, wide) = (x + 6.0 * s, rustwin_core::gfx::measure(&layout).0.min(right - x - 22.0 * s));

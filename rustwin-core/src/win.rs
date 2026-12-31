@@ -373,9 +373,16 @@ pub const DESKTOP_LEFT: u32 = 1;
 
 /// Whether a message asks the program to close so that an installer can replace files, rather than because
 /// Windows is shutting down. A desktop has to refuse: the user would be left without one.
+///
+/// Windows says the same when it restarts to finish an update, or opening again what was open. That is the user leaving,
+/// and nothing of RustWin may stand in the way.
 pub fn is_for_an_installer(msg: u32, l: LPARAM) -> bool {
-    const ENDSESSION_CLOSEAPP: isize = 1;
-    msg == WM_QUERYENDSESSION && l.0 & ENDSESSION_CLOSEAPP != 0
+    msg == WM_QUERYENDSESSION && is_only_to_close(l.0, crate::session::is_ending())
+}
+
+fn is_only_to_close(why: isize, ending: bool) -> bool {
+    const CLOSE_APP: isize = 1;
+    !ending && why == CLOSE_APP
 }
 
 /// Runs the program until its window closes.
@@ -417,6 +424,15 @@ pub fn run_message_loop() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nothing_stands_in_the_way_of_a_shutdown() {
+        const SIGN_OUT: isize = 0x8000_0000;
+        assert!(is_only_to_close(1, false));
+        // Shutting down, and doing it to finish an update.
+        assert!(!is_only_to_close(0, false) && !is_only_to_close(1, true));
+        assert!(!is_only_to_close(SIGN_OUT, false) && !is_only_to_close(SIGN_OUT | 1, false));
+    }
     use std::time::{Duration, Instant};
     use windows::Win32::Foundation::LRESULT;
     use windows::Win32::Graphics::Gdi::{InvalidateRect, ValidateRect};

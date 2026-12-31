@@ -6,19 +6,19 @@
 //! user can open, and can ask for the few things that are here and nothing else: it never runs a command that it is told.
 //! It only listens to the window of RustWin: any other program of the user would get through it what Windows denies it.
 
-use crate::engine::{self, Engine, Report};
+use crate::engine::{self, Engine, Job, Report};
 use crate::starters::{self, Entry, Kind};
 use crate::trust::goes_with;
 use crate::tuning::{Mode, Tuning};
 use rustwin_core::i18n::tr;
 use rustwin_core::reg::{self, HKLM};
-use rustwin_core::win::{Handle, create_window, process_path, register_class, run_message_loop};
-use rustwin_core::{log, process};
+use rustwin_core::win::{Handle, create_window, process_path, register_class, run_message_loop, window_pid};
+use rustwin_core::{ipc, log, process};
 use rustwin_keyboard::everywhere;
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 use windows::Win32::Foundation::{ERROR_PIPE_CONNECTED, GetLastError, HANDLE, HLOCAL, HWND, LPARAM, LRESULT, LocalFree, RECT, WPARAM};
@@ -28,11 +28,11 @@ use windows::Win32::Storage::FileSystem::{FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FL
 use windows::Win32::System::Pipes::*;
 use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows::Win32::System::TaskScheduler::{TASK_CREATE_OR_UPDATE, TASK_LOGON_INTERACTIVE_TOKEN};
-use windows::Win32::System::Threading::{OpenProcess, PROCESS_TERMINATE, TerminateProcess};
+use windows::Win32::System::Threading::{OpenProcess, PROCESS_TERMINATE, SetProcessShutdownParameters, TerminateProcess};
 use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::{BSTR, HSTRING, PCWSTR, w};
+use windows::core::{BSTR, HSTRING, PCWSTR};
 
 /// Its name in Program Files, for it to be told from the window.
 const PROGRAM: &str = "rustwin-supervisor.exe";
@@ -41,9 +41,9 @@ pub const INSTALL: &str = "--install-supervisor";
 pub const REMOVE: &str = "--remove-supervisor";
 
 /// Changes when the window and the supervisor stop understanding each other. With another one it has to be installed again.
-const PROTOCOL: u32 = 1;
+const PROTOCOL: u32 = 2;
 const NAME: &str = if cfg!(debug_assertions) { "RustWin Dev" } else { "RustWin" };
-const CLASS: PCWSTR = if cfg!(debug_assertions) { w!("RustWin.Supervisor.Dev") } else { w!("RustWin.Supervisor") };
+const CLASS: PCWSTR = ipc::SUPERVISOR_CLASS;
 const TIMER: usize = 1;
 /// How often it looks at everybody. Who comes to the front does not wait for it.
 const STEP: u32 = 1500;
@@ -61,6 +61,8 @@ pub enum Request {
     Starters { kind: Kind },
     Set { id: String, to: String },
     End { pids: Vec<u32> },
+    /// Who asks is a newer one: it takes the place of the copy.
+    Renew,
     Quit,
 }
 
@@ -78,6 +80,18 @@ pub struct Answer {
 static ENGINE: Mutex<Option<Engine>> = Mutex::new(None);
 /// The window that listens to Windows, for the threads that talk with the others.
 static WINDOW: OnceLock<isize> = OnceLock::new();
+
+/// One change at a time: services take a while, and another change in the middle would not know of them.
+static CHANGING: Mutex<()> = Mutex::new(());
+
+/// Changes something that has work to do with services. Meanwhile whoever has to wake up does.
+fn change(run: impl FnOnce(&mut Engine) -> Vec<Job>) {
+    let _one = CHANGING.lock().unwrap_or_else(|e| e.into_inner());
+    for job in with_engine(run).unwrap_or_default() {
+        let outcome = job.run();
+        with_engine(|e| e.note(job, outcome));
+    }
+}
 
 fn with_engine<R>(run: impl FnOnce(&mut Engine) -> R) -> Option<R> {
     ENGINE.lock().unwrap_or_else(|e| e.into_inner()).as_mut().map(run)
@@ -135,27 +149,55 @@ fn text(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
-/// Asks the one that is running to leave, and waits for it.
+/// Asks the one that is running to leave, and waits for it. One that does not listen is ended: what it had asleep wakes up
+/// then, or when the next one begins.
 fn dismiss() {
     if ask(&Request::Quit).is_ok() {
         std::thread::sleep(Duration::from_millis(600));
+    }
+    let is_one = |pid: &u32| process_path(*pid).is_some_and(|p| p.file_name().is_some_and(|n| n.to_string_lossy().to_lowercase().starts_with(PROGRAM)));
+    for pid in everywhere::folder().map(|f| process::running_in(&f)).unwrap_or_default().into_iter().filter(is_one) {
+        end(pid);
+    }
+}
+
+/// Puts a program where the copy is. One in use cannot be written over, but it can be put aside.
+fn replace_with(program: &Path) -> Result<PathBuf, String> {
+    let place = copy().ok_or("no program files")?;
+    let (new, old) = (place.with_extension("new"), place.with_extension("exe.old"));
+    std::fs::copy(program, &new).map_err(text)?;
+    // Looked at where nobody else can change it any more.
+    let own = std::env::current_exe().map_err(text)?;
+    if !goes_with(&new, &own) {
+        let _ = std::fs::remove_file(&new);
+        return Err("it is not from the same hands".into());
+    }
+    let _ = std::fs::remove_file(&old);
+    if place.exists() {
+        std::fs::rename(&place, &old).map_err(text)?;
+    }
+    std::fs::rename(&new, &place).map_err(text)?;
+    Ok(place)
+}
+
+/// After an update of RustWin, the copy becomes the new one too. The user has already given permission.
+pub fn keep_up() {
+    let own = std::env::current_exe().ok();
+    let differs = own.zip(copy()).is_some_and(|(own, copy)| std::fs::read(own).ok() != std::fs::read(copy).ok());
+    if is_ready()
+        && differs
+        && let Err(e) = ask(&Request::Renew)
+    {
+        log!("the supervisor stays as it was: {e}");
     }
 }
 
 /// Only works as administrator.
 pub fn install() -> Result<(), String> {
     let folder = everywhere::folder().ok_or("no program files")?;
-    let own = std::env::current_exe().map_err(text)?;
     std::fs::create_dir_all(&folder).map_err(text)?;
     dismiss();
-    let place = folder.join(PROGRAM);
-    if place.exists() {
-        // One in use cannot be written over, but it can be put aside.
-        let old = folder.join(format!("{PROGRAM}.old"));
-        let _ = std::fs::remove_file(&old);
-        std::fs::rename(&place, &old).map_err(text)?;
-    }
-    std::fs::copy(own, &place).map_err(text)?;
+    let place = replace_with(&std::env::current_exe().map_err(text)?)?;
     let user = everywhere::user().map_err(text)?;
     // The user may start it, and not change it.
     let rights = format!("D:P(A;;FA;;;BA)(A;;FA;;;SY)(A;;FRFX;;;{user})");
@@ -174,7 +216,8 @@ pub fn install() -> Result<(), String> {
 /// so that Windows asks only once. Only works as administrator.
 pub fn remove() -> Result<(), String> {
     dismiss();
-    Engine::recover();
+    *ENGINE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Engine::recover());
+    change(Engine::settle);
     if everywhere::is_installed() {
         let _ = everywhere::remove();
     }
@@ -263,14 +306,29 @@ fn remembered() -> Tuning {
 
 // Doing what it is asked for.
 
-fn do_it(request: Request) -> Answer {
+/// The program that takes the place of this one when it ends.
+static NEXT: OnceLock<PathBuf> = OnceLock::new();
+
+fn leave() {
+    change(Engine::end);
+    if let Some(hwnd) = WINDOW.get() {
+        let _ = unsafe { PostMessageW(Some(HWND(*hwnd as *mut _)), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+    }
+}
+
+/// `from`: the program that asks, which goes with this one.
+fn do_it(request: Request, from: Option<PathBuf>) -> Answer {
     let mut answer = Answer::default();
     match request {
         Request::Report => {}
         Request::Mode { tuning } => {
             remember(&tuning);
-            with_engine(|e| e.follow(tuning.options(tuning.mode)));
-            keep_looking();
+            // It looks at who comes to the front from now on, and not once the services have stopped.
+            change(|e| {
+                let jobs = e.follow(tuning.options(tuning.mode));
+                keep_looking();
+                jobs
+            });
         }
         Request::Starters { kind } => {
             answer.starters = Some(starters::all(kind));
@@ -287,12 +345,16 @@ fn do_it(request: Request) -> Answer {
             answer.refused = pids.into_iter().filter(|p| !end(*p)).collect();
             return answer;
         }
-        Request::Quit => {
-            with_engine(Engine::end);
-            if let Some(hwnd) = WINDOW.get() {
-                let _ = unsafe { PostMessageW(Some(HWND(*hwnd as *mut _)), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+        Request::Renew => {
+            match from.ok_or_else(|| "nobody knows who asks".to_owned()).and_then(|f| replace_with(&f)) {
+                Ok(place) => {
+                    let _ = NEXT.set(place);
+                    leave();
+                }
+                Err(e) => answer.trouble = e,
             }
         }
+        Request::Quit => leave(),
     }
     answer.report = with_engine(|e| e.report());
     answer
@@ -315,25 +377,27 @@ fn keep_looking() {
     }
 }
 
-/// Whether who is at the other side is the window of RustWin.
-fn is_ours(pipe: HANDLE) -> bool {
+/// Who is at the other side, if it is the window of RustWin.
+fn window_of(pipe: HANDLE) -> Option<PathBuf> {
     let mut pid = 0;
-    let known = unsafe { GetNamedPipeClientProcessId(pipe, &mut pid) }.is_ok();
-    let own = std::env::current_exe();
-    cfg!(debug_assertions) || known && process_path(pid).zip(own.ok()).is_some_and(|(theirs, own)| goes_with(&theirs, &own))
+    unsafe { GetNamedPipeClientProcessId(pipe, &mut pid) }.ok()?;
+    let (theirs, own) = (process_path(pid)?, std::env::current_exe().ok()?);
+    (cfg!(debug_assertions) || goes_with(&theirs, &own)).then_some(theirs)
 }
 
 fn serve(pipe: OwnedHandle) {
     let mut line = String::new();
-    if !is_ours(HANDLE(pipe.as_raw_handle())) {
-        return log!("another program tried to talk with the supervisor");
-    }
+    let Some(from) = window_of(HANDLE(pipe.as_raw_handle())) else {
+        // It may insist every second.
+        static SAID: std::sync::Once = std::sync::Once::new();
+        return SAID.call_once(|| log!("another program tried to talk with the supervisor"));
+    };
     let mut file = std::fs::File::from(pipe);
     if BufReader::new(Read::by_ref(&mut file).take(LONGEST)).read_line(&mut line).is_err() {
         return;
     }
     let answer = match serde_json::from_str(&line) {
-        Ok(request) => do_it(request),
+        Ok(request) => do_it(request, Some(from)),
         Err(e) => Answer { trouble: e.to_string(), ..Answer::default() },
     };
     let written = serde_json::to_string(&answer).unwrap_or_default() + "\n";
@@ -400,8 +464,19 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
                 }
             }
             WM_TIMER => _ = with_engine(Engine::look),
-            // Windows closes, or this program does.
-            WM_ENDSESSION if w.0 != 0 => _ = with_engine(Engine::end),
+            m if m == ipc::wake_message() => {
+                let pid = window_pid(HWND(w.0 as *mut _));
+                let woken = with_engine(|e| e.wake(pid)) == Some(true);
+                return LRESULT(if woken { ipc::WOKEN } else { 1 });
+            }
+            // Windows is about to ask everybody whether it may close, and who sleeps would not answer.
+            WM_QUERYENDSESSION => {
+                with_engine(|e| e.wait(true));
+                return LRESULT(1);
+            }
+            WM_ENDSESSION if w.0 != 0 => _ = with_engine(Engine::leave),
+            // Something else did not let it, or the user changed their mind.
+            WM_ENDSESSION => _ = with_engine(|e| e.wait(false)),
             WM_DESTROY => PostQuitMessage(0),
             _ => return DefWindowProcW(hwnd, msg, w, l),
         }
@@ -419,12 +494,22 @@ pub fn run() {
     if !engine::is_allowed() {
         return log!("the supervisor has no permission");
     }
-    let opened = rights().and_then(|r| open_pipe(r, true).map(|p| (r, p)));
+    // The one before may be leaving.
+    let mut opened = rights().and_then(|r| open_pipe(r, true).map(|p| (r, p)));
+    for _ in 0..20 {
+        if opened.is_ok() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+        opened = rights().and_then(|r| open_pipe(r, true).map(|p| (r, p)));
+    }
     let (described, pipe) = match opened {
         Ok(both) => both,
         // There is another one.
         Err(e) => return log!("the supervisor does not start: {e}"),
     };
+    // Before all the others when Windows closes: they have to be awake to be asked.
+    let _ = unsafe { SetProcessShutdownParameters(0x3FF, 0) };
     let engine = Engine::recover();
     *ENGINE.lock().unwrap() = Some(engine);
     register_class(CLASS, WNDCLASS_STYLES(0), Some(wndproc));
@@ -436,15 +521,27 @@ pub fn run() {
     // Whoever plays has to choose it again: with it, what opens when the session begins would fall asleep.
     let tuning = remembered();
     let mode = if tuning.mode == Mode::Gaming { Mode::Normal } else { tuning.mode };
-    with_engine(|e| e.follow(tuning.options(mode)));
-    keep_looking();
+    let _ = unsafe { ChangeWindowMessageFilterEx(hwnd, ipc::wake_message(), MSGFLT_ALLOW, None) };
     let raw = described.0 as usize;
-    std::thread::spawn(move || listen(pipe, raw));
-    log!("the supervisor is ready, in mode {mode:?}");
+    // Not here: while a service stops, this thread has to go on answering who asks to wake somebody up.
+    std::thread::spawn(move || {
+        change(|e| {
+            let jobs = e.follow(tuning.options(mode));
+            keep_looking();
+            std::thread::spawn(move || listen(pipe, raw));
+            log!("the supervisor is ready, in mode {mode:?}");
+            jobs
+        })
+    });
     unsafe { SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(on_front), 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS) };
     run_message_loop();
-    with_engine(Engine::end);
+    change(Engine::end);
     unsafe { LocalFree(Some(HLOCAL(raw as *mut _))) };
+    if let Some(next) = NEXT.get()
+        && let Err(e) = process::spawn(next, RUN)
+    {
+        log!("the new supervisor: {e}");
+    }
 }
 
 #[cfg(test)]
@@ -463,8 +560,8 @@ mod tests {
         assert!(matches!(read(r#"{"do":"mode","tuning":{"mode":"gaming"}}"#), Ok(Request::Mode { tuning: Tuning { mode: Mode::Gaming, .. } })));
         assert!(matches!(read(r#"{"do":"starters","kind":"services"}"#), Ok(Request::Starters { kind: Kind::Services })));
         assert!(read(r#"{"do":"run","command":"cmd.exe"}"#).is_err() && read("").is_err());
-        assert!(!do_it(Request::Set { id: r"HKLM\SOFTWARE\Anything".into(), to: "off".into() }).trouble.is_empty());
+        assert!(!do_it(Request::Set { id: r"HKLM\SOFTWARE\Anything".into(), to: "off".into() }, None).trouble.is_empty());
         // Neither Windows nor what does not exist can be ended.
-        assert_eq!(do_it(Request::End { pids: vec![4, 0xFFFF_FFF0] }).refused, [4, 0xFFFF_FFF0]);
+        assert_eq!(do_it(Request::End { pids: vec![4, 0xFFFF_FFF0] }, None).refused, [4, 0xFFFF_FFF0]);
     }
 }

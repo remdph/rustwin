@@ -9,6 +9,7 @@ use rustwin_core::anim::{Clock, approach};
 use rustwin_core::backdrop::{Monitor, monitors};
 use rustwin_core::config::TilingOptions;
 use rustwin_core::gfx::{Gfx, RectF, Surface, contains, rect};
+use rustwin_core::ipc::wake_now;
 use rustwin_core::log;
 use rustwin_core::material::{Applied, Material, Shape, stay_active};
 use rustwin_core::theme::{self, Color, MaterialKind, MaterialStyle, Theme};
@@ -136,6 +137,7 @@ impl Tiling {
         if is_out_of_reach(hwnd) || !can_change_size(hwnd) {
             return None;
         }
+        wake_now(hwnd);
         let zoomed = unsafe { IsZoomed(hwnd) }.as_bool();
         if !zoomed && self.zone_of(hwnd, options).is_none() {
             self.placed.borrow_mut().insert(id(hwnd), (zone, rect_of(hwnd)));
@@ -180,6 +182,7 @@ impl Tiling {
     /// Gives a window the place and size it had.
     pub fn restore(&self, hwnd: HWND) {
         let before = self.placed.borrow_mut().remove(&id(hwnd));
+        wake_now(hwnd);
         unsafe {
             if IsZoomed(hwnd).as_bool() {
                 let _ = ShowWindow(hwnd, SW_RESTORE);

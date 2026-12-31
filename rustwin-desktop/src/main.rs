@@ -25,6 +25,7 @@ mod notices;
 mod panel;
 mod place;
 mod popup;
+mod quiet;
 mod recent;
 mod startup;
 mod status;

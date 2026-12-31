@@ -4,7 +4,7 @@ use std::sync::OnceLock;
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, HWND_BROADCAST, PostMessageW, RegisterWindowMessageW, SMTO_ABORTIFHUNG, SendMessageTimeoutW,
+    FindWindowW, HWND_BROADCAST, PostMessageW, RegisterWindowMessageW, SMTO_ABORTIFHUNG, SMTO_NORMAL, SendMessageTimeoutW, WM_NULL,
     WM_COPYDATA,
 };
 use windows::core::{PCWSTR, w};
@@ -263,6 +263,38 @@ pub fn command_message() -> u32 {
 pub const KEYBOARD_KEY: u8 = 0x87; // F24, which keyboards do not have.
 
 /// Window of the keyboard layer.
+/// The supervisor of the performance modes, which runs as administrator.
+pub const SUPERVISOR_CLASS: PCWSTR = if cfg!(debug_assertions) { w!("RustWin.Supervisor.Dev") } else { w!("RustWin.Supervisor") };
+/// To the supervisor. `wParam`: a window whose application has to be awake.
+pub fn wake_message() -> u32 {
+    static ID: OnceLock<u32> = OnceLock::new();
+    *ID.get_or_init(|| unsafe { RegisterWindowMessageW(w!("RustWin.Wake")) })
+}
+
+/// Something is about to be done with a window: if a performance mode has its application asleep, it wakes up. It does not
+/// wait, and what is asked of the window meanwhile is done when it can.
+pub fn wake(window: HWND) {
+    post(SUPERVISOR_CLASS, wake_message(), WPARAM(window.0 as usize), LPARAM(0));
+}
+
+/// What the supervisor answers to [`wake_message`] when somebody was asleep.
+pub const WOKEN: isize = 2;
+
+/// The same, and waits until the window answers, for who would be left waiting for it or would take it for a stuck one.
+pub fn wake_now(window: HWND) {
+    let Some(supervisor) = find(SUPERVISOR_CLASS) else { return };
+    let mut answer = 0;
+    unsafe {
+        SendMessageTimeoutW(supervisor, wake_message(), WPARAM(window.0 as usize), LPARAM(0), SMTO_ABORTIFHUNG, 250, Some(&mut answer));
+        if answer as isize == WOKEN {
+            SendMessageTimeoutW(window, WM_NULL, WPARAM(0), LPARAM(0), SMTO_NORMAL, 400, None);
+        }
+    }
+}
+
+/// From the supervisor to Desktop, in `WM_COPYDATA`: the processes that sleep now, which cannot say anything themselves.
+pub const ASLEEP: usize = 0x5653_4153;
+
 pub const KEYS_CLASS: PCWSTR = if cfg!(debug_assertions) { w!("RustWin.Keys.Dev") } else { w!("RustWin.Keys") };
 
 /// What Desktop asks the keyboard layer for.

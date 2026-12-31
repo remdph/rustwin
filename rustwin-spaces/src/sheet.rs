@@ -6,7 +6,7 @@
 
 use std::cell::Cell;
 use std::collections::HashMap;
-use rustwin_core::gfx::{Gfx, RectF, Surface};
+use rustwin_core::gfx::{Gfx, Pixels, RectF, Surface};
 use rustwin_core::miniature::{Maker, Miniature, Picture, Shape, on_top, placed};
 use rustwin_core::shadow::Cast;
 use rustwin_core::theme::Color;
@@ -38,6 +38,8 @@ pub struct Card {
     /// What turns it, and whether it was turned the last time.
     depth: (IDCompositionEffectGroup, IDCompositionMatrixTransform3D),
     turned: Cell<bool>,
+    /// What goes right over it without turning: the icons of its set.
+    badge: Option<IDCompositionVisual2>,
 }
 
 struct Shadows {
@@ -164,17 +166,34 @@ impl Card {
     }
 
     pub fn take_off(&self) {
-        let _ = unsafe { self.layer.RemoveVisual(&self.holder) };
+        for visual in [Some(&self.holder), self.badge.as_ref()].into_iter().flatten() {
+            let _ = unsafe { self.layer.RemoveVisual(visual) };
+        }
+    }
+
+    /// Where its icons are, and how much of them is seen.
+    pub fn place_badge(&self, (x, y): (f32, f32), opacity: f32) {
+        let Some(badge) = &self.badge else { return };
+        let place = || -> Result<()> {
+            unsafe {
+                badge.SetOffsetX2(x)?;
+                badge.SetOffsetY2(y)?;
+                let badge: IDCompositionVisual3 = badge.cast()?;
+                badge.SetOpacity2(opacity)?;
+                badge.SetVisible(opacity > 0.0)
+            }
+        };
+        let _ = place();
     }
 
     /// Above everything on `layer`.
     pub fn raise(&mut self, layer: Option<&IDCompositionVisual2>) {
-        unsafe {
-            let _ = self.layer.RemoveVisual(&self.holder);
-            if let Some(layer) = layer {
-                self.layer = layer.clone();
-            }
-            let _ = self.layer.AddVisual(&self.holder, false, None);
+        self.take_off();
+        if let Some(layer) = layer {
+            self.layer = layer.clone();
+        }
+        for visual in [Some(&self.holder), self.badge.as_ref()].into_iter().flatten() {
+            let _ = on_top(&self.layer, visual);
         }
     }
 }
@@ -365,13 +384,31 @@ impl Sheet {
             depth.0.SetTransform3D(&depth.1)?;
             let casts = Cell::new(miniature.full());
             let shadows = Box::new(Shadows { own, casts, more, has_more: Cell::default(), small, small_casts: Cell::default(), shade: Cell::new((1.0, 0.0)) });
-            Ok(Card { holder, shadows, miniature, layer, depth, turned: Cell::new(false) })
+            Ok(Card { holder, shadows, miniature, layer, depth, turned: Cell::new(false), badge: None })
         }
     }
 
     /// For a card that is on its way to the side, or comes from it, where it is of that size.
     pub fn refine(&self, card: &mut Card, source: HWND, part: Option<RECT>, size: (f32, f32)) -> Result<()> {
         self.maker.refine(&mut card.miniature, source, part, size)
+    }
+
+    /// Gives a card its icons, or others. They are not seen until [`Card::place_badge`] says where. It has to be raised
+    /// after it.
+    pub fn dress(&self, gfx: &Gfx, card: &mut Card, icons: &Pixels) -> Result<()> {
+        let pixels: Vec<u32> = icons.data.as_chunks().0.iter().map(|p| u32::from_le_bytes(*p)).collect();
+        let picture = gfx.still(self.maker.device(), (icons.width, icons.height), &pixels)?;
+        let badge = match card.badge.take() {
+            Some(badge) => badge,
+            None => {
+                let badge = unsafe { self.maker.device().CreateVisual()? };
+                unsafe { badge.cast::<IDCompositionVisual3>()?.SetVisible(false)? };
+                badge
+            }
+        };
+        unsafe { badge.SetContent(&picture)? };
+        card.badge = Some(badge);
+        Ok(())
     }
 
     /// Puts a card that [`Sheet::clear`] took out on top of those already on a monitor, with the picture it had.

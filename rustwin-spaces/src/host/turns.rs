@@ -6,7 +6,7 @@ use crate::host::hold::Hold;
 use crate::host::room::{Room, narrowed};
 use crate::scene::{Scenes, Seen};
 use crate::sheet::{Pose, Poses};
-use crate::side::{Act, Face, Seat, Side, column, seats};
+use crate::side::{Act, Badge, Face, Seat, Side, column, seats};
 use crate::tiling::{before_zoom, can_change_size, work_area};
 use crate::windows_now::is_pressed;
 use rustwin_core::backdrop::Monitor;
@@ -213,6 +213,20 @@ impl Turns {
             *pose = self.pose_of(*id).unwrap_or(*pose);
         }
         poses
+    }
+
+    /// The icons of the sets of every side: as they are seen now, or as they will be.
+    pub fn badges(&self, now: bool) -> Vec<Badge> {
+        self.sides.borrow().iter().flat_map(|side| side.badges(now)).collect()
+    }
+
+    pub fn load_icons(&self, windows: impl Iterator<Item = Id>) {
+        if !self.is_on() {
+            return;
+        }
+        for face in windows.map(|id| self.face(id)) {
+            self.sides.borrow().iter().for_each(|side| drop(side.icon_of(&face)));
+        }
     }
 
     /// How a window that is at a side, or on its way there, is seen in it at this moment.
@@ -705,7 +719,7 @@ impl Host {
         let parted = self.turns.scenes.borrow_mut().as_mut().is_some_and(|s| s.part(owner));
         if !parted {
             // It is none of those that take turns, or stage mode has just been turned off.
-            let _ = unsafe { ShowWindowAsync(window, SW_MINIMIZE) };
+            tasks::minimize(window);
             return;
         }
         // Before anything moves: what is written meanwhile is not for a window that has gone.

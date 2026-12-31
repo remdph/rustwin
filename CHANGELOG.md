@@ -2,6 +2,19 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.9.1 — 2026-12-31
+
+### Fixed
+
+- **Programs that were turned off opened anyway when the session began,** with RustWin as the desktop: those of the registry that the Task Manager, Settings or *Monitor → Startup* show as off. Their icons were in the bar without anybody having asked for them.
+- **Shutting down and restarting:** Windows said that RustWin was preventing it. It never does any more, and what a performance mode had asleep wakes up first, so that it does not either.
+- **The icons of the bar** go when their program closes or sleeps, in any mode and whoever put it to sleep, and come back when it wakes up. So do those of programs that are off at the start and that something opened with the session all the same, until they are used.
+- **Monitor asks for its permission once more,** the last time: from now on that part of it is renewed on its own with each version, if it has the same signature.
+- **Monitor, Tuning:** a service that says that it could not stop, and stops all the same, comes back with the others when the mode ends.
+- **Ultra Gaming, `Alt+Tab` and stage mode:** a window whose program was asleep did not come. Now the desktop wakes it up first. Closing or minimising it from the Dock works too. What a program runs inside goes with it, and what the Terminal, the Store, a recording or an assistant of RustWin is running never sleeps. The desktop and its keys have as much right to the processor as the game. While there is no game, whatever is on the screen works, and with one, a window wakes up when the mouse is over it.
+- **Stage mode and the overview:** the icons of the sets at the side went and came all at once. Now they go with their windows to the overview while they fade, and come back in the same way. On the way back no set blinks when it arrives, nor changes the order of its windows.
+- **Monitor, Startup:** a service that defends itself, as those of some antivirus and private networks do, says so and where to turn it off, instead of *The parameter is incorrect*.
+
 ## 0.9.0 — 2026-12-31
 
 ### Added

@@ -7,10 +7,9 @@ use std::path::PathBuf;
 use rustwin_core::i18n::tr;
 use rustwin_core::win::{Handle, file_description, process_path};
 use rustwin_core::{log, process};
-use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, WPARAM};
+use windows::Win32::Foundation::{HANDLE, HWND};
 use windows::Win32::Security::{EqualSid, GetTokenInformation, PSID, TOKEN_QUERY, TOKEN_USER, TokenUser};
 use windows::Win32::System::Threading::*;
-use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, SC_CLOSE, WM_SYSCOMMAND};
 use windows::core::BOOL;
 
 /// What does not change while a process lives.
@@ -314,9 +313,7 @@ pub enum Ended {
 pub fn ask_to_close(pids: &[u32]) -> bool {
     let windows: Vec<HWND> =
         rustwin_core::tasks::app_windows().into_iter().filter(|h| pids.contains(&rustwin_core::win::window_pid(*h))).collect();
-    for hwnd in &windows {
-        let _ = unsafe { PostMessageW(Some(*hwnd), WM_SYSCOMMAND, WPARAM(SC_CLOSE as usize), LPARAM(0)) };
-    }
+    windows.iter().for_each(|h| rustwin_core::tasks::ask_to_close(*h));
     !windows.is_empty()
 }
 

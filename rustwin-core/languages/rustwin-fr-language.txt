@@ -1595,6 +1595,7 @@ Store apps	De la Tienda	Applications du Store
 Tasks	Tareas	Tâches
 The desktop of this user	El escritorio de este usuario	Le bureau de cet utilisateur
 The desktop, for everybody	El escritorio, para todos	Le bureau, pour tous
+The program it belongs to does not let anybody change it. Turn it off from that program.	El programa al que pertenece no deja que nadie lo cambie. Apágalo desde ese programa.	Le programme auquel il appartient ne laisse personne le modifier. Désactivez-le depuis ce programme.
 They make the devices work. Turning off the wrong one can leave the computer without one of them.	Hacen funcionar los dispositivos. Apagar el que no es puede dejarte sin alguno.	Ils font fonctionner les périphériques. En désactiver un par erreur peut vous priver de l'un d'eux.
 They open when you sign in: from the registry and from the Startup folders.	Se abren al iniciar sesión: desde el registro y las carpetas Inicio.	Ils s'ouvrent à l'ouverture de session : depuis le registre et les dossiers Démarrage.
 They run in the background, with or without anybody signed in.	Funcionan de fondo, haya o no alguien con la sesión iniciada.	Ils tournent en arrière-plan, avec ou sans session ouverte.

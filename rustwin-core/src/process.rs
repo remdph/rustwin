@@ -4,6 +4,7 @@ use crate::ipc::{self, SearchMode};
 use crate::packages::{self, Trouble};
 use crate::{openers, preview};
 use crate::win::{Handle, process_path, window_pid};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, WPARAM};
 use windows::Win32::Security::{TOKEN_DUPLICATE, TOKEN_QUERY};
@@ -91,6 +92,31 @@ pub fn spawn(exe: &Path, arguments: &str) -> Result<u32> {
         Ok(info.dwProcessId)
     };
     start(CREATE_BREAKAWAY_FROM_JOB).or_else(|_: windows::core::Error| start(PROCESS_CREATION_FLAGS(0)))
+}
+
+/// Starts a command as it is written in the registry, with its arguments and with quotes or without them.
+pub fn spawn_line(command: &str) -> Result<()> {
+    let mut line: Vec<u16> = command.trim().encode_utf16().chain([0]).collect();
+    let startup = STARTUPINFOW { cb: size_of::<STARTUPINFOW>() as u32, ..Default::default() };
+    let mut info = PROCESS_INFORMATION::default();
+    unsafe {
+        CreateProcessW(PCWSTR::null(), Some(PWSTR(line.as_mut_ptr())), None, None, false, PROCESS_CREATION_FLAGS(0), None, None, &startup, &mut info)?;
+        let _ = CloseHandle(info.hThread);
+        let _ = CloseHandle(info.hProcess);
+    }
+    Ok(())
+}
+
+/// The program of a command and the rest, with quotes or without them.
+pub fn split(command: &str) -> (String, String) {
+    let command = command.trim();
+    if let Some(rest) = command.strip_prefix('"') {
+        let (program, rest) = rest.split_once('"').unwrap_or((rest, ""));
+        return (program.to_owned(), rest.trim().to_owned());
+    }
+    // Without quotes the path may have spaces.
+    let end = command.to_ascii_lowercase().find(".exe").map_or(command.find(' ').unwrap_or(command.len()), |i| i + 4);
+    (command[..end].to_owned(), command[end..].trim().to_owned())
 }
 
 /// Path of another RustWin executable, if it is installed next to this one.
@@ -396,6 +422,52 @@ pub fn children(parent: u32) -> Vec<String> {
     found
 }
 
+windows_core::link!("ntdll.dll" "system" fn NtQuerySystemInformation(class: u32, data: *mut core::ffi::c_void, length: u32, needed: *mut u32) -> i32);
+
+/// Which of some processes are asleep: all their threads are stopped, whoever did it.
+pub fn asleep(among: &HashSet<u32>) -> Vec<u32> {
+    const PROCESSES: u32 = 5;
+    const TOO_SMALL: i32 = 0xC000_0004_u32 as i32;
+    // Places in the record of a process and in that of each of its threads, which come after it.
+    const RECORD: usize = 256;
+    const THREAD: usize = 80;
+    let mut found = Vec::new();
+    if among.is_empty() {
+        return found;
+    }
+    let mut buffer: Vec<u64> = vec![0; 1 << 17];
+    loop {
+        let mut needed = 0;
+        let status = unsafe { NtQuerySystemInformation(PROCESSES, buffer.as_mut_ptr().cast(), (buffer.len() * 8) as u32, &mut needed) };
+        match status {
+            TOO_SMALL => buffer.resize(needed as usize / 8 + (1 << 13), 0),
+            bad if bad < 0 => return found,
+            _ => break,
+        }
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(buffer.as_ptr().cast::<u8>(), buffer.len() * 8) };
+    let number = |at: usize| bytes.get(at..at + 4).map_or(0, |b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+    let mut at = 0;
+    loop {
+        let (next, threads, pid) = (number(at) as usize, number(at + 4) as usize, number(at + 80));
+        if among.contains(&pid) && threads > 0 {
+            const WAITING: u32 = 5;
+            const SUSPENDED: u32 = 5;
+            let stopped = |i: usize| {
+                let thread = at + RECORD + i * THREAD;
+                number(thread + 68) == WAITING && number(thread + 72) == SUSPENDED
+            };
+            if (0..threads).all(stopped) {
+                found.push(pid);
+            }
+        }
+        if next == 0 {
+            return found;
+        }
+        at += next;
+    }
+}
+
 /// The programs running from a folder, without this one.
 pub fn running_in(folder: &Path) -> Vec<u32> {
     let lower = |p: &Path| PathBuf::from(p.to_string_lossy().to_lowercase());
@@ -562,6 +634,34 @@ mod tests {
         ] {
             assert_eq!(super::settings_page(uri), page, "{uri}");
         }
+    }
+
+    #[test]
+    fn a_process_that_is_stopped_is_known() {
+        use std::os::windows::process::CommandExt;
+        use windows::Win32::System::Threading::{OpenProcess, PROCESS_SUSPEND_RESUME};
+        windows_core::link!("ntdll.dll" "system" fn NtSuspendProcess(process: HANDLE) -> i32);
+        const HIDDEN: u32 = 0x0800_0000;
+        let mut child = std::process::Command::new("ping").args(["-n", "20", "127.0.0.1"]).stdout(std::process::Stdio::null()).creation_flags(HIDDEN).spawn().unwrap();
+        let both = HashSet::from([child.id(), std::process::id()]);
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        assert!(asleep(&both).is_empty());
+        let process = Handle(unsafe { OpenProcess(PROCESS_SUSPEND_RESUME, false, child.id()) }.unwrap());
+        assert!(unsafe { NtSuspendProcess(process.0) } >= 0);
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        let start = std::time::Instant::now();
+        assert_eq!(asleep(&both), [child.id()]);
+        println!("DORMIDOS en {:?}", start.elapsed());
+        child.kill().unwrap();
+        child.wait().unwrap();
+    }
+
+    #[test]
+    fn commands_are_split_with_quotes_or_without() {
+        let split = |c: &str| super::split(c);
+        assert_eq!(split(r#""C:\A b\c.exe" --x "y z""#), (r"C:\A b\c.exe".into(), r#"--x "y z""#.into()));
+        assert_eq!(split(r"C:\A b\c.EXE -min"), (r"C:\A b\c.EXE".into(), "-min".into()));
+        assert_eq!(split("script.vbs now"), ("script.vbs".into(), "now".into()));
     }
 
     #[test]

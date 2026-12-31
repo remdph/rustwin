@@ -15,7 +15,7 @@ use rustwin_core::backdrop::{Monitor, monitors};
 use rustwin_core::gfx::{self, Bitmap, Canvas, Gfx, Pixels, RectF, Surface, rect};
 use rustwin_core::i18n::tr;
 use rustwin_core::ipc::{self, Command, Room};
-use rustwin_core::tasks::{app_windows, bring_forward, focus, is_covered, is_filled, is_minimized};
+use rustwin_core::tasks::{app_windows, ask_to_close, bring_forward, focus, is_covered, is_filled, is_minimized, minimize};
 use rustwin_core::material::{self, Applied, Material, Shape};
 use rustwin_core::config::{self, Config, DockOptions};
 use rustwin_core::menu::{self, Menu};
@@ -1046,9 +1046,7 @@ impl Dock {
                 None if !self.option(|o| o.click_minimizes) => {}
                 // In stage mode it goes back to the side, with the others that wait.
                 None if self.staged.get() && process::put_away(top) => {}
-                None => {
-                    let _ = unsafe { ShowWindowAsync(top, SW_MINIMIZE) };
-                }
+                None => minimize(top),
             }
             return;
         }
@@ -1123,10 +1121,7 @@ impl Dock {
                 process::reveal(&app.identity.exe);
             }
             CLOSE => {
-                for hwnd in &app.windows {
-                    let close = WPARAM(SC_CLOSE as usize);
-                    let _ = unsafe { PostMessageW(Some(*hwnd), WM_SYSCOMMAND, close, LPARAM(0)) };
-                }
+                app.windows.iter().for_each(|h| ask_to_close(*h));
             }
             id if id >= FIRST_WINDOW => {
                 if let Some(hwnd) = app.windows.get((id - FIRST_WINDOW) as usize) {

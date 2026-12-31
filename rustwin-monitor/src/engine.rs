@@ -5,20 +5,73 @@ use crate::pace::{self, Held};
 use crate::system::{self, Process};
 use crate::tuning::{self, Mode, Nature, Options, Treatment, may_be_game};
 use rustwin_core::reg::{self, HKCU, HKEY, HKLM};
-use rustwin_core::win::{file_description, fullscreen, is_administrator, process_path, window_pid};
-use rustwin_core::{log, tasks};
+use rustwin_core::backdrop::monitors;
+use rustwin_core::win::{cursor, file_description, fullscreen, is_administrator, overlap, process_path, visible_frame, window_pid};
+use rustwin_core::{ipc, log, tasks};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::time::{Duration, Instant};
-use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
+use windows::Win32::System::DataExchange::COPYDATASTRUCT;
+use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_COPYDATA};
 
 /// How long one stays awake after the user leaves it, and after it starts.
 const AFTER_USE: Duration = Duration::from_secs(8);
 const AFTER_START: Duration = Duration::from_secs(20);
 
-/// They work for the program that opened them, and do whatever it does.
-const PARTS: [&str; 5] = ["msedgewebview2.exe", "crashpad_handler.exe", "cefsharp.browsersubprocess.exe", "qtwebengineprocess.exe", "openconsole.exe"];
+/// The same when nobody plays.
+const AFTER_USE_WORKING: Duration = Duration::from_secs(60);
+
+/// The desktop itself, with the keys. If the game had more right to the processor than they do, the keys would come late.
+const PIECES: [&str; 5] = ["rustwin-desktop.exe", "rustwin-keys.exe", "rustwin-dock.exe", "rustwin-spaces.exe", "rustwin-search.exe"];
+/// They only open programs, which go on their own. What runs inside the others of RustWin is theirs: a command in the
+/// terminal, an assistant that is working, what the store installs or a recording.
+const OPENERS: [&str; 9] = [
+    "rustwin-desktop.exe", "rustwin-dock.exe", "rustwin-search.exe", "rustwin-files.exe", "rustwin-spaces.exe", "rustwin-keys.exe", "rustwin-preview.exe", "rustwin-setup.exe",
+    "rustwin-supervisor.exe",
+];
+/// They are between an application and what it runs.
+const SHELLS: [&str; 7] = ["cmd.exe", "powershell.exe", "pwsh.exe", "conhost.exe", "openconsole.exe", "wsl.exe", "bash.exe"];
+
+/// Something to do with a service.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Job {
+    Start(String),
+    Stop(String),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Outcome {
+    Stopped,
+    /// It does not let itself.
+    Refused,
+    Nothing,
+}
+
+impl Job {
+    /// It may take seconds.
+    pub fn run(&self) -> Outcome {
+        match self {
+            Self::Start(name) => {
+                if let Err(e) = crate::services::start(name) {
+                    log!("start {name}: {e}");
+                }
+                Outcome::Nothing
+            }
+            Self::Stop(name) if !crate::services::is_running(name) => Outcome::Nothing,
+            Self::Stop(name) => match crate::services::stop(name) {
+                Ok(()) => Outcome::Stopped,
+                // Some say that they could not, and stop anyway: those have to come back too.
+                Err(_) if !crate::services::is_running(name) => Outcome::Stopped,
+                Err(e) => {
+                    log!("stop {name}: {e}");
+                    Outcome::Refused
+                }
+            },
+        }
+    }
+}
 
 /// What the window shows of the mode in use.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
@@ -69,6 +122,7 @@ impl Undo {
     }
 }
 
+#[derive(Debug)]
 struct About {
     key: String,
     path: String,
@@ -80,6 +134,8 @@ pub struct Engine {
     options: Options,
     session: Option<u32>,
     about: HashMap<(u32, i64), About>,
+    /// The application of each one, by its key.
+    leaders: HashMap<(u32, i64), String>,
     /// When each one was seen for the first time. Those that were there before have no date.
     since: HashMap<(u32, i64), Option<Instant>>,
     held: HashMap<(u32, i64), Held>,
@@ -88,6 +144,12 @@ pub struct Engine {
     /// The memory each one had when it fell asleep.
     slept_with: HashMap<(u32, i64), u64>,
     awake: HashMap<String, Instant>,
+    /// Services that do not let themselves be stopped. They are asked once.
+    stubborn: HashSet<String>,
+    /// Windows is closing: nobody sleeps.
+    waiting: bool,
+    /// What the desktop was told, and which one it was.
+    told: (isize, Vec<u32>),
     front: String,
     games: HashSet<(u32, i64)>,
     undo: Undo,
@@ -101,6 +163,8 @@ struct Around {
     in_front: bool,
     /// Used or opened a moment ago.
     recent: bool,
+    /// One of its windows is on a screen.
+    in_sight: bool,
     plays: bool,
     /// Somebody plays.
     playing: bool,
@@ -118,22 +182,52 @@ fn decide(options: &Options, key: &str, nature: Nature, around: Around) -> Treat
     }
     match wanted {
         Treatment::Slow | Treatment::Sleeps if around.in_front || around.recent => Treatment::Runs,
+        // Without a game, what is seen works.
+        Treatment::Sleeps if around.in_sight && !around.playing => Treatment::Runs,
         Treatment::Sleeps if options.wait && !around.playing => Treatment::Runs,
         wanted => wanted,
     }
 }
 
+/// The application that each process belongs to: the nearest one above it that has a window or, if none does, the first of
+/// all. What Windows or the desktop open does not belong to them.
+fn owners(all: &[&Process], about: &HashMap<(u32, i64), About>, with_window: &HashSet<u32>) -> HashMap<(u32, i64), (u32, i64)> {
+    let ids: HashMap<u32, &Process> = all.iter().map(|p| (p.pid, *p)).collect();
+    let find = |process: &Process| {
+        let (mut at, mut owner) = (process, (process.pid, process.created));
+        for _ in 0..16 {
+            let mine = about.get(&(at.pid, at.created));
+            if with_window.contains(&at.pid) && mine.is_some_and(|a| a.nature != Nature::Needed) {
+                return (at.pid, at.created);
+            }
+            // Numbers are used again: a parent cannot be younger than its child.
+            let Some(parent) = ids.get(&at.parent).filter(|p| p.created <= at.created && p.pid != at.pid) else { break };
+            let id = (parent.pid, parent.created);
+            let Some(its) = about.get(&id) else { break };
+            match its.nature {
+                Nature::Needed if its.key.starts_with("rustwin-") && !OPENERS.contains(&its.key.as_str()) => return id,
+                Nature::Needed if SHELLS.contains(&its.key.as_str()) => {}
+                Nature::Needed => break,
+                _ => owner = id,
+            }
+            at = parent;
+        }
+        owner
+    };
+    all.iter().map(|p| ((p.pid, p.created), find(p))).collect()
+}
+
 impl Engine {
-    /// Undoes what another one left halfway.
+    /// Wakes up who another one left asleep. [`Engine::settle`] undoes the rest.
     pub fn recover() -> Self {
         let left = Undo::load();
         if left != Undo::default() {
             log!("undoing what was left halfway: {left:?}");
             let there: HashSet<(u32, i64)> = system::processes().iter().map(|p| (p.pid, p.created)).collect();
             left.asleep.iter().filter(|p| there.contains(p)).for_each(|p| pace::wake(p.0));
-            let mut engine = Self { undo: Undo { asleep: Vec::new(), ..left }, ..Self::default() };
-            engine.settle();
-            return engine;
+            let undo = Undo { asleep: Vec::new(), ..left };
+            undo.save();
+            return Self { undo, ..Self::default() };
         }
         Self::default()
     }
@@ -144,11 +238,11 @@ impl Engine {
 
     /// Whether it has to look at the processes from time to time.
     pub fn is_busy(&self) -> bool {
-        self.options.looks_after_processes()
+        !self.waiting && self.options.looks_after_processes()
     }
 
     /// Changes to a mode, or to what the user has just chosen for the one there is.
-    pub fn follow(&mut self, mut options: Options) {
+    pub fn follow(&mut self, mut options: Options) -> Vec<Job> {
         // Whatever was asked for.
         options.services.retain(|s| !crate::starters::is_needed(s));
         if options.mode != self.options.mode {
@@ -161,12 +255,14 @@ impl Engine {
             self.since = system::processes().iter().map(|p| ((p.pid, p.created), None)).collect();
         }
         self.options = options;
-        self.settle();
+        let jobs = self.settle();
         self.look();
+        jobs
     }
 
-    /// The plan, the cards and the services, as the mode wants them.
-    fn settle(&mut self) {
+    /// The plan and the cards, as the mode wants them. What is left for the services takes a while: it has to be done
+    /// without holding this, or nobody would wake up meanwhile.
+    pub fn settle(&mut self) -> Vec<Job> {
         let before = self.undo.clone();
         match (self.options.plan, self.undo.plan.take()) {
             (true, None) => self.undo.plan = boost::raise_plan(),
@@ -180,32 +276,28 @@ impl Engine {
             (false, Some(cards)) => boost::lower_cards(&cards),
             (false, None) => {}
         }
-        // Written before the services, which take a while.
-        if self.undo != before {
-            self.undo.save();
-        }
-        let wanted = &self.options.services;
-        let (stay, come_back): (Vec<String>, Vec<String>) = self.undo.services.drain(..).partition(|s| wanted.contains(s));
-        for name in &come_back {
-            if let Err(e) = crate::services::start(name) {
-                log!("start {name}: {e}");
-            }
-        }
-        let new: Vec<String> = wanted.iter().filter(|s| !stay.contains(s) && crate::services::is_running(s)).cloned().collect();
-        self.undo.services = stay;
-        for name in new {
-            match crate::services::stop(&name) {
-                Ok(()) => self.undo.services.push(name),
-                Err(e) => log!("stop {name}: {e}"),
-            }
-        }
         if self.undo != before {
             self.undo.save();
         }
         self.report.plan = self.options.plan;
         self.report.card = self.undo.cards.is_some();
-        self.report.services.clone_from(&self.undo.services);
         self.report.mode = self.options.mode;
+        let wanted = &self.options.services;
+        let back = self.undo.services.iter().filter(|s| !wanted.contains(s)).cloned().map(Job::Start);
+        let stop = wanted.iter().filter(|s| !self.undo.services.contains(s) && !self.stubborn.contains(*s)).cloned().map(Job::Stop);
+        back.chain(stop).collect()
+    }
+
+    /// What became of a job. It is written down each time, in case the next one does not end.
+    pub fn note(&mut self, job: Job, outcome: Outcome) {
+        match (job, outcome) {
+            (Job::Start(name), _) => self.undo.services.retain(|s| *s != name),
+            (Job::Stop(name), Outcome::Stopped) => self.undo.services.push(name),
+            (Job::Stop(name), Outcome::Refused) => drop(self.stubborn.insert(name)),
+            (Job::Stop(_), Outcome::Nothing) => return,
+        }
+        self.undo.save();
+        self.report.services.clone_from(&self.undo.services);
     }
 
     /// Something else is in front: it wakes up at once, and the one before may sleep in a while.
@@ -213,25 +305,54 @@ impl Engine {
         if !self.is_busy() {
             return;
         }
-        let pid = window_pid(unsafe { GetForegroundWindow() });
-        let key = self.about.iter().find(|((p, _), _)| *p == pid).map(|(_, a)| a.key.clone());
-        match key {
+        match self.leader(window_pid(tasks::real_window(unsafe { GetForegroundWindow() }))) {
             Some(key) if key != self.front => {
-                self.awake.insert(std::mem::replace(&mut self.front, key.clone()), Instant::now() + AFTER_USE);
-                let mut woken = false;
-                for (id, held) in self.held.iter_mut() {
-                    if held.now == Treatment::Sleeps && self.about.get(id).is_some_and(|a| a.key == key) {
-                        held.go(Treatment::Runs, false, false);
-                        woken = true;
-                    }
-                }
-                if woken {
-                    self.look();
-                }
+                let before = std::mem::replace(&mut self.front, key.clone());
+                self.stay(before, self.after_use());
+                self.rouse(&key);
             }
             Some(_) => {}
             None => self.look(),
         }
+    }
+
+    /// The desktop is about to do something with a window: its application has to be able to answer.
+    /// Returns whether it slept.
+    pub fn wake(&mut self, pid: u32) -> bool {
+        let Some(key) = self.leader(pid).filter(|_| self.is_busy()) else { return false };
+        self.stay(key.clone(), AFTER_START);
+        self.rouse(&key)
+    }
+
+    /// Nobody of an application sleeps for a while.
+    fn stay(&mut self, key: String, time: Duration) {
+        let until = Instant::now() + time;
+        self.awake.entry(key).and_modify(|u| *u = until.max(*u)).or_insert(until);
+    }
+
+    /// The application that a process belongs to, as it was the last time.
+    fn leader(&self, pid: u32) -> Option<String> {
+        self.leaders.iter().find(|((p, _), _)| *p == pid).map(|(_, key)| key.clone())
+    }
+
+    /// Wakes up all of an application. Returns whether anybody slept.
+    fn rouse(&mut self, key: &str) -> bool {
+        let mut woken = false;
+        for (id, held) in self.held.iter_mut() {
+            if held.now == Treatment::Sleeps && self.leaders.get(id).is_some_and(|k| k == key) {
+                held.go(Treatment::Runs, false, false);
+                woken = true;
+            }
+        }
+        if woken {
+            self.tell_desktop();
+        }
+        woken
+    }
+
+    /// Who plays needs the computer soon. Otherwise the user goes from one to another, and waking up takes a moment.
+    fn after_use(&self) -> Duration {
+        if self.games.is_empty() { AFTER_USE_WORKING } else { AFTER_USE }
     }
 
     fn learn(&mut self, all: &[&Process]) {
@@ -242,27 +363,18 @@ impl Engine {
         self.slept_with.retain(|id, _| alive.contains(id));
         self.refused.retain(|id| alive.contains(id));
         self.games.retain(|id| alive.contains(id));
-        let ids: HashMap<u32, &Process> = all.iter().map(|p| (p.pid, *p)).collect();
         for process in all {
             let id = (process.pid, process.created);
             if self.about.contains_key(&id) {
                 continue;
             }
-            let path_of = |p: &Process| process_path(p.pid).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
-            // A part does what its application does.
-            let mut owner = *process;
-            for _ in 0..6 {
-                match ids.get(&owner.parent) {
-                    Some(parent) if PARTS.contains(&tuning::key(&owner.name).as_str()) && parent.created <= owner.created => owner = parent,
-                    _ => break,
-                }
-            }
-            let (key, path) = (tuning::key(&owner.name), path_of(owner));
+            let path = process_path(process.pid).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+            let key = tuning::key(&process.name);
             let nature = tuning::nature(&key, &path);
-            let first = self.since.entry(id).or_insert_with(|| Some(Instant::now()));
+            let is_new = self.since.entry(id).or_insert_with(|| Some(Instant::now())).is_some();
             // Opened by the user, or by another: those of the same application may have to answer.
-            if first.is_some() {
-                self.awake.insert(key.clone(), Instant::now() + AFTER_START);
+            if is_new {
+                self.stay(key.clone(), AFTER_START);
             }
             self.about.insert(id, About { key, path, nature });
         }
@@ -273,6 +385,7 @@ impl Engine {
         if !self.is_busy() {
             self.held.clear();
             self.report = Report { mode: self.report.mode, plan: self.report.plan, card: self.report.card, services: std::mem::take(&mut self.report.services), ..Report::default() };
+            self.tell_desktop();
             return self.write_down();
         }
         let all = system::processes();
@@ -282,17 +395,30 @@ impl Engine {
         self.learn(&mine);
         let windows = tasks::app_windows();
         let with_window: HashSet<u32> = windows.iter().map(|h| window_pid(*h)).collect();
-        let front = unsafe { GetForegroundWindow() };
+        let screens: Vec<RECT> = monitors().iter().map(|m| m.rect).collect();
+        let is_seen = |h: &HWND| !tasks::is_minimized(*h) && visible_frame(*h).is_some_and(|f| screens.iter().any(|s| overlap(&f, s)));
+        let in_sight: HashSet<u32> = windows.iter().filter(|h| is_seen(h)).map(|h| window_pid(*h)).collect();
+        let family = owners(&mine, &self.about, &with_window);
+        self.leaders = family.iter().filter_map(|(id, owner)| Some((*id, self.about.get(owner)?.key.clone()))).collect();
+        let seen_keys: HashSet<String> = self.leaders.iter().filter(|((pid, _), _)| in_sight.contains(pid)).map(|(_, key)| key.clone()).collect();
+        let front = tasks::real_window(unsafe { GetForegroundWindow() });
         let front_pid = window_pid(front);
         let now = Instant::now();
         self.awake.retain(|_, until| *until > now);
+        // Whoever has the mouse on top is about to be used: a click does not reach one that sleeps.
+        let at = cursor();
+        let holds = |f: RECT| at.x >= f.left && at.x < f.right && at.y >= f.top && at.y < f.bottom;
+        let under = windows.iter().find(|h| !tasks::is_minimized(**h) && visible_frame(**h).is_some_and(holds));
+        if let Some(key) = under.and_then(|h| self.leader(window_pid(*h))) {
+            self.stay(key, AFTER_USE);
+        }
+        if let Some(key) = self.leader(front_pid).filter(|k| *k != self.front) {
+            let before = std::mem::replace(&mut self.front, key);
+            self.stay(before, self.after_use());
+        }
         for process in &mine {
             let id = (process.pid, process.created);
             let about = &self.about[&id];
-            if process.pid == front_pid && about.key != self.front {
-                let before = std::mem::replace(&mut self.front, about.key.clone());
-                self.awake.insert(before, now + AFTER_USE);
-            }
             let known = about.nature == Nature::Game && with_window.contains(&process.pid);
             // One that no store has put there is known by filling the screen.
             let fills = process.pid == front_pid && about.nature == Nature::Other && may_be_game(&about.key) && !tasks::is_minimized(front) && fullscreen(front).is_some();
@@ -306,16 +432,28 @@ impl Engine {
         for process in &mine {
             let id = (process.pid, process.created);
             let about = &self.about[&id];
+            let lead = &self.about[&family[&id]];
+            // Who has something of its own goes on its own, and the others do what their application does.
+            let own = about.nature != Nature::Other || self.options.apps.contains_key(&about.key);
+            let what = if own { about } else { lead };
+            let hosted = lead.nature == Nature::Needed && about.nature == Nature::Other;
             let around = Around {
-                has_window: with_window.contains(&process.pid),
-                in_front: about.key == self.front,
-                recent: self.awake.contains_key(&about.key),
+                has_window: with_window.contains(&process.pid) || with_window.contains(&family[&id].0),
+                in_front: lead.key == self.front,
+                recent: self.awake.contains_key(&lead.key) || self.awake.contains_key(&about.key),
+                in_sight: seen_keys.contains(&lead.key),
                 plays: self.games.contains(&id),
                 playing,
             };
-            let to = decide(&self.options, &about.key, about.nature, around);
+            let piece = self.options.mode != Mode::Normal && PIECES.contains(&about.key.as_str());
+            let (to, most) = match () {
+                // The keys, the bar and the windows have to answer however much the game asks for.
+                _ if piece => (Treatment::First, true),
+                _ if hosted && !around.plays => (Treatment::Runs, false),
+                _ => (decide(&self.options, &what.key, what.nature, around), around.plays),
+            };
             if self.held.get(&id).map_or(Treatment::Runs, |h| h.now) != to && !self.refused.contains(&id) {
-                fresh.push((id, to, around.plays, process.memory));
+                fresh.push((id, to, most, process.memory));
             }
         }
         for (id, to, plays, memory) in fresh {
@@ -331,6 +469,7 @@ impl Engine {
         }
         self.held.retain(|_, h| h.now != Treatment::Runs);
         self.tell(&mine);
+        self.tell_desktop();
         self.write_down();
     }
 
@@ -357,12 +496,47 @@ impl Engine {
         }
     }
 
+    /// The icons of who sleeps go from the bar: they do not answer, and nobody is there.
+    fn tell_desktop(&mut self) {
+        let Some(desktop) = ipc::find(ipc::DESKTOP_CLASS) else { return };
+        let mut asleep: Vec<u32> = self.held.iter().filter(|(_, h)| h.now == Treatment::Sleeps).map(|((pid, _), _)| *pid).collect();
+        asleep.sort_unstable();
+        let now = (desktop.0 as isize, asleep);
+        // One that has just started knows nothing, and nothing is what there is to know.
+        if now == self.told || now.1.is_empty() && self.told.1.is_empty() {
+            return;
+        }
+        let data = COPYDATASTRUCT { dwData: ipc::ASLEEP, cbData: size_of_val(&now.1[..]) as u32, lpData: now.1.as_ptr() as *mut _ };
+        // It may be busy. The next time it is told again.
+        let heard = unsafe { SendMessageTimeoutW(desktop, WM_COPYDATA, WPARAM(0), LPARAM(&raw const data as isize), SMTO_ABORTIFHUNG, 300, None) };
+        if heard.0 != 0 {
+            self.told = now;
+        }
+    }
+
+    /// Everybody wakes up and stays awake, or it goes on as it was.
+    pub fn wait(&mut self, on: bool) {
+        self.waiting = on;
+        self.look();
+    }
+
+    /// Windows closes, and there is no time. What is left is undone the next time that it starts.
+    pub fn leave(&mut self) {
+        self.waiting = true;
+        self.held.clear();
+        if let Some(plan) = self.undo.plan.take() {
+            boost::lower_plan(&plan);
+            self.undo.save();
+        }
+    }
+
     /// Everything goes back to how it was.
-    pub fn end(&mut self) {
+    pub fn end(&mut self) -> Vec<Job> {
         self.options = Options::default();
         self.held.clear();
-        self.settle();
+        let jobs = self.settle();
         self.look();
+        jobs
     }
 }
 
@@ -392,6 +566,35 @@ mod tests {
         assert_eq!(decide(&options, "chrome.exe", Nature::Other, Around { recent: true, ..playing }), Treatment::Runs);
         // A game that nobody knew.
         assert_eq!(decide(&options, "odd.exe", Nature::Other, Around { plays: true, ..playing }), Treatment::First);
+    }
+
+    #[test]
+    fn what_an_application_runs_is_of_the_application() {
+        let process = |pid: u32, parent: u32, name: &str| Process { pid, parent, created: pid as i64, name: name.into(), ..Default::default() };
+        let all = [
+            process(1, 0, "rustwin-dock.exe"), process(2, 1, "code.exe"), process(3, 2, "cmd.exe"), process(4, 3, "node.exe"), process(5, 1, "chrome.exe"), process(6, 5, "chrome.exe"),
+            process(13, 1, "rustwin-store.exe"), process(14, 13, "winget.exe"), process(15, 14, "installer.exe"),
+            process(7, 1, "rustwin-terminal.exe"), process(8, 7, "powershell.exe"), process(9, 8, "claude.exe"), process(10, 2, "browser.exe"), process(11, 99, "tray.exe"), process(12, 11, "helper.exe"),
+        ];
+        let mine: Vec<&Process> = all.iter().collect();
+        let windows = |name: &str| name.starts_with("rustwin") || SHELLS.contains(&name);
+        let about = all.iter().map(|p| ((p.pid, p.created), About { key: p.name.clone(), path: String::new(), nature: if windows(&p.name) { Nature::Needed } else { Nature::Other } })).collect();
+        let of = owners(&mine, &about, &HashSet::from([2, 5, 7, 10]));
+        let owner = |pid: u32| of[&(pid, pid as i64)].0;
+        // Through the console in between, and not up to the Dock, which only opened it.
+        assert_eq!([owner(2), owner(4), owner(6)], [2, 2, 5]);
+        // What runs in the terminal or for the store is of RustWin.
+        assert_eq!([owner(9), owner(14), owner(15)], [7, 13, 13]);
+        // One with a window of its own goes on its own, and without any the first one leads.
+        assert_eq!([owner(10), owner(12)], [10, 11]);
+    }
+
+    #[test]
+    fn without_a_game_what_is_seen_works() {
+        let at_once = Options { wait: false, ..gaming() };
+        let seen = Around { in_sight: true, ..Default::default() };
+        assert_eq!(decide(&at_once, "chrome.exe", Nature::Other, seen), Treatment::Runs);
+        assert_eq!(decide(&at_once, "chrome.exe", Nature::Other, Around { playing: true, ..seen }), Treatment::Sleeps);
     }
 
     #[test]

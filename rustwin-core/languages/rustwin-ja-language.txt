@@ -1595,6 +1595,7 @@ Store apps	De la Tienda	ストアアプリ
 Tasks	Tareas	タスク
 The desktop of this user	El escritorio de este usuario	このユーザーのデスクトップ
 The desktop, for everybody	El escritorio, para todos	すべてのユーザーのデスクトップ
+The program it belongs to does not let anybody change it. Turn it off from that program.	El programa al que pertenece no deja que nadie lo cambie. Apágalo desde ese programa.	所属するプログラムが変更を許可していません。そのプログラムからオフにしてください。
 They make the devices work. Turning off the wrong one can leave the computer without one of them.	Hacen funcionar los dispositivos. Apagar el que no es puede dejarte sin alguno.	デバイスを動かすものです。間違って停止すると、いずれかのデバイスが使えなくなることがあります。
 They open when you sign in: from the registry and from the Startup folders.	Se abren al iniciar sesión: desde el registro y las carpetas Inicio.	サインイン時に開きます：レジストリとスタートアップフォルダーから。
 They run in the background, with or without anybody signed in.	Funcionan de fondo, haya o no alguien con la sesión iniciada.	サインインしているかどうかに関係なく、バックグラウンドで動作します。

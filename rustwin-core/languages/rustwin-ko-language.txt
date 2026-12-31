@@ -1595,6 +1595,7 @@ Store apps	De la Tienda	스토어 앱
 Tasks	Tareas	작업
 The desktop of this user	El escritorio de este usuario	이 사용자의 바탕 화면
 The desktop, for everybody	El escritorio, para todos	바탕 화면, 모든 사용자용
+The program it belongs to does not let anybody change it. Turn it off from that program.	El programa al que pertenece no deja que nadie lo cambie. Apágalo desde ese programa.	이 서비스가 속한 프로그램이 변경을 허용하지 않습니다. 해당 프로그램에서 끄세요.
 They make the devices work. Turning off the wrong one can leave the computer without one of them.	Hacen funcionar los dispositivos. Apagar el que no es puede dejarte sin alguno.	장치가 작동하게 해 줍니다. 잘못 끄면 일부 장치를 쓸 수 없게 될 수 있습니다.
 They open when you sign in: from the registry and from the Startup folders.	Se abren al iniciar sesión: desde el registro y las carpetas Inicio.	로그온할 때 열립니다: 레지스트리와 시작 프로그램 폴더에서.
 They run in the background, with or without anybody signed in.	Funcionan de fondo, haya o no alguien con la sesión iniciada.	로그온한 사용자가 있든 없든 백그라운드에서 실행됩니다.

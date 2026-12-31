@@ -1595,6 +1595,7 @@ Store apps	De la Tienda	Из Microsoft Store
 Tasks	Tareas	Задачи
 The desktop of this user	El escritorio de este usuario	Рабочий стол этого пользователя
 The desktop, for everybody	El escritorio, para todos	Рабочий стол, для всех
+The program it belongs to does not let anybody change it. Turn it off from that program.	El programa al que pertenece no deja que nadie lo cambie. Apágalo desde ese programa.	Программа, которой она принадлежит, не позволяет её изменять. Отключите её в этой программе.
 They make the devices work. Turning off the wrong one can leave the computer without one of them.	Hacen funcionar los dispositivos. Apagar el que no es puede dejarte sin alguno.	Они обеспечивают работу устройств. Выключив не тот, можно остаться без одного из них.
 They open when you sign in: from the registry and from the Startup folders.	Se abren al iniciar sesión: desde el registro y las carpetas Inicio.	Открываются при входе в систему: из реестра и из папок Автозагрузки.
 They run in the background, with or without anybody signed in.	Funcionan de fondo, haya o no alguien con la sesión iniciada.	Работают в фоне, независимо от того, вошёл ли кто-то в систему.

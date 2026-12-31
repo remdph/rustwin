@@ -5,6 +5,7 @@
 
 use crate::popup::{Popups, Spot};
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::rc::Rc;
 use rustwin_core::gfx::{self, Bitmap, Gfx, Pixels};
 use rustwin_core::win::{create_window, file_description, from_wide, height, lparam_from, process_path, register_class, width, window_pid};
@@ -110,11 +111,15 @@ const BALLOONS: usize = 30;
 
 pub struct TrayIcon {
     hwnd: HWND,
+    /// Its program. Windows gives the number of a window that is gone to another one.
+    pid: u32,
+    /// It has nothing to do in the bar now: see [`crate::quiet`].
+    silent: bool,
     id: u32,
     guid: Option<GUID>,
     callback: u32,
     version: u32,
-    pub hidden: bool,
+    hidden: bool,
     pub tip: String,
     pixels: Option<Pixels>,
     bitmap: Option<Bitmap>,
@@ -123,6 +128,11 @@ pub struct TrayIcon {
 }
 
 impl TrayIcon {
+    /// Whether it goes in the bar.
+    pub fn is_seen(&self) -> bool {
+        !self.hidden && !self.silent
+    }
+
     pub fn bitmap(&mut self, gfx: &Gfx, style: &BarIcons) -> Option<Bitmap> {
         if self.bitmap.is_none() {
             self.bitmap = self.pixels.as_ref().and_then(|p| gfx.bitmap(&tint::unify(p, style)).ok());
@@ -212,8 +222,25 @@ impl Tray {
     /// Drops icons whose program ended without removing them.
     pub fn remove_dead(&self) {
         let before = self.icons.borrow().len();
-        self.icons.borrow_mut().retain(|i| unsafe { IsWindow(Some(i.hwnd)) }.as_bool());
+        self.icons.borrow_mut().retain(|i| unsafe { IsWindow(Some(i.hwnd)) }.as_bool() && window_pid(i.hwnd) == i.pid);
         if self.icons.borrow().len() != before {
+            (self.on_change)(None);
+        }
+    }
+
+    /// The processes that have an icon.
+    pub fn owners(&self) -> HashSet<u32> {
+        self.icons.borrow().iter().map(|i| i.pid).collect()
+    }
+
+    /// Takes the icons of some processes out of the bar, and brings back those of the others.
+    pub fn silence(&self, silent: &HashSet<u32>) {
+        let mut changed = false;
+        for icon in self.icons.borrow_mut().iter_mut() {
+            let now = silent.contains(&icon.pid);
+            changed |= std::mem::replace(&mut icon.silent, now) != now;
+        }
+        if changed {
             (self.on_change)(None);
         }
     }
@@ -238,6 +265,8 @@ impl Tray {
             (NIM_ADD, None) => {
                 icons.push(TrayIcon {
                     hwnd,
+                    pid: window_pid(hwnd),
+                    silent: false,
                     id: data.id,
                     guid,
                     callback: 0,
@@ -266,7 +295,8 @@ impl Tray {
             (_, found) => return found.is_some(),
         };
         let icon = &mut icons[index];
-        icon.hwnd = hwnd;
+        // It may be another start of the same program.
+        (icon.hwnd, icon.pid) = (hwnd, window_pid(hwnd));
         icon.id = data.id;
         if flags.contains(NIF_MESSAGE) {
             icon.callback = data.callback;

@@ -178,6 +178,7 @@ pub fn move_to(hwnd: HWND, x: i32, y: i32) {
         ipc::post(ipc::KEYS_CLASS, ipc::keys_move_message(), WPARAM(hwnd.0 as usize), LPARAM(at));
         return;
     }
+    ipc::wake(hwnd);
     let flags = SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS;
     let _ = unsafe { SetWindowPos(hwnd, None, x, y, 0, 0, flags) };
 }
@@ -188,6 +189,7 @@ pub fn move_to(hwnd: HWND, x: i32, y: i32) {
 /// screen: they put it back when Windows tells them that it is about to change. So they are only told once it has.
 pub fn resize_to(hwnd: HWND, r: &RECT, wait: bool) {
     let mut flags = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
+    if wait { ipc::wake_now(hwnd) } else { ipc::wake(hwnd) }
     if !wait {
         flags |= SWP_ASYNCWINDOWPOS;
     }
@@ -199,6 +201,7 @@ pub fn resize_to(hwnd: HWND, r: &RECT, wait: bool) {
 
 /// Puts a window over the others without giving it the keyboard. One that does not answer stays where it is.
 pub fn raise(hwnd: HWND) {
+    ipc::wake_now(hwnd);
     if !unsafe { IsHungAppWindow(hwnd) }.as_bool() {
         let _ = unsafe { SetWindowPos(hwnd, Some(HWND_TOP), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
     }

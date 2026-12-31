@@ -16,6 +16,7 @@ use crate::panel::{self, Panel};
 use crate::recent::Recent;
 use crate::calendar::Calendar;
 use crate::place;
+use crate::quiet::Quiet;
 use crate::status::{self, Status};
 use crate::switcher;
 use crate::takeover;
@@ -41,6 +42,7 @@ use rustwin_keyboard::Light;
 use rustwin_keyboard::engine::Action;
 use rustwin_keyboard::{everywhere, remote};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::System::SystemServices::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -199,6 +201,7 @@ pub struct App {
     taskbar_created: u32,
     shell_hook: u32,
     run_dialog: Cell<bool>,
+    quiet: Quiet,
 }
 
 thread_local! {
@@ -291,6 +294,7 @@ pub fn start(preview: Option<Monitor>, first: bool) -> std::result::Result<(), S
         taskbar_created: unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) },
         shell_hook: unsafe { RegisterWindowMessageW(w!("SHELLHOOK")) },
         run_dialog: Cell::new(false),
+        quiet: Quiet::default(),
     });
     APP.with(|a| a.set(app.clone()).ok());
     items::watch(items::desktop_dirs(), hwnd, MSG_FILES);
@@ -828,6 +832,7 @@ impl App {
         let active = self.tracker.get();
         if !self.preview() && !active.hwnd.is_invalid() {
             self.recent.touch(active.hwnd, &active.app);
+            self.quiet.saw(active.hwnd);
         }
         if !active.hwnd.is_invalid() {
             self.alt_tab.touch(active.hwnd, &self.scene());
@@ -1125,6 +1130,7 @@ impl App {
         }
         if let Some(tray) = self.tray() {
             tray.remove_dead();
+            self.quiet.look(&tray);
         }
         if self.recording.get().0 != Recording::None && ipc::find(ipc::CAPTURE_CLASS).is_none() {
             log!("the capture closed unexpectedly");
@@ -1535,6 +1541,18 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             id if (HOTKEY_ASKED..HOTKEY_ASKED + 16).contains(&id) => app.perform_asked(),
             id => app.user_key(id),
         },
+        WM_COPYDATA => {
+            let data = unsafe { &*(l.0 as *const COPYDATASTRUCT) };
+            if data.dwData != ipc::ASLEEP {
+                return default();
+            }
+            let count = data.cbData as usize / size_of::<u32>();
+            let asleep = if count == 0 { Vec::new() } else { unsafe { std::slice::from_raw_parts(data.lpData as *const u32, count) }.to_vec() };
+            if let Some(tray) = app.tray() {
+                app.quiet.hear(asleep, &tray);
+            }
+            return LRESULT(1);
+        }
         WM_SETTINGCHANGE => {
             // Some program was asked to use a picture as the wallpaper, the way Windows knows.
             if w.0 as u32 == SPI_SETDESKWALLPAPER.0 && app.mode.get() == Mode::RustWin && !app.preview() {

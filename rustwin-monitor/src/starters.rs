@@ -7,7 +7,7 @@ use rustwin_core::win::{file_description, file_maker, from_wide};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use windows::Win32::Foundation::{ERROR_SUCCESS, VARIANT_BOOL};
+use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_INVALID_PARAMETER, ERROR_SUCCESS, VARIANT_BOOL};
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 use windows::Win32::System::Registry::{KEY_QUERY_VALUE, KEY_SET_VALUE, REG_OPTION_NON_VOLATILE, REG_VALUE_TYPE, RegCloseKey, RegCreateKeyExW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW};
 use windows::Win32::System::TaskScheduler::*;
@@ -528,6 +528,12 @@ pub fn is_for_everybody(id: &str) -> bool {
     !(id.starts_with("HKCU") || id.starts_with(r"store\") || id.starts_with(r"folder\HKCU"))
 }
 
+/// Whether something defends a service even from an administrator, as antivirus and private networks do with theirs. Some
+/// say it in odd ways: that of Fortinet, that what was asked for is not right.
+fn is_guarded(error: &windows::core::Error) -> bool {
+    [ERROR_ACCESS_DENIED, ERROR_INVALID_PARAMETER].iter().any(|e| e.to_hresult() == error.code())
+}
+
 /// Turns one on or off, or gives a service another way to start. It is looked for again: whoever asks only says which one
 /// of those there are, and nothing else can be touched through here.
 pub fn set(id: &str, to: &str) -> Result<(), String> {
@@ -565,11 +571,11 @@ pub fn set(id: &str, to: &str) -> Result<(), String> {
                 // To come back to what it was.
                 reg::set_string(HKLM, BEFORE, &name, &entry.start)?;
             }
-            services::set_start(&name, start).map_err(said)?;
-            if start != Start::Off {
+            let done = services::set_start(&name, start);
+            if done.is_err() || start != Start::Off {
                 let _ = reg::delete_value(HKLM, BEFORE, &name);
             }
-            Ok(())
+            done.map_err(|e| if is_guarded(&e) { tr("The program it belongs to does not let anybody change it. Turn it off from that program.", "El programa al que pertenece no deja que nadie lo cambie. Apágalo desde ese programa.").into() } else { said(e) })
         }
         How::Task { path } => unsafe {
             let root = rustwin_keyboard::everywhere::tasks().map_err(said)?;
@@ -597,6 +603,13 @@ mod tests {
         ] {
             assert_eq!(program(command), path, "{command}");
         }
+    }
+
+    #[test]
+    fn a_service_that_defends_itself_is_told_apart() {
+        let error = |e: windows::Win32::Foundation::WIN32_ERROR| windows::core::Error::from_hresult(e.to_hresult());
+        assert!(is_guarded(&error(ERROR_INVALID_PARAMETER)) && is_guarded(&error(ERROR_ACCESS_DENIED)));
+        assert!(!is_guarded(&error(windows::Win32::Foundation::ERROR_SERVICE_DOES_NOT_EXIST)));
     }
 
     /// Only reads.

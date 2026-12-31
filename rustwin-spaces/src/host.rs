@@ -416,7 +416,7 @@ impl Host {
         let same = self.model.borrow().current == to;
         self.bring(wanted);
         match self.stage.mode.get() {
-            Mode::Overview | Mode::Leaving => self.stage.leave(to, wanted, &self.reseat(to)),
+            Mode::Overview | Mode::Leaving => self.leave(to, wanted),
             Mode::Beside => self.stage.hide(),
             _ if same => return self.focus(wanted),
             _ => {}
@@ -466,13 +466,22 @@ impl Host {
         let current = self.model.borrow().current;
         self.reseat(current);
         let poses = self.turns.poses();
-        let opened = self.stage.overview(&self.model.borrow(), &poses);
+        let badges = self.turns.badges(true);
+        // Those that may come to a side afterwards have their icons ready.
+        self.turns.load_icons(self.model.borrow().windows.keys().copied());
+        let opened = self.stage.overview(&self.model.borrow(), &poses, &badges);
         if let Err(e) = opened {
             log!("overview: {e}");
             return self.stage.hide();
         }
         self.show_sides(false);
         self.play();
+    }
+
+    /// From the overview to a space, where `front` will be the one in use.
+    fn leave(&self, to: usize, front: Option<Id>) {
+        let poses = self.reseat(to);
+        self.stage.leave(to, front, &poses, &self.turns.badges(false));
     }
 
     fn chosen(&self, choice: Choice) {
@@ -494,7 +503,7 @@ impl Host {
             Choice::Leave if self.stage.mode.get() == Mode::Beside => self.stage.hide(),
             Choice::Leave => {
                 let kept = Some(self.front.get()).filter(|f| unsafe { IsWindow(Some(hwnd(*f))) }.as_bool() && self.model.borrow().is_here(*f) && !tasks::is_minimized(hwnd(*f)));
-                self.stage.leave(current, kept.filter(|f| self.model.borrow().windows.contains_key(f)), &self.reseat(current));
+                self.leave(current, kept.filter(|f| self.model.borrow().windows.contains_key(f)));
                 // Whatever is in front now was chosen by the user, unless it is the stage.
                 if unsafe { GetForegroundWindow() } == self.stage.glass() {
                     self.focus(kept);
@@ -503,7 +512,7 @@ impl Host {
             }
             Choice::Window(id) => {
                 self.bring(Some(id));
-                self.stage.leave(current, Some(id), &self.reseat(current));
+                self.leave(current, Some(id));
                 if self.turns.is_on() {
                     self.commit(current);
                     self.tell_desktop();
@@ -540,10 +549,10 @@ impl Host {
                 self.commit(current);
                 self.changed();
             }
-            Choice::Close(id) => unsafe {
-                let _ = PostMessageW(Some(hwnd(id)), WM_SYSCOMMAND, WPARAM(SC_CLOSE as usize), LPARAM(0));
-                SetTimer(Some(self.hwnd), TIMER_LOOK, 350, None);
-            },
+            Choice::Close(id) => {
+                tasks::ask_to_close(hwnd(id));
+                unsafe { SetTimer(Some(self.hwnd), TIMER_LOOK, 350, None) };
+            }
             Choice::Beside(id) => {
                 let free = self.stage.free_side();
                 self.stage.hide();

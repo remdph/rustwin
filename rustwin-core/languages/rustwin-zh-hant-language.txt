@@ -1595,6 +1595,7 @@ Store apps	De la Tienda	Microsoft Store 應用程式
 Tasks	Tareas	任務
 The desktop of this user	El escritorio de este usuario	此使用者的桌面
 The desktop, for everybody	El escritorio, para todos	所有人的桌面
+The program it belongs to does not let anybody change it. Turn it off from that program.	El programa al que pertenece no deja que nadie lo cambie. Apágalo desde ese programa.	所屬程式不允許任何人變更它。請在該程式中將其關閉。
 They make the devices work. Turning off the wrong one can leave the computer without one of them.	Hacen funcionar los dispositivos. Apagar el que no es puede dejarte sin alguno.	它們讓裝置能夠運作。關掉錯誤的項目，可能會讓電腦失去其中一個裝置功能。
 They open when you sign in: from the registry and from the Startup folders.	Se abren al iniciar sesión: desde el registro y las carpetas Inicio.	登入時開啟：來自登錄檔與「啟動」資料夾。
 They run in the background, with or without anybody signed in.	Funcionan de fondo, haya o no alguien con la sesión iniciada.	無論是否有人登入，都在背景執行。

@@ -392,7 +392,7 @@ impl Bar {
             let mut shown = Vec::new();
             for (index, icon) in all.iter_mut().enumerate() {
                 icon.rect = RECT::default();
-                if options.tray && !icon.hidden && let Some(bitmap) = icon.bitmap(&scene.gfx, icons) {
+                if options.tray && icon.is_seen() && let Some(bitmap) = icon.bitmap(&scene.gfx, icons) {
                     shown.push((index, bitmap));
                 }
             }

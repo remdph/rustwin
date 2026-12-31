@@ -191,6 +191,7 @@ impl Window {
         let target = hwnd.0 as isize;
         sample::start(window.pace.clone(), move |c| post(target, MSG_READY, c), move |s| post(target, MSG_SAMPLE, s));
         window.prepare(page);
+        std::thread::spawn(supervisor::keep_up);
         let _ = unsafe { PostMessageW(Some(hwnd), MSG_WELCOME, WPARAM(0), LPARAM(0)) };
         Ok(window)
     }
@@ -398,7 +399,7 @@ impl Window {
 
     /// The first time, and only then: what it is for, before Windows asks.
     fn welcome(&self) {
-        let told = log::data_dir().join("told-about-supervisor");
+        let told = log::data_dir().join("told-about-supervisor-2");
         if cfg!(debug_assertions) || self.tuning.borrow().allowed || told.exists() || !supervisor::can_ask() {
             return;
         }

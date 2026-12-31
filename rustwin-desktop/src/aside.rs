@@ -3,7 +3,8 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use rustwin_core::backdrop::{bounds, monitors};
-use rustwin_core::tasks::{app_windows, focus, is_minimized, take_foreground};
+use rustwin_core::ipc::wake;
+use rustwin_core::tasks::{app_windows, focus, is_minimized, minimize, take_foreground};
 use rustwin_core::win::{overlap, visible_frame};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -36,6 +37,7 @@ impl Aside {
         if open.is_empty() {
             // From the back to the front, so that they end up as they were.
             for w in before.iter().rev() {
+                wake(window(*w));
                 let _ = unsafe { ShowWindowAsync(window(*w), SW_RESTORE) };
             }
             if let Some(front) = before.first() {
@@ -44,7 +46,7 @@ impl Aside {
             return;
         }
         for w in &open {
-            let _ = unsafe { ShowWindowAsync(window(*w), SW_MINIMIZE) };
+            minimize(window(*w));
         }
         self.away.borrow_mut().insert(space, joined(open, before));
         take_foreground(unsafe { GetShellWindow() });

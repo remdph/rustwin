@@ -7,7 +7,7 @@ use crate::win::{
 };
 use std::collections::HashMap;
 use std::path::PathBuf;
-use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, RECT};
+use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Storage::EnhancedStorage::PKEY_AppUserModel_ID;
 use windows::Win32::System::Com::StructuredStorage::PropVariantToStringAlloc;
@@ -267,8 +267,27 @@ pub fn is_minimized(hwnd: HWND) -> bool {
     unsafe { IsIconic(hwnd) }.as_bool()
 }
 
+/// Windows puts a picture in the place of a window that does not answer. This is the window behind it, or the same one.
+pub fn real_window(hwnd: HWND) -> HWND {
+    use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+    type Behind = unsafe extern "system" fn(HWND) -> HWND;
+    type Any = unsafe extern "system" fn() -> isize;
+    static BEHIND: std::sync::OnceLock<Option<Behind>> = std::sync::OnceLock::new();
+    if hwnd.is_invalid() || class_name(hwnd) != "Ghost" {
+        return hwnd;
+    }
+    // Windows does not describe it.
+    let behind = BEHIND.get_or_init(|| unsafe {
+        let user = GetModuleHandleW(windows::core::w!("user32.dll")).ok()?;
+        GetProcAddress(user, windows::core::s!("HungWindowFromGhostWindow")).map(|f| std::mem::transmute::<Any, Behind>(f))
+    });
+    behind.map(|f| unsafe { f(hwnd) }).filter(|h| !h.is_invalid()).unwrap_or(hwnd)
+}
+
 /// Gives a window the keyboard, restoring it if it was minimized.
 pub fn focus(hwnd: HWND) {
+    let hwnd = real_window(hwnd);
+    crate::ipc::wake(hwnd);
     unsafe {
         // Programs run as administrator do not take the request, only the switch Windows itself uses.
         if is_minimized(hwnd) && !ShowWindowAsync(hwnd, SW_RESTORE).as_bool() {
@@ -291,9 +310,21 @@ pub fn take_foreground(hwnd: HWND) {
     }
 }
 
+/// Asks a window to close, which lets it save first.
+pub fn ask_to_close(hwnd: HWND) {
+    crate::ipc::wake(hwnd);
+    let _ = unsafe { PostMessageW(Some(hwnd), WM_SYSCOMMAND, WPARAM(SC_CLOSE as usize), LPARAM(0)) };
+}
+
+pub fn minimize(hwnd: HWND) {
+    crate::ipc::wake(hwnd);
+    let _ = unsafe { ShowWindowAsync(hwnd, SW_MINIMIZE) };
+}
+
 /// Brings every window of an application to the front, given topmost first, and focuses the first one that is
 /// not minimized. When all of them are, only the first one comes back.
 pub fn bring_forward(windows: &[HWND]) {
+    windows.iter().for_each(|h| crate::ipc::wake(*h));
     let shown: Vec<HWND> = windows.iter().copied().filter(|h| !is_minimized(*h)).collect();
     for &hwnd in shown.iter().skip(1).rev() {
         let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
