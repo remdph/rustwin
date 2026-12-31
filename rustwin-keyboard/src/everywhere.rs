@@ -33,7 +33,8 @@ fn key() -> String {
     format!(r"SOFTWARE\{NAME}\Keyboard")
 }
 
-fn folder() -> Option<PathBuf> {
+/// Donde nadie más que un administrador puede cambiar nada.
+pub fn folder() -> Option<PathBuf> {
     unsafe {
         let raw = SHGetKnownFolderPath(&FOLDERID_ProgramFiles, KF_FLAG_DEFAULT, None).ok()?;
         let path = raw.to_string().ok();
@@ -90,7 +91,7 @@ unsafe fn own_token(access: TOKEN_ACCESS_MASK) -> Result<Handle> {
 }
 
 /// El identificador del usuario, como texto.
-fn user() -> Result<String> {
+pub fn user() -> Result<String> {
     unsafe {
         let token = own_token(TOKEN_QUERY)?;
         let mut size = 0;
@@ -107,7 +108,8 @@ fn user() -> Result<String> {
     }
 }
 
-fn tasks() -> Result<ITaskFolder> {
+/// Las tareas programadas de Windows.
+pub fn tasks() -> Result<ITaskFolder> {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         let service: ITaskService = CoCreateInstance(&TaskScheduler, None, CLSCTX_INPROC_SERVER)?;

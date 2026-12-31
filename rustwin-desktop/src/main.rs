@@ -14,6 +14,7 @@ mod bluetooth;
 mod calendar;
 mod desktop;
 mod gamepad;
+mod gauge;
 mod input;
 mod items;
 mod network;

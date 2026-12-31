@@ -4,9 +4,12 @@ use crate::win::from_wide;
 use std::ffi::c_void;
 use std::os::windows::io::AsRawHandle;
 use windows::Win32::Foundation::{ERROR_SUCCESS, HANDLE, HLOCAL, LocalFree};
+use windows::Win32::System::Com::*;
 use windows::Win32::System::IO::DeviceIoControl;
 use windows::Win32::System::Power::*;
-use windows::core::GUID;
+use windows::Win32::System::Variant::{VARIANT, VariantToUInt32WithDefault};
+use windows::Win32::System::Wmi::*;
+use windows::core::{BSTR, GUID, Result, w};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Battery {
@@ -163,8 +166,16 @@ fn ask_lcd(file: &std::fs::File, code: u32, input: &[u8], output: &mut [u8]) -> 
     Some(used as usize)
 }
 
+/// To see how it looks in a computer without such a screen, a file with its light, from 0 to 100.
+fn pretended_light() -> Option<std::path::PathBuf> {
+    cfg!(debug_assertions).then(|| crate::log::data_dir().join("light.txt")).filter(|p| p.exists())
+}
+
 /// From 0 to 1. `None` when there is no such screen.
 pub fn screen_light() -> Option<f32> {
+    if let Some(file) = pretended_light() {
+        return std::fs::read_to_string(file).ok()?.trim().parse::<f32>().ok().map(|p| p / 100.0);
+    }
     let mut state = [0u8; 3];
     ask_lcd(&lcd()?, IOCTL_LIGHT, &[], &mut state)?;
     // First where it takes it from, and then the value plugged in and on battery.
@@ -172,12 +183,49 @@ pub fn screen_light() -> Option<f32> {
 }
 
 pub fn set_screen_light(at: f32) -> bool {
+    if let Some(file) = pretended_light() {
+        return std::fs::write(file, format!("{:.0}", at * 100.0)).is_ok();
+    }
     let Some(file) = lcd() else { return false };
     let mut levels = [0u8; 256];
     let Some(count) = ask_lcd(&file, IOCTL_LEVELS, &[], &mut levels) else { return false };
     let wanted = (at * 100.0).round() as i32;
     let Some(level) = levels[..count].iter().min_by_key(|l| (**l as i32 - wanted).abs()) else { return false };
     ask_lcd(&file, IOCTL_SET_LIGHT, &[3, *level, *level], &mut []).is_some()
+}
+
+/// Says how bright that screen is each time it changes. The keys of a portable computer go straight to Windows, and
+/// nobody else tells.
+pub fn follow_screen_light(tell: impl Fn(f32) + Send + 'static) {
+    std::thread::spawn(move || {
+        if let Err(e) = follow(tell) {
+            crate::log!("changes of the light of the screen: {e}");
+        }
+    });
+}
+
+fn follow(tell: impl Fn(f32)) -> Result<()> {
+    /// Who asks is the user, as with any other program of theirs.
+    const AS_WINDOWS: u32 = 10;
+    const NO_MORE: u32 = 0;
+    unsafe {
+        CoInitializeEx(None, COINIT_MULTITHREADED).ok()?;
+        let locator: IWbemLocator = CoCreateInstance(&WbemLocator, None, CLSCTX_INPROC_SERVER)?;
+        let nobody = BSTR::new();
+        let service = locator.ConnectServer(&BSTR::from("root\\wmi"), &nobody, &nobody, &nobody, 0, &nobody, None)?;
+        CoSetProxyBlanket(&service, AS_WINDOWS, NO_MORE, None, RPC_C_AUTHN_LEVEL_CALL, RPC_C_IMP_LEVEL_IMPERSONATE, None, EOAC_NONE)?;
+        let query = BSTR::from("SELECT * FROM WmiMonitorBrightnessEvent");
+        let events = service.ExecNotificationQuery(&BSTR::from("WQL"), &query, WBEM_FLAG_RETURN_IMMEDIATELY | WBEM_FLAG_FORWARD_ONLY, None)?;
+        loop {
+            let (mut found, mut count) = ([None], 0);
+            events.Next(WBEM_INFINITE, &mut found, &mut count).ok()?;
+            if let [Some(event)] = &found {
+                let mut value = VARIANT::default();
+                event.Get(w!("Brightness"), 0, &mut value, None, None)?;
+                tell(VariantToUInt32WithDefault(&value, 100).min(100) as f32 / 100.0);
+            }
+        }
+    }
 }
 
 #[cfg(test)]

@@ -375,8 +375,8 @@ The picture could not be saved	No se pudo guardar la imagen	Das Bild konnte nich
 The recording failed	Falló la grabación	Die Aufnahme ist fehlgeschlagen
 Video saved	Vídeo guardado	Video gespeichert
 Videos cannot be recorded	No se pueden grabar vídeos	Videos können nicht aufgenommen werden
-small	ligera	klein
 rustwin-ffmpeg.exe is missing	Falta rustwin-ffmpeg.exe	rustwin-ffmpeg.exe fehlt
+small	ligera	klein
 Esc: cancel	Esc: cancelar	Esc: abbrechen
 Recording	Grabando	Aufnahme läuft
 Saving…	Guardando…	Speichern…
@@ -414,6 +414,9 @@ Intelligence	Inteligencia	Intelligence
 Search	Buscador	Suche
 Spaces	Escritorios	Desktops
 Cancel	Cancelar	Abbrechen
+It could not be done.	No se pudo hacer.	Konnte nicht ausgeführt werden.
+The name has 1 to 32 characters.	El nombre tiene de 1 a 32 caracteres.	Der Name hat 1 bis 32 Zeichen.
+The password has 8 to 63 characters, without accents.	La contraseña tiene de 8 a 63 caracteres, sin acentos.	Das Kennwort hat 8 bis 63 Zeichen, ohne Akzente.
 Capture	Captura	Aufnahme
 GitHub answered something unexpected.	GitHub contestó algo inesperado.	GitHub hat etwas Unerwartetes geantwortet.
 GitHub answered with the error	GitHub contestó con el error	GitHub hat mit dem Fehler geantwortet
@@ -849,6 +852,7 @@ Row height	Alto de fila	Zeilenhöhe
 Rows	Filas	Zeilen
 Rule of thirds	Regla de los tercios	Drittel-Regel
 Run…	Ejecutar…	Ausführen…
+RustWin windows	Ventanas de RustWin	RustWin-Fenster
 Same as the left one	Igual que la izquierda	Wie die linke
 Saturday	Sábado	Samstag
 Search box	Buscador	Suche
@@ -999,7 +1003,6 @@ Under the pointer	Bajo el puntero	Unter dem Zeiger
 Up to 1080 lines	Hasta 1080 líneas	Bis 1080 Zeilen
 Up to 1440 lines	Hasta 1440 líneas	Bis 1440 Zeilen
 Up to 720 lines	Hasta 720 líneas	Bis 720 Zeilen
-RustWin windows	Ventanas de RustWin	RustWin-Fenster
 Vertical spacing	Separación vertical	Vertikaler Abstand
 Videos with the sound of the microphone	Vídeos con el sonido del micrófono	Videos mit dem Ton des Mikrofons
 Wait before taking it	Espera antes de hacerla	Vor der Aufnahme warten
@@ -1117,9 +1120,9 @@ Cocoa	Cacao	Kakao
 Coral	Coral	Koralle
 Graphite	Grafito	Graphit
 Lavender	Lavanda	Lavendel
-Sand	Arena	Sand
 RustWin Dark	RustWin Dark	RustWin Dark
 RustWin Light	RustWin Light	RustWin Light
+Sand	Arena	Sand
 Desktop	Escritorio	Desktop
 This set	Este grupo	Dieses Set
 Allow	Permitir	Erlauben
@@ -1256,19 +1259,24 @@ Cards	Tarjetas	Karten
 Change…	Cambiar…	Ändern…
 Connecting…	Conectando…	Verbinden…
 DNS, separated by commas. Empty for that of the network.	DNS, separados por comas. Vacío para el de la red.	DNS, durch Kommas getrennt. Leer für das des Netzwerks.
+Devices	Dispositivos	Geräte
 Fixed	Fija	Manuell
 Forget	Olvidar	Vergessen
 Gateway	Puerta de enlace	Gateway
 It needs an account that Windows has to set up.	Necesita una cuenta que debe preparar Windows.	Es braucht ein Konto, das Windows einrichten muss.
 Looking for networks…	Buscando redes…	Suche nach Netzwerken…
 Mask and gateway	Máscara y puerta de enlace	Subnetzmaske und Gateway
+Mobile hotspot	Zona Wi-Fi	Mobiler Hotspot
+Name	Nombre	Name
 Not connected	Sin conexión	Nicht verbunden
 Password	Contraseña	Kennwort
 Renew	Renovar	Erneuern
+Shares your connection with other devices	Comparte tu conexión con otros dispositivos	Teilt Ihre Verbindung mit anderen Geräten
 The address is not right.	La dirección no es correcta.	Die Adresse ist nicht korrekt.
 The gateway is not right.	La puerta de enlace no es correcta.	Das Gateway ist nicht korrekt.
 The mask is not right.	La máscara no es correcta.	Die Subnetzmaske ist nicht korrekt.
 The password has at least 8 characters.	La contraseña tiene al menos 8 caracteres.	Das Kennwort hat mindestens 8 Zeichen.
+There is no connection to share.	No hay ninguna conexión que compartir.	Keine Verbindung zum Freigeben.
 Turn it on in Settings > Privacy > Location.	Enciéndela en Configuración > Privacidad > Ubicación.	Schalten Sie ihn unter Einstellungen > Datenschutz > Standort ein.
 Turn off	Desactivar	Deaktivieren
 Turn on	Activar	Aktivieren
@@ -1289,8 +1297,8 @@ No Internet	Sin Internet	Kein Internet
 Volume	Volumen	Lautstärke
 Volume: muted	Volumen: silenciado	Lautstärke: stumm
 Quit RustWin	Salir de RustWin	RustWin beenden
-Switch to RustWin\tCtrl+Alt+Shift+V	Cambiar a RustWin\tCtrl+Alt+Mayús+V	Zu RustWin wechseln\tStrg+Alt+Umschalt+V
 RustWin: click to switch back	RustWin: clic para volver	RustWin: Klicken, um zurückzuwechseln
+Switch to RustWin\tCtrl+Alt+Shift+V	Cambiar a RustWin\tCtrl+Alt+Mayús+V	Zu RustWin wechseln\tStrg+Alt+Umschalt+V
 About This PC	Acerca de este PC	Über diesen PC
 Clear Menu	Vaciar menú	Menü leeren
 Documents	Documentos	Dokumente
@@ -1302,6 +1310,7 @@ Log Out {}…	Cerrar sesión de {}…	Abmelden von {}…
 Log out now?	¿Cerrar la sesión ahora?	Jetzt abmelden?
 Programs with unsaved work will ask you before closing.	Los programas con trabajo sin guardar te preguntarán antes de cerrarse.	Programme mit nicht gespeicherter Arbeit fragen vor dem Schließen nach.
 Recent Items	Elementos recientes	Zuletzt verwendete Elemente
+Resource Monitor…	Monitor de recursos…	Ressourcenmonitor…
 Restart	Reiniciar	Neu starten
 Restart this PC?	¿Reiniciar este PC?	Diesen PC neu starten?
 Restart…	Reiniciar…	Neu starten…
@@ -1317,9 +1326,9 @@ Accept and continue	Aceptar y continuar	Akzeptieren und fortfahren
 Do not accept	No aceptar	Nicht akzeptieren
 I have read the terms of use and I accept them	He leído las condiciones de uso y las acepto	Ich habe die Nutzungsbedingungen gelesen und akzeptiere sie
 Only to diagnose the failure, and deleted when it is no longer needed. Without it, RustWin asks each time.	Solo para diagnosticar el fallo, y se borra cuando ya no hace falta. Si no, RustWin pregunta cada vez.	Nur zur Fehlerdiagnose; wird gelöscht, sobald er nicht mehr gebraucht wird. Andernfalls fragt RustWin jedes Mal nach.
+RustWin has not changed anything yet. It begins once you accept them.	RustWin todavía no ha cambiado nada. Empezará cuando las aceptes. El texto está en inglés.	RustWin hat noch nichts verändert. Es beginnt, sobald Sie sie akzeptieren. Der Text ist auf Englisch.
 Send a report on its own when something fails	Enviar un informe automáticamente cuando algo falle	Bei einem Fehler automatisch einen Bericht senden
 Terms of use	Condiciones de uso	Nutzungsbedingungen
-RustWin has not changed anything yet. It begins once you accept them.	RustWin todavía no ha cambiado nada. Empezará cuando las aceptes. El texto está en inglés.	RustWin hat noch nichts verändert. Es beginnt, sobald Sie sie akzeptieren. Der Text ist auf Englisch.
 Abu Dhabi	Abu Dabi	Abu Dhabi
 Accra	Acra	Accra
 Addis Ababa	Adís Abeba	Addis Abeba
@@ -1470,7 +1479,6 @@ Date modified	Fecha de modificación	Änderungsdatum
 Folders above	Carpetas de arriba	Übergeordnete Ordner
 Forward	Adelante	Vorwärts
 Location	Ubicación	Speicherort
-Name	Nombre	Name
 New tab	Pestaña nueva	Neuer Tab
 No items match your search.	Ningún elemento coincide con la búsqueda.	Keine Elemente entsprechen Ihrer Suche.
 Size	Tamaño	Größe
@@ -1507,9 +1515,9 @@ Text document	Documento de texto	Textdokument
 Unpin from the sidebar	Desanclar del menú lateral	Von der Seitenleiste lösen
 It closed without answering.	Se cerró sin contestar.	Es wurde ohne Antwort geschlossen.
 it is not installed.	no está instalado.	ist nicht installiert.
-Something in Windows did not let the installer open.	Algo en Windows no dejó abrirse al instalador.	Etwas in Windows hat nicht zugelassen, dass das Installationsprogramm geöffnet wird.
 RustWin could not be installed	No se pudo instalar RustWin	RustWin konnte nicht installiert werden
 RustWin needs Windows 11, or an up to date Windows 10.	RustWin necesita Windows 11, o Windows 10 actualizado.	RustWin benötigt Windows 11 oder ein aktuelles Windows 10.
+Something in Windows did not let the installer open.	Algo en Windows no dejó abrirse al instalador.	Etwas in Windows hat nicht zugelassen, dass das Installationsprogramm geöffnet wird.
 Activity	Actividad	Aktivität
 All	Todos	Alle
 Available	Disponible	Verfügbar
@@ -1544,12 +1552,14 @@ Recording video	Grabar vídeo	Video aufnehmen
 Shared memory	Memoria compartida	Gemeinsamer Speicher
 Slots used	Ranuras usadas	Belegte Steckplätze
 Speed	Velocidad	Takt
+Startup	Inicio de Windows	Autostart
 Summary	Resumen	Zusammenfassung
 Temperature	Temperatura	Temperatur
 Temperatures	Temperaturas	Temperaturen
 The temperature comes from {}.	La temperatura viene de {}.	Die Temperatur stammt von {}.
 There is no graphics card to look at.	No hay ninguna tarjeta gráfica que mirar.	Es ist keine Grafikkarte zum Anzeigen vorhanden.
 Threads	Hilos	Threads
+Tuning	Tuning	Tuning
 Use	Uso	Auslastung
 Using the most	Lo que más consume	Größte Auslastung
 Whole	Total	Gesamt
@@ -1560,9 +1570,92 @@ Your modules are made for {} MHz and run at {}. It is turned on in the BIOS, as 
 threads	hilos	Threads
 Compressed memory	Memoria comprimida	Komprimierter Speicher
 System	Sistema	System
+After {}	Después de {}	Nach {}
+Another task manager	Otro administrador de tareas	Anderer Task-Manager
+Applications of the Microsoft Store that ask to open on their own.	Aplicaciones de Microsoft Store que piden abrirse solas.	Apps aus dem Microsoft Store, die sich selbst öffnen wollen.
+At its hour	A su hora	Zur festgelegten Zeit
+Automatic, a while later	Automático, un rato después	Automatisch, etwas später
+Before Windows	Antes que Windows	Vor Windows
+Corners of Windows from which programs also start. What Windows itself puts there cannot be touched.	Rincones de Windows desde los que también arrancan programas. Lo que pone el propio Windows no se toca.	Bereiche von Windows, aus denen ebenfalls Programme starten. Was Windows selbst dort einträgt, bleibt unverändert.
+Drivers	Controladores	Treiber
+Inside Windows	Internos	Intern
+Instead of {}	En lugar de {}	Statt {}
+It is not there any more.	Ya no está.	Ist nicht mehr vorhanden.
+Libraries put into every program	Bibliotecas que se meten en cada programa	In jedes Programm eingebundene Bibliotheken
+Off	Apagado	Aus
+Once for each user	Una vez para cada usuario	Einmal für jeden Benutzer
+Once, the next time	Una vez, la próxima	Einmal, beim nächsten Mal
+Printing	Impresión	Drucken
+Programs	Programas	Programme
+Script of a policy ({})	Script de una directiva ({})	Skript einer Richtlinie ({})
+Services	Servicios	Dienste
+Sign-in script	Script de inicio de sesión	Anmeldeskript
+Signing in	Inicio de sesión	Anmeldung
+Store apps	De la Tienda	Store-Apps
+Tasks	Tareas	Aufgaben
+The desktop of this user	El escritorio de este usuario	Der Desktop dieses Benutzers
+The desktop, for everybody	El escritorio, para todos	Der Desktop, für alle
+They make the devices work. Turning off the wrong one can leave the computer without one of them.	Hacen funcionar los dispositivos. Apagar el que no es puede dejarte sin alguno.	Sie lassen die Geräte funktionieren. Wenn man den falschen abschaltet, kann dem Computer eines davon fehlen.
+They open when you sign in: from the registry and from the Startup folders.	Se abren al iniciar sesión: desde el registro y las carpetas Inicio.	Sie öffnen sich bei der Anmeldung: aus der Registrierung und aus den Autostart-Ordnern.
+They run in the background, with or without anybody signed in.	Funcionan de fondo, haya o no alguien con la sesión iniciada.	Sie laufen im Hintergrund, ob jemand angemeldet ist oder nicht.
+What prepares the session	Lo que prepara la sesión	Was die Sitzung vorbereitet
+When Windows starts	Al arrancar Windows	Beim Start von Windows
+When it is asked for	Cuando se le pide	Wenn es angefordert wird
+When it is needed	Cuando hace falta	Wenn es gebraucht wird
+When nobody uses the computer	Cuando nadie usa el equipo	Wenn niemand den Computer benutzt
+When something calls it	Cuando algo lo llama	Wenn etwas es aufruft
+When something happens	Cuando pasa algo	Wenn etwas passiert
+When you sign in	Al iniciar sesión	Bei der Anmeldung
+When {} closes	Al cerrarse {}	Wenn {} geschlossen wird
+When {} opens	Al abrirse {}	Wenn {} geöffnet wird
+Windows needs it as it is.	Windows lo necesita como está.	Windows braucht es so, wie es ist.
+Windows opens them at an hour, when you sign in or when something happens.	Windows las abre a una hora, al iniciar sesión o cuando pasa algo.	Windows öffnet sie zu einer Uhrzeit, bei der Anmeldung oder wenn etwas passiert.
+With Windows	Con Windows	Mit Windows
+With each program	Con cada programa	Mit jedem Programm
+Hide those of Microsoft	Ocultar lo de Microsoft	Die von Microsoft ausblenden
+Manual	Manual	Manuell
+There is nothing here.	Aquí no hay nada.	Hier gibt es nichts.
+To see everything, and to change what is for all the users, it needs the permission of an administrator. Windows asks once.	Para verlo todo, y cambiar lo que es de todos los usuarios, necesita permiso de administrador. Windows lo pide una sola vez.	Um alles zu sehen und das zu ändern, was für alle Benutzer gilt, braucht es die Berechtigung eines Administrators. Windows fragt einmal nach.
+{} on of {}	{} encendidos de {}	{} von {} aktiviert
+It needs your permission.	Necesita tu permiso.	Es benötigt Ihre Berechtigung.
+The supervisor does not answer.	El supervisor no contesta.	Der Supervisor antwortet nicht.
+All the power for what you use. What only waits in the background goes slower.	Toda la potencia para lo que usas. Lo que solo espera de fondo va más lento.	Die ganze Leistung für das, was Sie nutzen. Was nur im Hintergrund wartet, läuft langsamer.
+First	Primero	Zuerst
+Performance	Performance	Leistung
+Sleeps	Duerme	Schläft
+Slow	Lento	Langsam
+The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	Das Spiel und der Sprachchat kommen zuerst. Während Sie spielen, schläft der Rest.
+Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows verteilt den Computer selbst.
+AMD at maximum performance	AMD al máximo rendimiento	AMD auf maximale Leistung
+Asleep	Dormida	Schlafend
+Defaults	Como viene	Standard
+Free the memory of what sleeps	Liberar la memoria de lo que duerme	Speicher der schlafenden Programme freigeben
+Game	Juego	Spiel
+It comes back when each one wakes up.	Vuelve cuando cada uno despierta.	Er kommt zurück, sobald jedes Programm aufwacht.
+It helps the games or the devices	Ayuda a los juegos o a los dispositivos	Hilft den Spielen oder den Geräten
+It is not open	No está abierta	Ist nicht geöffnet
+NVIDIA at maximum performance	NVIDIA al máximo rendimiento	NVIDIA auf maximale Leistung
+Only sleep while there is a game	Dormir solo mientras haya un juego	Nur schlafen, solange ein Spiel läuft
+Power plan without savings	Plan de energía sin ahorro	Energieplan ohne Einsparungen
+Running	En marcha	Läuft
+Stopped	Parado	Gestoppt
+Stopped by this mode	Parado por este modo	Durch diesen Modus gestoppt
+The fastest preset of its driver, while this mode is in use.	El ajuste más rápido de su controlador, mientras dure el modo.	Das schnellste Profil seines Treibers, solange dieser Modus aktiv ist.
+The modes need the permission of an administrator. Windows asks once: from then on RustWin looks after them on its own.	Los modos necesitan permiso de administrador. Windows lo pide una sola vez: a partir de ahí se encarga RustWin.	Die Modi brauchen Administratorrechte. Windows fragt einmal: danach kümmert sich RustWin selbst darum.
+The processor does not slow down to save.	El procesador no baja el ritmo para ahorrar.	Der Prozessor drosselt sich nicht zum Sparen.
+The same as in its control panel, while this mode is in use.	Lo mismo que en su panel de control, mientras dure el modo.	Dasselbe wie in der Systemsteuerung, solange dieser Modus aktiv ist.
+Those that are on stop with this mode, and start again when it ends.	Los que estén encendidos se paran con este modo, y vuelven cuando acaba.	Die aktiven werden mit diesem Modus gestoppt und starten wieder, wenn er endet.
+Use it	Usar	Verwenden
+Voice chat	Chat de voz	Sprachchat
+Waiting for a game	Esperando un juego	Wartet auf ein Spiel
+What Windows and the desktop need is not here: nothing touches it. Whatever you use wakes up at once.	Lo que Windows y el escritorio necesitan no sale aquí: no se toca. Lo que uses despierta al momento.	Was Windows und der Desktop brauchen, steht hier nicht: Daran wird nichts geändert. Was Sie nutzen, wacht sofort auf.
+What {} does	Qué hace {}	Was {} macht
+When you close it, everything wakes up.	Al cerrarlo, todo despierta.	Beim Schließen wacht alles auf.
+{} asleep · {} freed	{} dormidos · {} liberados	{} schlafend · {} freigegeben
 Continue	Continuar	Fortfahren
 Copy its details	Copiar sus datos	Details kopieren
 Everything at a glance	Todo de un vistazo	Alles auf einen Blick
+Find	Buscar	Suchen
 Find a process	Buscar un proceso	Prozess suchen
 Find out what it is	Averiguar qué es	Herausfinden, was es ist
 Force it	Forzar cierre	Erzwungen beenden
@@ -1572,9 +1665,13 @@ Force {} to close?	¿Forzar el cierre de {}?	{} zwangsweise beenden?
 It is {} process.	Es {} proceso.	Es ist {} Prozess.
 It is {} processes.	Son {} procesos.	Es sind {} Prozesse.
 Monitor	Monitor	Monitor
+Monitor needs the permission of an administrator	El Monitor necesita permiso de administrador	Der Monitor braucht Administratorrechte
 Open file location	Abrir la ubicación del archivo	Speicherort der Datei öffnen
+Performance modes	Modos de rendimiento	Leistungsmodi
 What is not saved will be lost.	Se perderá lo que no esté guardado.	Was nicht gespeichert ist, geht verloren.
+What opens on its own	Lo que se abre solo	Was sich selbst öffnet
 Windows can close it as an administrator, once you allow it.	Windows puede cerrarlo como administrador, si se lo permites.	Windows kann es als Administrator beenden, wenn Sie es erlauben.
+With it, it looks after the performance modes, controls everything that starts with Windows and closes any program. Windows asks only this time.	Con él se encarga de los modos de rendimiento, controla todo lo que inicia con Windows y cierra cualquier programa. Windows lo pide solo esta vez.	Damit kümmert er sich um die Leistungsmodi, steuert alles, was mit Windows startet, und schließt jedes Programm. Windows fragt nur dieses eine Mal.
 {} has more rights than you	{} tiene más permisos que tú	{} hat mehr Rechte als Sie
 # Welcome to Notes\n\nThe first line is the title. Everything is saved as you write.\n\n## Try it\n\n- [x] Open Notes\n- [ ] Write `[]` and a space for a list like this one\n- [ ] Write #something to give a note a tag\n- [ ] Paste a picture, or drop a file here\n- [ ] Write 12*3= and see what happens\n\n> The Aa button has titles, lists, quotes and the highlighter.	# Te damos la bienvenida a Notes\n\nLa primera línea es el título. Todo se guarda mientras escribes.\n\n## Pruébalo\n\n- [x] Abrir Notes\n- [ ] Escribir `[]` y un espacio para una lista como esta\n- [ ] Escribir #algo para ponerle una etiqueta a una nota\n- [ ] Pegar una imagen o soltar aquí un archivo\n- [ ] Escribir 12*3= y ver qué pasa\n\n> El botón Aa tiene títulos, listas, citas y el resaltador.	# Willkommen bei Notes\n\nDie erste Zeile ist der Titel. Alles wird beim Schreiben gespeichert.\n\n## Probieren Sie es aus\n\n- [x] Notes öffnen\n- [ ] `[]` und ein Leerzeichen schreiben für eine Liste wie diese\n- [ ] #etwas schreiben, um einer Notiz ein Schlagwort zu geben\n- [ ] Ein Bild einfügen oder hier eine Datei ablegen\n- [ ] 12*3= schreiben und sehen, was passiert\n\n> Die Schaltfläche Aa bietet Titel, Listen, Zitate und den Markierer.
 A note…	Una nota…	Eine Notiz…
@@ -1704,7 +1801,6 @@ Created	Creado	Erstellt
 Dashed	Discontinua	Gestrichelt
 Drop a PDF or some pictures here	Suelta aquí un PDF o unas imágenes	Ein PDF oder einige Bilder hierher ziehen
 Edited	Editado	Bearbeitet
-Find	Buscar	Suchen
 Go	Ir	Los
 How text is written	Cómo se escribe el texto	Wie der Text geschrieben wird
 Keywords	Palabras clave	Schlüsselwörter
@@ -1899,13 +1995,11 @@ It could not finish	No pudo terminar	Konnte nicht beendet werden
 It needs your permission	Necesita tu permiso	Braucht Ihre Erlaubnis
 It needs your permission:	Necesita tu permiso:	Braucht Ihre Erlaubnis:
 Other	Otros	Sonstige
-Programs	Programas	Programme
 Result	Resultado	Ergebnis
 Search the web for “{}”	Buscar «{}» en la web	Im Web nach „{}“ suchen
 Shift+Enter: leave it working and go on	Mayús+Intro: dejarla trabajando y seguir	Umschalt+Enter: im Hintergrund weiterlaufen lassen und weitermachen
 Stopped	Detenida	Angehalten
 Suggested	Sugeridas	Vorgeschlagen
-Tasks	Tareas	Aufgaben
 Thinking…	Pensando…	Denkt nach…
 Videos	Vídeos	Videos
 {} ago	hace {}	vor {}
@@ -2079,6 +2173,7 @@ Press the keys…	Pulsa las teclas…	Tasten drücken…
 Put them all back	Restablecer todos	Alle zurücksetzen
 Repeating speed	Velocidad de repetición	Wiederholungsrate
 Reports kept in this computer: {}. Sent: {}. Not answered: {}. They are used only to correct failures.	Informes guardados en este equipo: {}. Enviados: {}. Sin contestar: {}. Solo se usan para corregir fallos.	Auf diesem Computer gespeicherte Berichte: {}. Gesendet: {}. Unbeantwortet: {}. Sie dienen nur der Behebung von Fehlern.
+RustWin already does what MagicKey did	RustWin ya hace lo que hacía MagicKey	RustWin macht bereits, was MagicKey gemacht hat
 Same as Windows	Igual que Windows	Wie in Windows
 Save as a theme	Guardar como tema	Als Design speichern
 Search results	Resultados de la búsqueda	Suchergebnisse
@@ -2097,7 +2192,6 @@ Those of macOS on Apple keyboards, and those of Windows on the rest.	Los de macO
 Those that move windows are off, in Desktops and windows.	Los que mueven ventanas están apagados, en Escritorios y ventanas.	Die zum Verschieben von Fenstern sind aus, unter Desktops und Fenster.
 Update	Actualizar	Aktualisieren
 Use	Usar	Verwenden
-RustWin already does what MagicKey did	RustWin ya hace lo que hacía MagicKey	RustWin macht bereits, was MagicKey gemacht hat
 Version	Versión	Version
 Wait before repeating	Espera antes de repetir	Wartezeit vor Wiederholung
 What the Windows key does on its own is in System.	Lo que hace la tecla Windows sola se elige en Sistema.	Was die Windows-Taste allein tut, steht unter System.
@@ -2227,7 +2321,6 @@ Remote desktop and assistance	Escritorio remoto y asistencia	Remotedesktop und R
 Reset this computer	Restablecer este equipo	Diesen PC zurücksetzen
 Restore points	Puntos de restauración	Wiederherstellungspunkte
 Saved passwords	Contraseñas guardadas	Gespeicherte Kennwörter
-Services	Servicios	Dienste
 Settings of Windows	Configuración de Windows	Einstellungen von Windows
 Task scheduler	Programador de tareas	Aufgabenplanung
 The classic ones	Los clásicos	Die klassischen
@@ -2360,9 +2453,9 @@ Looking for a new version…	Buscando una versión nueva…	Suche nach einer neu
 On its own means when you are not using the computer.	Sola quiere decir cuando no estés usando el equipo.	Selbst bedeutet, wenn Sie den PC nicht benutzen.
 Only tell me	Solo avisarme	Nur benachrichtigen
 Read on GitHub	Leer en GitHub	Auf GitHub lesen
-The last time it failed	La última vez falló	Beim letzten Mal fehlgeschlagen
 RustWin	RustWin	RustWin
 RustWin closes and opens again on its own at the end.	Al final, RustWin se cierra y se abre solo.	Am Ende schließt sich RustWin und öffnet sich von selbst wieder.
+The last time it failed	La última vez falló	Beim letzten Mal fehlgeschlagen
 What is new	Qué hay de nuevo	Was es Neues gibt
 When there is a new version	Cuando haya una versión nueva	Wenn es eine neue Version gibt
 Antivirus	Antivirus	Virenschutz
@@ -2495,20 +2588,20 @@ Edit JSON	Editar JSON	JSON bearbeiten
 Find a setting	Buscar un ajuste	Eine Einstellung suchen
 My theme	Mi tema	Mein Design
 Put every shortcut back to its first keys?	¿Devolver todos los atajos a sus teclas de fábrica?	Alle Tastenkombinationen auf ihre ersten Tasten zurücksetzen?
+RustWin theme (*.json)	Tema de RustWin (*.json)	RustWin-Design (*.json)
 Show problems	Ver los problemas	Probleme anzeigen
 The theme works, but some options were ignored:	El tema funciona, pero se ignoraron algunas opciones:	Das Design funktioniert, aber einige Optionen wurden ignoriert:
 This is not a theme.	Esto no es un tema.	Das ist kein Design.
 This picture cannot be used.	No se puede usar esta imagen.	Dieses Bild kann nicht verwendet werden.
 Those keys bring RustWin back. Choose others for that first.	Esas teclas sirven para volver a RustWin. Elige antes otras para eso.	Mit diesen Tasten kehren Sie zu RustWin zurück. Wählen Sie dafür zuerst andere.
 Use this theme	Usar este tema	Dieses Design verwenden
-RustWin theme (*.json)	Tema de RustWin (*.json)	RustWin-Design (*.json)
 {} already belongs to “{}” ({}).\n\nUse it here and take it away from there?	{} ya es de «{}» ({}).\n\n¿Usarla aquí y quitarla de allí?	{} gehört bereits zu „{}“ ({}).\n\nHier verwenden und dort entfernen?
+RustWin is installed, but it could not start.	RustWin está instalado, pero no pudo arrancar.	RustWin ist installiert, konnte aber nicht starten.
+RustWin is not there any more.	RustWin ya no está ahí.	RustWin ist dort nicht mehr vorhanden.
 Some programs are still open.	Todavía hay programas abiertos.	Es sind noch Programme geöffnet.
 Switch to the RustWin desktop	Cambiar al escritorio de RustWin	Zum RustWin-Desktop wechseln
 The installer is damaged. Download it again.	El instalador está dañado. Descárgalo de nuevo.	Das Installationsprogramm ist beschädigt. Laden Sie es erneut herunter.
 The programs could not be copied.	No se pudieron copiar los programas.	Die Programme konnten nicht kopiert werden.
-RustWin is installed, but it could not start.	RustWin está instalado, pero no pudo arrancar.	RustWin ist installiert, konnte aber nicht starten.
-RustWin is not there any more.	RustWin ya no está ahí.	RustWin ist dort nicht mehr vorhanden.
 RustWin could not be removed	No se pudo quitar RustWin	RustWin konnte nicht entfernt werden
 Nothing is open here	Aquí no hay nada abierto	Hier ist nichts geöffnet
 Apps	Aplicaciones	Apps
@@ -2521,7 +2614,6 @@ Discover	Descubrir	Entdecken
 Everything is up to date.	Todo está al día.	Alles ist aktuell.
 Free	Gratis	Kostenlos
 Installing it means that you accept the terms of its author and of the Microsoft Store.	Al instalarla aceptas las condiciones de su autor y de la Microsoft Store.	Mit der Installation akzeptieren Sie die Bedingungen des Herstellers und des Microsoft Store.
-It could not be done.	No se pudo hacer.	Konnte nicht ausgeführt werden.
 It is installed.	Está instalada.	Ist installiert.
 It takes a few minutes, and nothing else changes.	Tarda unos minutos y no cambia nada más.	Es dauert ein paar Minuten, sonst ändert sich nichts.
 Look again	Buscar de nuevo	Erneut suchen
@@ -2535,6 +2627,8 @@ One application has a newer version.	Una aplicación tiene una versión más nue
 Open the web of the store	Abrir la web de la tienda	Store-Webseite öffnen
 Paid	De pago	Kostenpflichtig
 Read more	Leer más	Mehr lesen
+RustWin Store works through it, and the one of this Windows is too old.	La RustWin Store funciona a través de ella, y la de este Windows es demasiado antigua.	Der RustWin Store arbeitet damit, und der von diesem Windows ist zu alt.
+RustWin Store works through it, and this Windows does not have it.	La RustWin Store funciona a través de ella, y este Windows no la tiene.	Der RustWin Store arbeitet damit, und dieses Windows hat ihn nicht.
 See all	Ver todo	Alle anzeigen
 Similar	Parecidas	Ähnliche
 The Microsoft Store needs an update	La Microsoft Store necesita una actualización	Der Microsoft Store braucht ein Update
@@ -2545,8 +2639,6 @@ Update available	Actualización disponible	Update verfügbar
 Update the Microsoft Store	Actualizar la Microsoft Store	Microsoft Store aktualisieren
 Updates	Actualizaciones	Updates
 Updating	Actualizando	Wird aktualisiert
-RustWin Store works through it, and the one of this Windows is too old.	La RustWin Store funciona a través de ella, y la de este Windows es demasiado antigua.	Der RustWin Store arbeitet damit, und der von diesem Windows ist zu alt.
-RustWin Store works through it, and this Windows does not have it.	La RustWin Store funciona a través de ella, y este Windows no la tiene.	Der RustWin Store arbeitet damit, und dieses Windows hat ihn nicht.
 {} applications have a newer version.	{} aplicaciones tienen una versión más nueva.	{} Apps haben eine neuere Version.
 Find in the store	Buscar en la tienda	Im Store suchen
 Store	Store	Store

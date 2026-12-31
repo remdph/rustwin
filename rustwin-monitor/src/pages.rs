@@ -3,6 +3,10 @@
 use crate::history::{History, Trail, ceiling};
 use crate::processes::{Column, Line, Order};
 use crate::sample::{Computer, Sample};
+use crate::starters::Kind;
+use crate::starters_page::StartersView;
+use crate::tuning::{Mode, Treatment};
+use crate::tuning_page::{Part, TuningView};
 use crate::words::*;
 use std::collections::HashMap;
 use rustwin_core::config::MonitorOptions;
@@ -18,10 +22,17 @@ pub enum Page {
     Gpu,
     Memory,
     Disk,
+    Tuning,
+    Startup,
 }
 
 impl Page {
-    pub const ALL: [Self; 5] = [Self::Summary, Self::Cpu, Self::Gpu, Self::Memory, Self::Disk];
+    pub const ALL: [Self; 7] = [Self::Summary, Self::Cpu, Self::Gpu, Self::Memory, Self::Disk, Self::Tuning, Self::Startup];
+
+    /// Whether it ends with the list of processes.
+    pub fn has_processes(self) -> bool {
+        matches!(self, Self::Cpu | Self::Gpu | Self::Memory | Self::Disk)
+    }
 
     pub fn title(self) -> &'static str {
         match self {
@@ -30,6 +41,8 @@ impl Page {
             Self::Gpu => "GPU",
             Self::Memory => tr("Memory", "Memoria"),
             Self::Disk => tr("Disk", "Disco"),
+            Self::Tuning => tr("Tuning", "Tuning"),
+            Self::Startup => tr("Startup", "Inicio de Windows"),
         }
     }
 
@@ -40,6 +53,8 @@ impl Page {
             Self::Gpu => "gpu",
             Self::Memory => "memory",
             Self::Disk => "disk",
+            Self::Tuning => "tuning",
+            Self::Startup => "startup",
         }
     }
 
@@ -50,12 +65,14 @@ impl Page {
             Self::Gpu => '\u{E7F4}',
             Self::Memory => '\u{E964}',
             Self::Disk => '\u{EDA2}',
+            Self::Tuning => '\u{EC4A}',
+            Self::Startup => '\u{E7E8}',
         }
     }
 
     pub fn color(self, m: &MonitorStyle, accent: Color) -> Color {
         match self {
-            Self::Summary => accent,
+            Self::Summary | Self::Tuning | Self::Startup => accent,
             Self::Cpu => m.cpu,
             Self::Gpu => m.gpu,
             Self::Memory => m.memory,
@@ -66,7 +83,7 @@ impl Page {
     /// What its list begins ordered by.
     pub fn order(self) -> Order {
         Order::by(match self {
-            Self::Summary | Self::Cpu => Column::Cpu,
+            Self::Summary | Self::Cpu | Self::Tuning | Self::Startup => Column::Cpu,
             Self::Gpu => Column::Gpu,
             Self::Memory => Column::Memory,
             Self::Disk => Column::Disk,
@@ -96,6 +113,21 @@ pub enum Action {
     Search,
     ClearSearch,
     Network,
+    /// Gives permission to the supervisor.
+    Allow,
+    /// Changes to a mode, or only shows what it does.
+    Use(Mode),
+    Edit(Mode),
+    Part(Mode, Part, bool),
+    Treat(Mode, String, Treatment),
+    /// Whether a mode stops a service.
+    Stop(Mode, String, bool),
+    OfServices(bool),
+    Restore(Mode),
+    Tab(Kind),
+    OthersOnly(bool),
+    /// How something starts with Windows from now on.
+    Start(String, &'static str),
 }
 
 pub struct Data<'a> {
@@ -112,12 +144,16 @@ pub struct Data<'a> {
     pub shift: f32,
     /// One small graph per logical processor.
     pub cores: bool,
+    pub tuning: &'a TuningView,
+    pub starters: &'a StartersView,
 }
 
 pub struct Builder<'a, 'b> {
     pub ui: &'a mut Ui<'b>,
     pub d: Data<'a>,
     pub big: &'a Font,
+    /// For texts of several lines.
+    pub note: &'a Font,
     pub actions: Vec<Action>,
     /// Icons that are missing.
     pub wanted: Vec<String>,
@@ -140,11 +176,11 @@ fn limits(page: Page) -> (f32, f32) {
 }
 
 impl Builder<'_, '_> {
-    fn s(&self) -> f32 {
+    pub fn s(&self) -> f32 {
         self.ui.s
     }
 
-    fn style(&self) -> &MonitorStyle {
+    pub fn style(&self) -> &MonitorStyle {
         &self.ui.t.monitor
     }
 
@@ -164,14 +200,16 @@ impl Builder<'_, '_> {
             Page::Gpu => self.gpu(),
             Page::Memory => self.memory(),
             Page::Disk => self.disk(),
+            Page::Tuning => self.tuning(),
+            Page::Startup => self.starters(),
         }
-        if page != Page::Summary {
+        if page.has_processes() {
             self.list(page);
         }
         self.y += 24.0 * self.s();
     }
 
-    fn heading(&mut self, title: &str, detail: &str) {
+    pub fn heading(&mut self, title: &str, detail: &str) {
         let s = self.s();
         let r = rect(self.x, self.y + 2.0 * s, self.w, 44.0 * s);
         self.ui.text(title, &self.ui.fonts.title, r, self.ui.t.colors.text, Align::Left);
@@ -181,14 +219,14 @@ impl Builder<'_, '_> {
         self.y += 56.0 * s;
     }
 
-    fn card(&mut self, h: f32) -> RectF {
+    pub fn card(&mut self, h: f32) -> RectF {
         let r = rect(self.x, self.y, self.w, h * self.s());
         self.sheet(r, false);
         self.y += h * self.s() + 8.0 * self.s();
         r
     }
 
-    fn sheet(&self, r: RectF, hot: bool) {
+    pub fn sheet(&self, r: RectF, hot: bool) {
         self.ui.fill(r, 8.0, self.ui.t.window.layer);
         if hot {
             self.ui.fill(r, 8.0, self.ui.t.window.item_hover);
@@ -412,7 +450,7 @@ impl Builder<'_, '_> {
     }
 
     /// Something worth knowing, in one line or two.
-    fn note(&mut self, glyph: char, text: &str, color: Color) {
+    pub fn note(&mut self, glyph: char, text: &str, color: Color) {
         let s = self.s();
         let r = self.card(42.0);
         self.ui.glyph(glyph, rect(r.left + 10.0 * s, r.top, 28.0 * s, height(&r)), color);
@@ -643,7 +681,7 @@ impl Builder<'_, '_> {
     }
 
     /// A few options side by side. Returns the one clicked.
-    fn choice(&self, name: &str, labels: &[(&str, bool)], right: f32, top: f32) -> Option<usize> {
+    pub fn choice(&self, name: &str, labels: &[(&str, bool)], right: f32, top: f32) -> Option<usize> {
         let s = self.s();
         let wide: Vec<f32> = labels.iter().map(|(l, _)| self.ui.measure(l, &self.ui.fonts.small) + 24.0 * s).collect();
         let whole = rect(right - wide.iter().sum::<f32>() - 4.0 * s, top, wide.iter().sum::<f32>() + 4.0 * s, 30.0 * s);
@@ -673,7 +711,7 @@ impl Builder<'_, '_> {
 
     // Processes.
 
-    fn icon(&mut self, path: &str, r: RectF) {
+    pub fn icon(&mut self, path: &str, r: RectF) {
         if path.is_empty() || !self.ui.visible(&r) {
             return;
         }
@@ -713,19 +751,7 @@ impl Builder<'_, '_> {
         }
         let text = rect(switch - 50.0 * s - label, self.y, label, 30.0 * s);
         self.ui.text(group, &self.ui.fonts.small, text, self.ui.t.colors.text_secondary, Align::Left);
-        let field = rect(self.x, self.y, (text.left - 16.0 * s - self.x).clamp(120.0 * s, 320.0 * s), 30.0 * s);
-        let touch = self.ui.touch(id("filter"), field);
-        self.ui.control(field, touch);
-        let glass = RectF { left: field.right - 30.0 * s, ..field };
-        if self.d.filter.is_empty() {
-            self.ui.text("\u{E721}", &self.ui.fonts.small_glyphs, glass, self.ui.t.colors.text_secondary, Align::Center);
-        } else if self.ui.icon_button(id("clear"), '\u{E711}', inset(glass, 2.0 * s, 2.0 * s)) {
-            self.actions.push(Action::ClearSearch);
-        }
-        if touch.clicked {
-            self.actions.push(Action::Search);
-        }
-        self.field = Some(RectF { left: field.left + 10.0 * s, right: field.right - 32.0 * s, ..field });
+        self.search(self.x, (text.left - 16.0 * s - self.x).clamp(120.0 * s, 320.0 * s));
         self.y += 42.0 * s;
 
         // Columns that do not fit are left out, from the last one.
@@ -765,6 +791,24 @@ impl Builder<'_, '_> {
         self.ui.clip = clip;
         self.titles(rect(self.x, stuck, self.w, header), &columns, &widths, ends, stuck > top);
         self.y = whole.bottom;
+    }
+
+    /// The box to look for something in a list, for the window to write in.
+    pub fn search(&mut self, left: f32, wide: f32) {
+        let s = self.s();
+        let field = rect(left, self.y, wide, 30.0 * s);
+        let touch = self.ui.touch(id("filter"), field);
+        self.ui.control(field, touch);
+        let glass = RectF { left: field.right - 30.0 * s, ..field };
+        if self.d.filter.is_empty() {
+            self.ui.text("\u{E721}", &self.ui.fonts.small_glyphs, glass, self.ui.t.colors.text_secondary, Align::Center);
+        } else if self.ui.icon_button(id("clear"), '\u{E711}', inset(glass, 2.0 * s, 2.0 * s)) {
+            self.actions.push(Action::ClearSearch);
+        }
+        if touch.clicked {
+            self.actions.push(Action::Search);
+        }
+        self.field = Some(RectF { left: field.left + 10.0 * s, right: field.right - 32.0 * s, ..field });
     }
 
     fn titles(&mut self, r: RectF, columns: &[Column], widths: &impl Fn(Column) -> f32, ends: f32, floating: bool) {

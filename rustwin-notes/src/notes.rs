@@ -189,7 +189,8 @@ pub struct Notes {
     resizing: Cell<Option<usize>>,
     pictures: RefCell<HashMap<PathBuf, Option<Bitmap>>>,
     icons: RefCell<HashMap<String, Option<Bitmap>>>,
-    /// What can be clicked in the title, where the window is not taken by.
+    /// What can be clicked in the title, where the window is not taken by. Every pass says it again, those that only
+    /// paint too: Windows asks between one and the next.
     hot: RefCell<Vec<RectF>>,
     tips: Tips,
     window: Cell<HWND>,
@@ -1541,9 +1542,7 @@ impl Notes {
         } else {
             ui.text(glyph, &ui.fonts.strong, at, color, Align::Center);
         }
-        if ui.canvas.is_none() {
-            self.hot.borrow_mut().push(at);
-        }
+        self.hot.borrow_mut().push(at);
         touch.clicked && works
     }
 
@@ -1564,9 +1563,7 @@ impl Notes {
             let look = Look { font: &view.fonts.text, text: colors.text, hint: colors.text_disabled, selection: colors.accent.alpha(0.45), caret: colors.text };
             let _ = field.draw(c, &view.gfx, text, &look, hint, here && w.is_lit() && self.has_keyboard.get());
         }
-        if ui.canvas.is_none() {
-            self.hot.borrow_mut().push(r);
-        }
+        self.hot.borrow_mut().push(r);
     }
 
     fn folders(&self, ui: &mut Ui, view: &View, w: &Window, r: RectF) {

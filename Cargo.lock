@@ -523,6 +523,8 @@ version = "0.0.0"
 dependencies = [
  "rustwin-core",
  "rustwin-keyboard",
+ "serde",
+ "serde_json",
  "windows",
  "windows-core",
  "windows-numerics",

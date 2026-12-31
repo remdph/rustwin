@@ -69,6 +69,13 @@ fn glyph(form: u32, input: bool) -> char {
     }
 }
 
+/// What a device is, and what it belongs to.
+pub fn name_of(device: &IMMDevice) -> String {
+    let Ok(store) = (unsafe { device.OpenPropertyStore(STGM_READ) }) else { return String::new() };
+    let parts = [text(&store, &DESCRIPTION), text(&store, &OWNER)];
+    parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · ")
+}
+
 /// The devices of one kind, those in use first.
 pub fn devices(system: &IMMDeviceEnumerator, flow: EDataFlow) -> Result<Vec<Device>> {
     unsafe {

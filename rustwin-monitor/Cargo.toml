@@ -10,6 +10,8 @@ repository.workspace = true
 [dependencies]
 rustwin-core.workspace = true
 rustwin-keyboard.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 windows.workspace = true
 windows-core.workspace = true
 windows-numerics.workspace = true

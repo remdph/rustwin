@@ -1,4 +1,4 @@
-//! The menu behind the logo, with the options of the Apple menu.
+//! The menu behind the logo, with the options of the Apple menu and the monitor of resources.
 
 use crate::app::{self, Scene};
 use rustwin_core::backdrop::Monitor;
@@ -25,6 +25,7 @@ const RESTART: u32 = 7;
 const SHUT_DOWN: u32 = 8;
 const LOCK: u32 = 9;
 const LOG_OUT: u32 = 10;
+const MONITOR: u32 = 11;
 const RECENT: u32 = 100;
 const QUIT: u32 = 200;
 
@@ -93,6 +94,7 @@ pub fn show(scene: &Scene, monitor: &Monitor, at: POINT) {
         .separator()
         .item(SETTINGS, '\u{E713}', tr("System Settings…", "Configuración del sistema…"))
         .item(STORE, '\u{E719}', tr("Store…", "Store…"))
+        .item(MONITOR, '\u{E9D9}', tr("Resource Monitor…", "Monitor de recursos…"))
         .separator()
         .submenu('\u{E81C}', tr("Recent Items", "Elementos recientes"), items)
         .separator()
@@ -123,7 +125,7 @@ pub fn show(scene: &Scene, monitor: &Monitor, at: POINT) {
             process::open_store();
         }
         CLEAR_RECENT => recent.clear(),
-        TASKS => {
+        TASKS | MONITOR => {
             process::open_monitor();
         }
         SLEEP => {

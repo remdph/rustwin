@@ -2,6 +2,26 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.9.0 — 2026-12-31
+
+### Added
+
+- **How loud it is, and how bright,** is shown while it changes: with the keys, or with the wheel over the icon of the bar. It comes down from the bar at the top right, follows each press, and goes on its own. With the mouse over it, it stays, and the level can be dragged. That of the brightness is only for screens that let programs change it, such as those of portable computers.
+- **Mobile hotspot,** in the network panel: it shares the connection of the computer over Wi-Fi, and shows its name, its password and how many devices use it. Both can be changed there.
+- **The menu of the logo** has the resource monitor.
+- **The brightness keys** also change the screen of a portable computer when they are used with the shortcuts of macOS.
+- **Monitor, Tuning:** three modes for the whole computer. *Normal* leaves it to Windows; *Performance* gives all the power to what is in use and slows down what only waits in the background; *Ultra Gaming* puts the game and the voice chat first and, while there is a game, puts the rest to sleep and takes its memory back. Whatever is used wakes up at once, and everything does when the game closes. Each mode can be changed: which applications go first, run, go slowly or sleep, which services stop, the power plan, and the maximum performance of an NVIDIA or AMD card.
+- **Monitor, Startup:** everything that starts with Windows, with a tab for each way: programs, Store apps, scheduled tasks, services, drivers and the corners inside Windows. Each one can be turned off and on again. What Windows needs to start has a lock.
+- **Monitor asks for the permission of an administrator once.** With it, a part of it runs from the start of the session: it carries out the modes, and ends any program without asking again. It only does what is in those two pages, and nothing that it is told to run.
+
+### Changed
+
+- **Stage mode is on in new installations.** Nothing changes for who already had RustWin.
+
+### Fixed
+
+- **Notes, the buttons at the top** did nothing: the click was taken as one on the title of the window. That was all of them, from the list of folders to the menu of the note.
+
 ## 0.8.0 — 2026-12-31
 
 ### Changed

@@ -2,6 +2,7 @@
 
 use rustwin_core::adapters::{self, Adapter, Setup};
 use crate::panel::{Content, Pass, Sign};
+use rustwin_core::hotspot::{self, Hotspot};
 use rustwin_core::wifi::{Lock, Network, Trouble, Wifi};
 use std::cell::{Cell, RefCell};
 use std::net::Ipv4Addr;
@@ -18,11 +19,16 @@ enum Open {
     Card(u32),
     /// Writing the addresses of a card.
     Setup(u32),
+    /// Writing the name and the password of the hotspot.
+    Hotspot,
 }
 
 pub struct Net {
     wifi: Option<Wifi>,
     on: Cell<bool>,
+    /// The connection of this computer for others, if it has a wireless card.
+    hotspot: Option<Hotspot>,
+    shared: RefCell<Option<hotspot::State>>,
     networks: RefCell<Result<Vec<Network>, Trouble>>,
     cards: RefCell<Vec<Adapter>>,
     tunnels: RefCell<Vec<(String, bool)>>,
@@ -30,6 +36,8 @@ pub struct Net {
     /// Network being connected to, and what went wrong with the last one.
     trying: RefCell<Option<String>>,
     complaint: RefCell<String>,
+    /// What cannot be of what was written for the hotspot.
+    wrong: RefCell<String>,
     /// Bytes received and sent at the last look, and per second.
     counted: Cell<(u64, u64)>,
     speed: Cell<(u64, u64)>,
@@ -64,6 +72,8 @@ impl Net {
             wifi.scan();
         }
         let net = Self {
+            hotspot: wifi.as_ref().map(|_| Hotspot::open()),
+            shared: RefCell::default(),
             wifi,
             on: Cell::default(),
             networks: RefCell::new(Err(Trouble::Missing)),
@@ -72,6 +82,7 @@ impl Net {
             open: RefCell::new(Open::Nothing),
             trying: RefCell::default(),
             complaint: RefCell::default(),
+            wrong: RefCell::default(),
             counted: Cell::default(),
             speed: Cell::default(),
             dialing: RefCell::default(),
@@ -120,6 +131,7 @@ impl Net {
             let r = p.row(26.0);
             p.ui.text(&complaint, &p.ui.fonts.small, r, p.ui.t.colors.danger, Align::Left);
         }
+        self.share(p, wifi);
         if !self.on.get() {
             return;
         }
@@ -133,6 +145,9 @@ impl Net {
                 return;
             }
         };
+        if self.shared.borrow().is_some() {
+            p.line();
+        }
         if networks.is_empty() {
             p.note(tr("Looking for networks…", "Buscando redes…"));
         }
@@ -159,6 +174,80 @@ impl Net {
             if open {
                 self.network(p, wifi, network);
             }
+        }
+    }
+
+    /// The connection of this computer for others.
+    fn share(&self, p: &mut Pass, wifi: &Wifi) {
+        let (Some(hotspot), Some(now)) = (&self.hotspot, self.shared.borrow().clone()) else { return };
+        let detail = match () {
+            _ if now.busy => tr("A moment…", "Un momento…"),
+            _ if !now.connected => tr("There is no connection to share.", "No hay ninguna conexión que compartir."),
+            _ => tr("Shares your connection with other devices", "Comparte tu conexión con otros dispositivos"),
+        };
+        if let Some(on) = p.toggle(id("hotspot"), tr("Mobile hotspot", "Zona Wi-Fi"), detail, now.on)
+            && now.connected
+            && !now.busy
+        {
+            // It needs the card, whatever network it is in.
+            if on && !self.on.get() && wifi.turn(true).is_ok() {
+                self.on.set(true);
+            }
+            self.close_hotspot();
+            hotspot.turn(on);
+            return drop(self.shared.replace(hotspot.state()));
+        }
+        if !now.trouble.is_empty() {
+            let r = p.row(26.0);
+            p.ui.text(&now.trouble, &p.ui.fonts.small, r, p.ui.t.colors.danger, Align::Left);
+        }
+        if !now.on {
+            return self.close_hotspot();
+        }
+        if *self.open.borrow() == Open::Hotspot {
+            return self.rename_hotspot(p, hotspot);
+        }
+        fact(p, tr("Name", "Nombre"), &now.name);
+        fact(p, tr("Password", "Contraseña"), &now.password);
+        fact(p, tr("Devices", "Dispositivos"), &format!("{} / {}", now.devices.0, now.devices.1));
+        if p.buttons(id("change hotspot"), &[(tr("Change…", "Cambiar…"), false)]).is_some() && !now.busy {
+            p.set_text(id("hotspot name"), &now.name);
+            p.set_text(id("hotspot password"), &now.password);
+            p.focus(id("hotspot name"));
+            self.wrong.borrow_mut().clear();
+            self.open.replace(Open::Hotspot);
+        }
+    }
+
+    fn close_hotspot(&self) {
+        let mut open = self.open.borrow_mut();
+        if *open == Open::Hotspot {
+            *open = Open::Nothing;
+        }
+    }
+
+    fn rename_hotspot(&self, p: &mut Pass, hotspot: &Hotspot) {
+        let mut entered = p.field(id("hotspot name"), tr("Name", "Nombre"), false);
+        entered |= p.field(id("hotspot password"), tr("Password", "Contraseña"), false);
+        let wrong = self.wrong.borrow().clone();
+        if !wrong.is_empty() {
+            let r = p.row(26.0);
+            p.ui.text(&wrong, &p.ui.fonts.small, r, p.ui.t.colors.danger, Align::Left);
+        }
+        match p.buttons(id("hotspot setup"), &[(tr("Apply", "Aplicar"), true), (tr("Cancel", "Cancelar"), false)]) {
+            Some(1) => self.close_hotspot(),
+            clicked if clicked.is_some() || entered => {
+                let (name, password) = (p.text_of(id("hotspot name")), p.text_of(id("hotspot password")));
+                match hotspot::check(&name, &password) {
+                    Ok(()) => {
+                        hotspot.rename(name.trim(), &password);
+                        self.shared.replace(hotspot.state());
+                        self.close_hotspot();
+                    }
+                    Err(e) => drop(self.wrong.replace(e.to_owned())),
+                }
+            }
+            _ => {}
         }
     }
 
@@ -235,12 +324,8 @@ impl Net {
             ("MAC", card.hardware.clone()),
             (tr("Card", "Tarjeta"), card.model.clone()),
         ];
-        let s = p.s();
         for (name, value) in facts.iter().filter(|(_, v)| !v.is_empty()) {
-            let r = p.row(24.0);
-            p.ui.text(name, &p.ui.fonts.small, r, p.ui.t.colors.text_secondary, Align::Left);
-            let at = rustwin_core::gfx::RectF { left: r.left + 120.0 * s, ..r };
-            p.ui.text(value, &p.ui.fonts.small, at, p.ui.t.colors.text, Align::Left);
+            fact(p, name, value);
         }
         let switch = if card.up { tr("Turn off", "Desactivar") } else { tr("Turn on", "Activar") };
         match p.buttons(id(("do", card.index)), &[(tr("Change…", "Cambiar…"), false), (tr("Renew", "Renovar"), false), (switch, false)]) {
@@ -317,6 +402,14 @@ impl Net {
     }
 }
 
+/// Something that is known of a card, or of the hotspot.
+fn fact(p: &mut Pass, name: &str, value: &str) {
+    let r = p.row(24.0);
+    p.ui.text(name, &p.ui.fonts.small, r, p.ui.t.colors.text_secondary, Align::Left);
+    let at = rustwin_core::gfx::RectF { left: r.left + 120.0 * p.s(), ..r };
+    p.ui.text(value, &p.ui.fonts.small, at, p.ui.t.colors.text, Align::Left);
+}
+
 /// Reads what was written for a card, or says what is wrong with it.
 fn read_setup([address, mask, gateway, dns]: &[String; 4]) -> Result<Setup, &'static str> {
     let ip = |text: &str| text.trim().parse::<Ipv4Addr>().ok();
@@ -390,6 +483,16 @@ impl Content for Net {
             }
             if count.is_multiple_of(200) {
                 wifi.scan();
+            }
+        }
+        if let Some(hotspot) = &self.hotspot {
+            let now = hotspot.state();
+            if *self.shared.borrow() != now {
+                self.shared.replace(now);
+                changed = true;
+            }
+            if count.is_multiple_of(40) {
+                hotspot.look();
             }
         }
         let answer = self.dialing.borrow().as_ref().and_then(|(_, r)| r.try_recv().ok());

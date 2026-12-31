@@ -375,8 +375,8 @@ The picture could not be saved	No se pudo guardar la imagen	Не удалось 
 The recording failed	Falló la grabación	Запись не удалась
 Video saved	Vídeo guardado	Видео сохранено
 Videos cannot be recorded	No se pueden grabar vídeos	Видео нельзя записать
-small	ligera	маленькая
 rustwin-ffmpeg.exe is missing	Falta rustwin-ffmpeg.exe	Нет файла rustwin-ffmpeg.exe
+small	ligera	маленькая
 Esc: cancel	Esc: cancelar	Esc: отмена
 Recording	Grabando	Запись
 Saving…	Guardando…	Сохранение…
@@ -414,6 +414,9 @@ Intelligence	Inteligencia	Интеллект
 Search	Buscador	Поиск
 Spaces	Escritorios	Рабочие столы
 Cancel	Cancelar	Отмена
+It could not be done.	No se pudo hacer.	Не удалось выполнить.
+The name has 1 to 32 characters.	El nombre tiene de 1 a 32 caracteres.	Имя должно содержать от 1 до 32 символов.
+The password has 8 to 63 characters, without accents.	La contraseña tiene de 8 a 63 caracteres, sin acentos.	Пароль должен содержать от 8 до 63 символов: латинские буквы, цифры и знаки.
 Capture	Captura	Снимок
 GitHub answered something unexpected.	GitHub contestó algo inesperado.	GitHub ответил неожиданно.
 GitHub answered with the error	GitHub contestó con el error	GitHub ответил ошибкой
@@ -849,6 +852,7 @@ Row height	Alto de fila	Высота строки
 Rows	Filas	Строки
 Rule of thirds	Regla de los tercios	Правило третей
 Run…	Ejecutar…	Выполнить…
+RustWin windows	Ventanas de RustWin	Окна RustWin
 Same as the left one	Igual que la izquierda	Так же, как левая
 Saturday	Sábado	субботы
 Search box	Buscador	Поле поиска
@@ -999,7 +1003,6 @@ Under the pointer	Bajo el puntero	Под указателем
 Up to 1080 lines	Hasta 1080 líneas	До 1080 строк
 Up to 1440 lines	Hasta 1440 líneas	До 1440 строк
 Up to 720 lines	Hasta 720 líneas	До 720 строк
-RustWin windows	Ventanas de RustWin	Окна RustWin
 Vertical spacing	Separación vertical	Вертикальный интервал
 Videos with the sound of the microphone	Vídeos con el sonido del micrófono	Видео со звуком микрофона
 Wait before taking it	Espera antes de hacerla	Ждать перед съёмкой
@@ -1117,9 +1120,9 @@ Cocoa	Cacao	Какао
 Coral	Coral	Коралловая
 Graphite	Grafito	Графит
 Lavender	Lavanda	Лавандовая
-Sand	Arena	Песочная
 RustWin Dark	RustWin Dark	RustWin Dark
 RustWin Light	RustWin Light	RustWin Light
+Sand	Arena	Песочная
 Desktop	Escritorio	Рабочий стол
 This set	Este grupo	Эта группа
 Allow	Permitir	Разрешить
@@ -1256,19 +1259,24 @@ Cards	Tarjetas	Адаптеры
 Change…	Cambiar…	Изменить…
 Connecting…	Conectando…	Подключаемся…
 DNS, separated by commas. Empty for that of the network.	DNS, separados por comas. Vacío para el de la red.	DNS через запятую. Пусто — DNS сети.
+Devices	Dispositivos	Устройства
 Fixed	Fija	Вручную
 Forget	Olvidar	Забыть
 Gateway	Puerta de enlace	Шлюз
 It needs an account that Windows has to set up.	Necesita una cuenta que debe preparar Windows.	Нужна учётная запись, которую должна настроить Windows.
 Looking for networks…	Buscando redes…	Ищем сети…
 Mask and gateway	Máscara y puerta de enlace	Маска и шлюз
+Mobile hotspot	Zona Wi-Fi	Мобильный хот-спот
+Name	Nombre	Имя
 Not connected	Sin conexión	Нет подключения
 Password	Contraseña	Пароль
 Renew	Renovar	Обновить
+Shares your connection with other devices	Comparte tu conexión con otros dispositivos	Делится вашим подключением с другими устройствами
 The address is not right.	La dirección no es correcta.	Адрес указан неверно.
 The gateway is not right.	La puerta de enlace no es correcta.	Шлюз указан неверно.
 The mask is not right.	La máscara no es correcta.	Маска указана неверно.
 The password has at least 8 characters.	La contraseña tiene al menos 8 caracteres.	В пароле не меньше 8 символов.
+There is no connection to share.	No hay ninguna conexión que compartir.	Нет подключения для общего доступа.
 Turn it on in Settings > Privacy > Location.	Enciéndela en Configuración > Privacidad > Ubicación.	Включите его в Параметры > Конфиденциальность > Расположение.
 Turn off	Desactivar	Отключить
 Turn on	Activar	Включить
@@ -1289,8 +1297,8 @@ No Internet	Sin Internet	Нет доступа в Интернет
 Volume	Volumen	Громкость
 Volume: muted	Volumen: silenciado	Громкость: без звука
 Quit RustWin	Salir de RustWin	Выйти из RustWin
-Switch to RustWin\tCtrl+Alt+Shift+V	Cambiar a RustWin\tCtrl+Alt+Mayús+V	Переключиться на RustWin\tCtrl+Alt+Shift+V
 RustWin: click to switch back	RustWin: clic para volver	RustWin: щелчок, чтобы вернуться
+Switch to RustWin\tCtrl+Alt+Shift+V	Cambiar a RustWin\tCtrl+Alt+Mayús+V	Переключиться на RustWin\tCtrl+Alt+Shift+V
 About This PC	Acerca de este PC	Об этом компьютере
 Clear Menu	Vaciar menú	Очистить меню
 Documents	Documentos	Документы
@@ -1302,6 +1310,7 @@ Log Out {}…	Cerrar sesión de {}…	Выйти из {}…
 Log out now?	¿Cerrar la sesión ahora?	Выйти из системы сейчас?
 Programs with unsaved work will ask you before closing.	Los programas con trabajo sin guardar te preguntarán antes de cerrarse.	Программы с несохранённой работой спросят вас перед закрытием.
 Recent Items	Elementos recientes	Недавние элементы
+Resource Monitor…	Monitor de recursos…	Монитор ресурсов…
 Restart	Reiniciar	Перезагрузить
 Restart this PC?	¿Reiniciar este PC?	Перезагрузить этот компьютер?
 Restart…	Reiniciar…	Перезагрузить…
@@ -1317,9 +1326,9 @@ Accept and continue	Aceptar y continuar	Принять и продолжить
 Do not accept	No aceptar	Не принимать
 I have read the terms of use and I accept them	He leído las condiciones de uso y las acepto	Я прочитал условия использования и принимаю их
 Only to diagnose the failure, and deleted when it is no longer needed. Without it, RustWin asks each time.	Solo para diagnosticar el fallo, y se borra cuando ya no hace falta. Si no, RustWin pregunta cada vez.	Только для диагностики сбоя; удаляется, когда больше не нужен. Иначе RustWin спрашивает каждый раз.
+RustWin has not changed anything yet. It begins once you accept them.	RustWin todavía no ha cambiado nada. Empezará cuando las aceptes. El texto está en inglés.	RustWin пока ничего не изменила. Всё начнётся после принятия условий.
 Send a report on its own when something fails	Enviar un informe automáticamente cuando algo falle	Отправлять отчёт автоматически при сбое
 Terms of use	Condiciones de uso	Условия использования
-RustWin has not changed anything yet. It begins once you accept them.	RustWin todavía no ha cambiado nada. Empezará cuando las aceptes. El texto está en inglés.	RustWin пока ничего не изменила. Всё начнётся после принятия условий.
 Abu Dhabi	Abu Dabi	Абу-Даби
 Accra	Acra	Аккра
 Addis Ababa	Adís Abeba	Аддис-Абеба
@@ -1470,7 +1479,6 @@ Date modified	Fecha de modificación	Дата изменения
 Folders above	Carpetas de arriba	Папки выше
 Forward	Adelante	Вперёд
 Location	Ubicación	Расположение
-Name	Nombre	Имя
 New tab	Pestaña nueva	Новая вкладка
 No items match your search.	Ningún elemento coincide con la búsqueda.	Ничего не найдено по вашему запросу.
 Size	Tamaño	Размер
@@ -1507,9 +1515,9 @@ Text document	Documento de texto	Текстовый документ
 Unpin from the sidebar	Desanclar del menú lateral	Открепить от боковой панели
 It closed without answering.	Se cerró sin contestar.	Закрылось, не ответив.
 it is not installed.	no está instalado.	не установлен.
-Something in Windows did not let the installer open.	Algo en Windows no dejó abrirse al instalador.	Что-то в Windows не дало открыть установщик.
 RustWin could not be installed	No se pudo instalar RustWin	Не удалось установить RustWin
 RustWin needs Windows 11, or an up to date Windows 10.	RustWin necesita Windows 11, o Windows 10 actualizado.	RustWin нужен Windows 11 или обновлённый Windows 10.
+Something in Windows did not let the installer open.	Algo en Windows no dejó abrirse al instalador.	Что-то в Windows не дало открыть установщик.
 Activity	Actividad	Активность
 All	Todos	Все
 Available	Disponible	Доступно
@@ -1544,12 +1552,14 @@ Recording video	Grabar vídeo	Запись видео
 Shared memory	Memoria compartida	Общая память
 Slots used	Ranuras usadas	Занято слотов
 Speed	Velocidad	Скорость
+Startup	Inicio de Windows	Автозагрузка
 Summary	Resumen	Сводка
 Temperature	Temperatura	Температура
 Temperatures	Temperaturas	Температуры
 The temperature comes from {}.	La temperatura viene de {}.	Температура берётся из {}.
 There is no graphics card to look at.	No hay ninguna tarjeta gráfica que mirar.	Нет видеокарты для просмотра.
 Threads	Hilos	Потоки
+Tuning	Tuning	Тюнинг
 Use	Uso	Загрузка
 Using the most	Lo que más consume	Больше всего нагружают
 Whole	Total	Всего
@@ -1560,9 +1570,92 @@ Your modules are made for {} MHz and run at {}. It is turned on in the BIOS, as 
 threads	hilos	потоков
 Compressed memory	Memoria comprimida	Сжатая память
 System	Sistema	Система
+After {}	Después de {}	После {}
+Another task manager	Otro administrador de tareas	Другой диспетчер задач
+Applications of the Microsoft Store that ask to open on their own.	Aplicaciones de Microsoft Store que piden abrirse solas.	Приложения Microsoft Store, которые просят открываться сами.
+At its hour	A su hora	В свой час
+Automatic, a while later	Automático, un rato después	Автоматически, немного позже
+Before Windows	Antes que Windows	До Windows
+Corners of Windows from which programs also start. What Windows itself puts there cannot be touched.	Rincones de Windows desde los que también arrancan programas. Lo que pone el propio Windows no se toca.	Места Windows, откуда тоже запускаются программы. То, что добавила сама Windows, трогать нельзя.
+Drivers	Controladores	Драйверы
+Inside Windows	Internos	Внутренние
+Instead of {}	En lugar de {}	Вместо {}
+It is not there any more.	Ya no está.	Его уже нет.
+Libraries put into every program	Bibliotecas que se meten en cada programa	Библиотеки, которые встраиваются в каждую программу
+Off	Apagado	Выкл
+Once for each user	Una vez para cada usuario	Один раз для каждого пользователя
+Once, the next time	Una vez, la próxima	Один раз, в следующий раз
+Printing	Impresión	Печать
+Programs	Programas	Программы
+Script of a policy ({})	Script de una directiva ({})	Скрипт политики ({})
+Services	Servicios	Службы
+Sign-in script	Script de inicio de sesión	Скрипт входа в систему
+Signing in	Inicio de sesión	Вход в систему
+Store apps	De la Tienda	Из Microsoft Store
+Tasks	Tareas	Задачи
+The desktop of this user	El escritorio de este usuario	Рабочий стол этого пользователя
+The desktop, for everybody	El escritorio, para todos	Рабочий стол, для всех
+They make the devices work. Turning off the wrong one can leave the computer without one of them.	Hacen funcionar los dispositivos. Apagar el que no es puede dejarte sin alguno.	Они обеспечивают работу устройств. Выключив не тот, можно остаться без одного из них.
+They open when you sign in: from the registry and from the Startup folders.	Se abren al iniciar sesión: desde el registro y las carpetas Inicio.	Открываются при входе в систему: из реестра и из папок Автозагрузки.
+They run in the background, with or without anybody signed in.	Funcionan de fondo, haya o no alguien con la sesión iniciada.	Работают в фоне, независимо от того, вошёл ли кто-то в систему.
+What prepares the session	Lo que prepara la sesión	Что готовит сеанс
+When Windows starts	Al arrancar Windows	При запуске Windows
+When it is asked for	Cuando se le pide	По запросу
+When it is needed	Cuando hace falta	Когда нужно
+When nobody uses the computer	Cuando nadie usa el equipo	Когда никто не пользуется компьютером
+When something calls it	Cuando algo lo llama	Когда что-то его вызывает
+When something happens	Cuando pasa algo	Когда что-то происходит
+When you sign in	Al iniciar sesión	При входе в систему
+When {} closes	Al cerrarse {}	При закрытии {}
+When {} opens	Al abrirse {}	При открытии {}
+Windows needs it as it is.	Windows lo necesita como está.	Windows нужно в таком виде.
+Windows opens them at an hour, when you sign in or when something happens.	Windows las abre a una hora, al iniciar sesión o cuando pasa algo.	Windows открывает их в назначенное время, при входе в систему или когда что-то происходит.
+With Windows	Con Windows	С Windows
+With each program	Con cada programa	С каждой программой
+Hide those of Microsoft	Ocultar lo de Microsoft	Скрыть элементы Microsoft
+Manual	Manual	Вручную
+There is nothing here.	Aquí no hay nada.	Здесь ничего нет.
+To see everything, and to change what is for all the users, it needs the permission of an administrator. Windows asks once.	Para verlo todo, y cambiar lo que es de todos los usuarios, necesita permiso de administrador. Windows lo pide una sola vez.	Чтобы видеть всё и менять то, что касается всех пользователей, нужно разрешение администратора. Windows запросит его один раз.
+{} on of {}	{} encendidos de {}	Включено {} из {}
+It needs your permission.	Necesita tu permiso.	Требуется ваше разрешение.
+The supervisor does not answer.	El supervisor no contesta.	Супервизор не отвечает.
+All the power for what you use. What only waits in the background goes slower.	Toda la potencia para lo que usas. Lo que solo espera de fondo va más lento.	Вся мощность — тому, что вы используете. Что только ждёт в фоне, работает медленнее.
+First	Primero	Первый
+Performance	Performance	Производительность
+Sleeps	Duerme	Спит
+Slow	Lento	Медленно
+The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	Игра и голосовой чат идут первыми. Пока вы играете, всё остальное спит.
+Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows распределяет компьютер по-своему.
+AMD at maximum performance	AMD al máximo rendimiento	AMD на максимальной производительности
+Asleep	Dormida	Спит
+Defaults	Como viene	По умолчанию
+Free the memory of what sleeps	Liberar la memoria de lo que duerme	Освободить память у спящих
+Game	Juego	Игра
+It comes back when each one wakes up.	Vuelve cuando cada uno despierta.	Возвращается, когда каждое проснётся.
+It helps the games or the devices	Ayuda a los juegos o a los dispositivos	Помогает играм или устройствам
+It is not open	No está abierta	Не открыто
+NVIDIA at maximum performance	NVIDIA al máximo rendimiento	NVIDIA на максимальной производительности
+Only sleep while there is a game	Dormir solo mientras haya un juego	Усыплять только во время игры
+Power plan without savings	Plan de energía sin ahorro	План электропитания без экономии
+Running	En marcha	Работает
+Stopped	Parado	Остановлено
+Stopped by this mode	Parado por este modo	Остановлено этим режимом
+The fastest preset of its driver, while this mode is in use.	El ajuste más rápido de su controlador, mientras dure el modo.	Самый быстрый профиль его драйвера, пока действует режим.
+The modes need the permission of an administrator. Windows asks once: from then on RustWin looks after them on its own.	Los modos necesitan permiso de administrador. Windows lo pide una sola vez: a partir de ahí se encarga RustWin.	Режимам нужно разрешение администратора. Windows запрашивает его один раз: дальше RustWin сам всё делает.
+The processor does not slow down to save.	El procesador no baja el ritmo para ahorrar.	Процессор не снижает частоту ради экономии.
+The same as in its control panel, while this mode is in use.	Lo mismo que en su panel de control, mientras dure el modo.	То же, что в его панели управления, пока действует режим.
+Those that are on stop with this mode, and start again when it ends.	Los que estén encendidos se paran con este modo, y vuelven cuando acaba.	Включённые сейчас остановятся с этим режимом и запустятся снова, когда он закончится.
+Use it	Usar	Использовать
+Voice chat	Chat de voz	Голосовой чат
+Waiting for a game	Esperando un juego	Ожидание игры
+What Windows and the desktop need is not here: nothing touches it. Whatever you use wakes up at once.	Lo que Windows y el escritorio necesitan no sale aquí: no se toca. Lo que uses despierta al momento.	Того, что нужно Windows и рабочему столу, здесь нет: это не трогается. То, что вы используете, сразу просыпается.
+What {} does	Qué hace {}	Что делает {}
+When you close it, everything wakes up.	Al cerrarlo, todo despierta.	При закрытии всё просыпается.
+{} asleep · {} freed	{} dormidos · {} liberados	{} спят · {} освобождено
 Continue	Continuar	Продолжить
 Copy its details	Copiar sus datos	Копировать сведения
 Everything at a glance	Todo de un vistazo	Всё одним взглядом
+Find	Buscar	Найти
 Find a process	Buscar un proceso	Найти процесс
 Find out what it is	Averiguar qué es	Узнать, что это
 Force it	Forzar cierre	Завершить принудительно
@@ -1572,9 +1665,13 @@ Force {} to close?	¿Forzar el cierre de {}?	Принудительно закр
 It is {} process.	Es {} proceso.	Это {} процесс.
 It is {} processes.	Son {} procesos.	Это {} процесса|Это {} процессов.
 Monitor	Monitor	Монитор
+Monitor needs the permission of an administrator	El Monitor necesita permiso de administrador	Монитору нужно разрешение администратора
 Open file location	Abrir la ubicación del archivo	Открыть расположение файла
+Performance modes	Modos de rendimiento	Режимы производительности
 What is not saved will be lost.	Se perderá lo que no esté guardado.	Несохранённое будет потеряно.
+What opens on its own	Lo que se abre solo	Что открывается само
 Windows can close it as an administrator, once you allow it.	Windows puede cerrarlo como administrador, si se lo permites.	Windows может закрыть его от имени администратора, если вы разрешите.
+With it, it looks after the performance modes, controls everything that starts with Windows and closes any program. Windows asks only this time.	Con él se encarga de los modos de rendimiento, controla todo lo que inicia con Windows y cierra cualquier programa. Windows lo pide solo esta vez.	С ним он следит за режимами производительности, контролирует всё, что запускается с Windows, и закрывает любую программу. Windows запросит разрешение только сейчас.
 {} has more rights than you	{} tiene más permisos que tú	{} имеет больше прав, чем вы
 # Welcome to Notes\n\nThe first line is the title. Everything is saved as you write.\n\n## Try it\n\n- [x] Open Notes\n- [ ] Write `[]` and a space for a list like this one\n- [ ] Write #something to give a note a tag\n- [ ] Paste a picture, or drop a file here\n- [ ] Write 12*3= and see what happens\n\n> The Aa button has titles, lists, quotes and the highlighter.	# Te damos la bienvenida a Notes\n\nLa primera línea es el título. Todo se guarda mientras escribes.\n\n## Pruébalo\n\n- [x] Abrir Notes\n- [ ] Escribir `[]` y un espacio para una lista como esta\n- [ ] Escribir #algo para ponerle una etiqueta a una nota\n- [ ] Pegar una imagen o soltar aquí un archivo\n- [ ] Escribir 12*3= y ver qué pasa\n\n> El botón Aa tiene títulos, listas, citas y el resaltador.	# Добро пожаловать в Notes\n\nПервая строка — заголовок. Всё сохраняется по мере ввода.\n\n## Попробуйте\n\n- [x] Открыть Notes\n- [ ] Ввести `[]` и пробел для списка, как этот\n- [ ] Ввести #что-нибудь, чтобы добавить заметке метку\n- [ ] Вставить изображение или перетащить сюда файл\n- [ ] Ввести 12*3= и посмотреть, что будет\n\n> Кнопка Aa открывает заголовки, списки, цитаты и маркер.
 A note…	Una nota…	Заметка…
@@ -1704,7 +1801,6 @@ Created	Creado	Создан
 Dashed	Discontinua	Пунктирная
 Drop a PDF or some pictures here	Suelta aquí un PDF o unas imágenes	Перетащите сюда PDF или изображения
 Edited	Editado	Изменено
-Find	Buscar	Найти
 Go	Ir	Перейти
 How text is written	Cómo se escribe el texto	Как пишется текст
 Keywords	Palabras clave	Ключевые слова
@@ -1899,13 +1995,11 @@ It could not finish	No pudo terminar	Не удалось завершить
 It needs your permission	Necesita tu permiso	Нужно ваше разрешение
 It needs your permission:	Necesita tu permiso:	Нужно ваше разрешение:
 Other	Otros	Прочее
-Programs	Programas	Программы
 Result	Resultado	Результат
 Search the web for “{}”	Buscar «{}» en la web	Искать «{}» в Интернете
 Shift+Enter: leave it working and go on	Mayús+Intro: dejarla trabajando y seguir	Shift+Enter: оставить работать и продолжить
 Stopped	Detenida	Остановлено
 Suggested	Sugeridas	Предложено
-Tasks	Tareas	Задачи
 Thinking…	Pensando…	Думает…
 Videos	Vídeos	Видео
 {} ago	hace {}	{} назад
@@ -2079,6 +2173,7 @@ Press the keys…	Pulsa las teclas…	Нажмите клавиши…
 Put them all back	Restablecer todos	Вернуть все
 Repeating speed	Velocidad de repetición	Скорость повтора
 Reports kept in this computer: {}. Sent: {}. Not answered: {}. They are used only to correct failures.	Informes guardados en este equipo: {}. Enviados: {}. Sin contestar: {}. Solo se usan para corregir fallos.	Отчёты, сохранённые на этом компьютере: {}. Отправлено: {}. Без ответа: {}. Они используются только для исправления сбоев.
+RustWin already does what MagicKey did	RustWin ya hace lo que hacía MagicKey	RustWin уже делает то, что делал MagicKey
 Same as Windows	Igual que Windows	Как в Windows
 Save as a theme	Guardar como tema	Сохранить как тему
 Search results	Resultados de la búsqueda	Результаты поиска
@@ -2097,7 +2192,6 @@ Those of macOS on Apple keyboards, and those of Windows on the rest.	Los de macO
 Those that move windows are off, in Desktops and windows.	Los que mueven ventanas están apagados, en Escritorios y ventanas.	Сочетания для перемещения окон выключены, в разделе Рабочие столы и окна.
 Update	Actualizar	Обновить
 Use	Usar	Использовать
-RustWin already does what MagicKey did	RustWin ya hace lo que hacía MagicKey	RustWin уже делает то, что делал MagicKey
 Version	Versión	Версия
 Wait before repeating	Espera antes de repetir	Задержка перед повтором
 What the Windows key does on its own is in System.	Lo que hace la tecla Windows sola se elige en Sistema.	Что клавиша Windows делает сама по себе, задаётся в разделе Система.
@@ -2227,7 +2321,6 @@ Remote desktop and assistance	Escritorio remoto y asistencia	Удалённый 
 Reset this computer	Restablecer este equipo	Восстановление этого компьютера
 Restore points	Puntos de restauración	Точки восстановления
 Saved passwords	Contraseñas guardadas	Сохранённые пароли
-Services	Servicios	Службы
 Settings of Windows	Configuración de Windows	Параметры Windows
 Task scheduler	Programador de tareas	Планировщик заданий
 The classic ones	Los clásicos	Классические
@@ -2360,9 +2453,9 @@ Looking for a new version…	Buscando una versión nueva…	Поиск ново�
 On its own means when you are not using the computer.	Sola quiere decir cuando no estés usando el equipo.	Самостоятельно — значит, когда вы не пользуетесь компьютером.
 Only tell me	Solo avisarme	Только сообщать
 Read on GitHub	Leer en GitHub	Читать на GitHub
-The last time it failed	La última vez falló	В последний раз не удалось
 RustWin	RustWin	RustWin
 RustWin closes and opens again on its own at the end.	Al final, RustWin se cierra y se abre solo.	В конце RustWin закроется и откроется снова сама.
+The last time it failed	La última vez falló	В последний раз не удалось
 What is new	Qué hay de nuevo	Что нового
 When there is a new version	Cuando haya una versión nueva	Когда есть новая версия
 Antivirus	Antivirus	Антивирус
@@ -2495,20 +2588,20 @@ Edit JSON	Editar JSON	Изменить JSON
 Find a setting	Buscar un ajuste	Найти параметр
 My theme	Mi tema	Моя тема
 Put every shortcut back to its first keys?	¿Devolver todos los atajos a sus teclas de fábrica?	Вернуть все сочетания к исходным клавишам?
+RustWin theme (*.json)	Tema de RustWin (*.json)	Тема RustWin (*.json)
 Show problems	Ver los problemas	Показать проблемы
 The theme works, but some options were ignored:	El tema funciona, pero se ignoraron algunas opciones:	Тема работает, но некоторые параметры проигнорированы:
 This is not a theme.	Esto no es un tema.	Это не тема.
 This picture cannot be used.	No se puede usar esta imagen.	Это изображение нельзя использовать.
 Those keys bring RustWin back. Choose others for that first.	Esas teclas sirven para volver a RustWin. Elige antes otras para eso.	Эти клавиши возвращают в RustWin. Сначала выберите другие для этого.
 Use this theme	Usar este tema	Использовать эту тему
-RustWin theme (*.json)	Tema de RustWin (*.json)	Тема RustWin (*.json)
 {} already belongs to “{}” ({}).\n\nUse it here and take it away from there?	{} ya es de «{}» ({}).\n\n¿Usarla aquí y quitarla de allí?	{} уже назначено «{}» ({}).\n\nИспользовать здесь и убрать оттуда?
+RustWin is installed, but it could not start.	RustWin está instalado, pero no pudo arrancar.	RustWin установлен, но не запустился.
+RustWin is not there any more.	RustWin ya no está ahí.	RustWin больше нет.
 Some programs are still open.	Todavía hay programas abiertos.	Некоторые программы ещё открыты.
 Switch to the RustWin desktop	Cambiar al escritorio de RustWin	Переключиться на рабочий стол RustWin
 The installer is damaged. Download it again.	El instalador está dañado. Descárgalo de nuevo.	Установщик повреждён. Скачайте его снова.
 The programs could not be copied.	No se pudieron copiar los programas.	Не удалось скопировать программы.
-RustWin is installed, but it could not start.	RustWin está instalado, pero no pudo arrancar.	RustWin установлен, но не запустился.
-RustWin is not there any more.	RustWin ya no está ahí.	RustWin больше нет.
 RustWin could not be removed	No se pudo quitar RustWin	Не удалось удалить RustWin
 Nothing is open here	Aquí no hay nada abierto	Здесь ничего не открыто
 Apps	Aplicaciones	Приложения
@@ -2521,7 +2614,6 @@ Discover	Descubrir	Обзор
 Everything is up to date.	Todo está al día.	Всё обновлено.
 Free	Gratis	Бесплатные
 Installing it means that you accept the terms of its author and of the Microsoft Store.	Al instalarla aceptas las condiciones de su autor y de la Microsoft Store.	Установив её, вы принимаете условия её автора и Microsoft Store.
-It could not be done.	No se pudo hacer.	Не удалось выполнить.
 It is installed.	Está instalada.	Установлено.
 It takes a few minutes, and nothing else changes.	Tarda unos minutos y no cambia nada más.	Займёт несколько минут, больше ничего не изменится.
 Look again	Buscar de nuevo	Проверить снова
@@ -2535,6 +2627,8 @@ One application has a newer version.	Una aplicación tiene una versión más nue
 Open the web of the store	Abrir la web de la tienda	Открыть сайт магазина
 Paid	De pago	Платные
 Read more	Leer más	Подробнее
+RustWin Store works through it, and the one of this Windows is too old.	La RustWin Store funciona a través de ella, y la de este Windows es demasiado antigua.	RustWin Store работает через него, а версия в этом Windows слишком старая.
+RustWin Store works through it, and this Windows does not have it.	La RustWin Store funciona a través de ella, y este Windows no la tiene.	RustWin Store работает через него, а в этом Windows его нет.
 See all	Ver todo	Все
 Similar	Parecidas	Похожие
 The Microsoft Store needs an update	La Microsoft Store necesita una actualización	Microsoft Store нужно обновить
@@ -2545,8 +2639,6 @@ Update available	Actualización disponible	Доступно обновление
 Update the Microsoft Store	Actualizar la Microsoft Store	Обновить Microsoft Store
 Updates	Actualizaciones	Обновления
 Updating	Actualizando	Обновление
-RustWin Store works through it, and the one of this Windows is too old.	La RustWin Store funciona a través de ella, y la de este Windows es demasiado antigua.	RustWin Store работает через него, а версия в этом Windows слишком старая.
-RustWin Store works through it, and this Windows does not have it.	La RustWin Store funciona a través de ella, y este Windows no la tiene.	RustWin Store работает через него, а в этом Windows его нет.
 {} applications have a newer version.	{} aplicaciones tienen una versión más nueva.	{} приложения имеют более новую версию.|{} приложений имеют более новую версию.
 Find in the store	Buscar en la tienda	Найти в магазине
 Store	Store	Store

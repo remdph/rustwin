@@ -618,7 +618,7 @@ impl Bar {
 
     fn on_wheel(&self, delta: i16) {
         if self.hover.get() == Some(Zone::Volume) {
-            app::app().status.change_volume(delta as f32 / WHEEL_DELTA as f32 * 0.02);
+            app::app().change_volume(delta as f32 / WHEEL_DELTA as f32 * 0.02);
         }
     }
 
@@ -801,7 +801,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             },
             WM_RBUTTONUP => match bar.hit(point_from(l)) {
                 Some(Zone::Tray(i)) => bar.tray_click(i, Click::Right),
-                Some(Zone::Volume) => app::app().status.toggle_mute(),
+                Some(Zone::Volume) => app::app().toggle_mute(),
                 Some(Zone::System) => bar.open_system_menu(),
                 Some(Zone::Stage) => bar.stage_menu(),
                 _ => {}

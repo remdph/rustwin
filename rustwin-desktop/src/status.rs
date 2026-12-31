@@ -8,6 +8,7 @@ use rustwin_core::bluetooth::{self, Bluetooth, Watcher};
 use rustwin_core::i18n::tr;
 use rustwin_core::log;
 use rustwin_core::power;
+use rustwin_core::sound;
 use windows::Networking::Connectivity::{
     NetworkConnectivityLevel, NetworkInformation, NetworkStatusChangedEventHandler,
 };
@@ -123,6 +124,8 @@ pub struct Status {
     devices: Option<IMMDeviceEnumerator>,
     _listener: Option<Listener>,
     endpoint: RefCell<Option<(IAudioEndpointVolume, IAudioEndpointVolumeCallback)>>,
+    /// What the output device is called.
+    device: RefCell<String>,
     network: Arc<Mutex<Network>>,
     battery: Cell<Option<Battery>>,
     /// `None` without an adapter.
@@ -144,6 +147,7 @@ impl Status {
             _listener: devices.as_ref().map(|d| Listener::new(d, notifier)),
             devices,
             endpoint: RefCell::new(None),
+            device: RefCell::default(),
             network: Arc::new(Mutex::new(Network::Offline)),
             battery: Cell::new(None),
         };
@@ -168,6 +172,7 @@ impl Status {
             let Some(devices) = &self.devices else { return Ok(None) };
             unsafe {
                 let device = devices.GetDefaultAudioEndpoint(eRender, eMultimedia)?;
+                self.device.replace(sound::name_of(&device));
                 let volume: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None)?;
                 let events: IAudioEndpointVolumeCallback = VolumeEvents(self.notifier).into();
                 volume.RegisterControlChangeNotify(&events)?;
@@ -186,6 +191,23 @@ impl Status {
         let (volume, _) = endpoint.as_ref()?;
         unsafe {
             Some(Volume { level: volume.GetMasterVolumeLevelScalar().ok()?, muted: volume.GetMute().ok()?.as_bool() })
+        }
+    }
+
+    /// Where the sound goes, as the user knows it.
+    pub fn device(&self) -> String {
+        Some(self.device.borrow().clone()).filter(|d| !d.is_empty()).unwrap_or_else(|| tr("Volume", "Volumen").into())
+    }
+
+    pub fn set_volume(&self, level: f32) {
+        if let Some((endpoint, _)) = &*self.endpoint.borrow() {
+            unsafe {
+                let _ = endpoint.SetMasterVolumeLevelScalar(level.clamp(0.0, 1.0), std::ptr::null());
+                // Moving it means wanting to hear it.
+                if level > 0.0 && endpoint.GetMute().is_ok_and(|m| m.as_bool()) {
+                    let _ = endpoint.SetMute(false, std::ptr::null());
+                }
+            }
         }
     }
 

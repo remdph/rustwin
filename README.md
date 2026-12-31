@@ -11,7 +11,7 @@
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-2d8cf0.svg)](LICENSE)
 [![Platform: Windows 10 & 11](https://img.shields.io/badge/Windows-10%20%26%2011-0078d6.svg)](#install)
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust%20100%25-dea584.svg)](#build-from-source)
-[![Version 0.8.0](https://img.shields.io/badge/version-0.8.0-22a56b.svg)](https://github.com/remdph/rustwin/releases)
+[![Version 0.9.0](https://img.shields.io/badge/version-0.9.0-22a56b.svg)](https://github.com/remdph/rustwin/releases)
 [![11 languages](https://img.shields.io/badge/languages-11-8a63d2.svg)](#languages)
 
 **🌐 [rustwin.dev](https://rustwin.dev)**
@@ -32,7 +32,7 @@ RustWin is a complete graphical shell for Windows. It shuts down the Windows des
 
 Nothing here is a web view or an Electron wrapper. Every pixel is drawn in Rust with Direct2D, and on Windows 11 every window uses the real acrylic material. Everything that stays running — desktop, Dock, spaces, search, keyboard and agents — takes about 150 MB of private memory in total (measured on one Windows 11 PC with a 4K screen). You keep Windows' colours, fonts and translucency; you gain the Dock, the spaces, the keyboard model and the polish of a Mac.
 
-> **Status: 0.8.0, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
+> **Status: 0.9.0, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
 
 <div align="center">
 
@@ -136,7 +136,7 @@ Each component is a standalone executable in its own folder. They all live in th
 
 With several monitors, `Alt+Tab` is seen on all of them, or only on the one where the pointer is: *Settings → System*.
 
-The system menu mirrors the macOS Apple menu: *About This PC, System Settings, Store, Recent Items, Force Quit, Sleep, Restart, Shut Down, Lock Screen, Log Out*.
+The system menu mirrors the macOS Apple menu: *About This PC, System Settings, Store, Resource Monitor, Recent Items, Force Quit, Sleep, Restart, Shut Down, Lock Screen, Log Out*.
 
 ### Files, with your own right-click menu
 
@@ -247,6 +247,8 @@ Screenshots with the toolset of Flameshot — pen, arrows, shapes, text, numbere
 
 A live view of CPU, GPU, memory, disk and network with graphs and temperatures, and one page per resource. The process list shows **your** processes, grouped by app; *All* adds the system's. Sort by any column, search as you type, and close a process with the row's `×` (polite) or `Del` (forced, with confirmation). The CPU temperature needs HWiNFO or Core Temp open, because Windows doesn't expose it otherwise.
 
+**Tuning** has three modes for the whole computer: *Normal*, *Performance* and *Ultra Gaming*, which puts the game and the voice chat first and, while you play, puts everything else to sleep. You decide, for each mode, what goes first, what runs, what goes slowly and what sleeps. **Startup** lists everything that starts with Windows, by each of its ways, services and drivers included, and turns it off and on. Both need an administrator's permission, which is asked for once.
+
 ## Preview
 
 PDFs and images that open the way macOS Preview does: thumbnails, outline, search, loupe, and annotation — highlight, draw, add text and shapes, and **sign a PDF**. Insert, rotate, extract and reorder pages. Quick Look any file by selecting it and pressing the spacebar.
@@ -282,10 +284,12 @@ Links to the Store (`ms-windows-store:`) opened from RustWin go there too.
 Click any bar icon for a panel — no Windows applets involved:
 
 - **Sound** — output and input device, per-app volume, balance, live level, mic test.
-- **Network** — Wi-Fi connect/forget, adapter details, static or automatic IP & DNS, VPNs.
+- **Network** — Wi-Fi connect/forget, mobile hotspot, adapter details, static or automatic IP & DNS, VPNs.
 - **Bluetooth** — toggle, connected devices and their battery, pair and remove.
 - **Battery** — charge, time left, draw, screen brightness and power mode.
 - **Clock** — an analog clock, a calendar you can page through, and a world clock, with the latest **system notifications** and a *Clear all* below.
+
+**Volume and brightness** show under the bar while they change, with the level moving along with each press. It can be dragged there too.
 
 **Notifications** appear at the top right for a moment, over the other windows, and stay in the clock panel. The bell in that panel turns on *Do not disturb*, and right-clicking a notification silences one program or everything for an hour. They also stay quiet while something fills the screen or is being recorded. A crossed bell in the bar shows that they are off, and a dot on the clock that there is something you haven't seen.
 

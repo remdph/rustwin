@@ -18,7 +18,7 @@ use rustwin_core::ui::{Align, Event, Fonts, Ui, id};
 use rustwin_core::win::*;
 use rustwin_core::{config, fade, log, process};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
-use windows::Win32::Graphics::Gdi::{InvalidateRect, ValidateRect};
+use windows::Win32::Graphics::Gdi::{InvalidateRect, UpdateWindow, ValidateRect};
 use windows::Win32::UI::Controls::WM_MOUSELEAVE;
 use windows::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -76,6 +76,8 @@ struct Banner {
     left: Cell<u32>,
     /// Its menu is open.
     asked: Cell<bool>,
+    /// Moving it asks for another frame, which has to wait for the one being drawn.
+    painting: Cell<bool>,
 }
 
 /// How long one stays, as the user has told Windows.
@@ -129,15 +131,23 @@ impl Banners {
         all.iter().for_each(|b| b.leave());
     }
 
+    /// Paints those that are waiting to, for who moves all the time and would not leave them a turn.
+    pub fn catch_up(&self) {
+        let all = self.all.borrow().clone();
+        for banner in all.iter().filter(|b| !b.painting.get()) {
+            let _ = unsafe { UpdateWindow(banner.hwnd) };
+        }
+    }
+
     /// Those that have to be somewhere else go there.
-    fn arrange(&self) {
+    pub fn arrange(&self) {
         let all = self.all.borrow();
         let staying: Vec<_> = all.iter().filter(|b| b.stays()).collect();
         let Some(any) = staying.first() else { return };
         let gap = (GAP * any.view.scale).round() as i32;
         let heights: Vec<i32> = staying.iter().map(|b| b.size.1).collect();
         for (banner, down) in staying.iter().zip(places(&heights, gap)) {
-            let first = banner.monitor.rect.top + crate::bar::height_px(&banner.view.theme, banner.view.scale) + gap;
+            let first = banner.monitor.rect.top + crate::bar::height_px(&banner.view.theme, banner.view.scale) + gap + app::app().gauge.room(&banner.monitor);
             banner.place.1.set((first + down) as f32);
             banner.clock.wake();
             banner.invalidate();
@@ -209,6 +219,7 @@ impl Banner {
             active: Cell::default(),
             left: Cell::new(patience()),
             asked: Cell::default(),
+            painting: Cell::default(),
         });
         unsafe {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, Rc::into_raw(banner.clone()) as isize);
@@ -267,6 +278,12 @@ impl Banner {
     }
 
     fn paint(&self) {
+        self.painting.set(true);
+        self.draw();
+        self.painting.set(false);
+    }
+
+    fn draw(&self) {
         let moving = app::app().banners.go_on();
         let (w, h) = (self.size.0 as f32, self.size.1 as f32);
         let drawn = self.view.surface.draw(|c| {

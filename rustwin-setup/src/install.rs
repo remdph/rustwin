@@ -8,7 +8,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use rustwin_core::i18n::tr;
 use rustwin_core::ipc::{self, Command};
 use rustwin_core::pack::{LIST, List, Program};
-use rustwin_core::reg::{self, HKCU};
+use rustwin_core::reg::{self, HKCU, HKLM};
 use rustwin_core::releases::{SETUP, TITLE, entry};
 use rustwin_core::win::{DESKTOP_LEFT, Handle, process_path, window_pid};
 use rustwin_core::{integration, log, process};
@@ -307,6 +307,9 @@ fn reopen_settings(folder: &Path) {
     }
 }
 
+/// Where the supervisor of the monitor says that it is installed.
+const SUPERVISOR: &str = r"SOFTWARE\RustWin\Supervisor";
+
 /// Takes RustWin out and gives the desktop back to Windows. The user's settings and themes stay.
 pub fn uninstall(folder: &Path, progress: Progress) -> Result<(), String> {
     log!("removing {}", folder.display());
@@ -318,7 +321,13 @@ pub fn uninstall(folder: &Path, progress: Progress) -> Result<(), String> {
     progress(0.5);
     close_programs(folder);
     progress(0.75);
-    if everywhere::is_installed() {
+    if reg::dword(HKLM, SUPERVISOR, "Protocol").is_some() {
+        // What the monitor has in Program Files. It takes the keyboard layer with it.
+        let monitor = folder.join(process::MONITOR);
+        if !process::run_as_administrator_and_wait(&monitor.to_string_lossy(), "--remove-supervisor") {
+            log!("the supervisor is still in Program Files");
+        }
+    } else if everywhere::is_installed() {
         // It is in Program Files. Without permission it stays, but nothing opens it any more.
         let keys = folder.join(everywhere::PROGRAM);
         if !process::run_as_administrator_and_wait(&keys.to_string_lossy(), "--remove") {

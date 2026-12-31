@@ -16,5 +16,5 @@ pub mod remote;
 pub mod router;
 pub mod windows_of;
 
-pub use brightness::spawn as brightness;
+pub use brightness::{Light, spawn as brightness};
 pub use output::{mask, press};

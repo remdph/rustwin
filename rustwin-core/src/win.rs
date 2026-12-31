@@ -256,6 +256,11 @@ pub fn file_description(path: &Path) -> Option<String> {
     file_text(path, "FileDescription")
 }
 
+/// Who made a program.
+pub fn file_maker(path: &Path) -> Option<String> {
+    file_text(path, "CompanyName")
+}
+
 pub fn file_version(path: &Path) -> Option<String> {
     file_text(path, "ProductVersion")
 }

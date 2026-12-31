@@ -3,7 +3,14 @@
 use crate::history::{History, Trail};
 use crate::pages::{Action, Builder, Data, Page};
 use crate::processes::{self, Ended, Line, Order, Wanted};
+use crate::boost::Maker;
+use crate::engine::Report;
 use crate::sample::{self, Computer, Pace, Sample};
+use crate::starters::{self, Entry, Kind};
+use crate::starters_page::StartersView;
+use crate::supervisor::{self, Request};
+use crate::tuning::{Mode, PATIENT, Tuning};
+use crate::tuning_page::{self, Part, TuningView, Waiting};
 use crate::words::*;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -38,6 +45,8 @@ pub const MSG_PAGE: u32 = WM_APP + 1;
 const MSG_READY: u32 = WM_APP + 2;
 const MSG_SAMPLE: u32 = WM_APP + 3;
 const MSG_IMAGE: u32 = WM_APP + 4;
+const MSG_NEWS: u32 = WM_APP + 5;
+const MSG_WELCOME: u32 = WM_APP + 6;
 
 const TIMER_REBUILD: usize = 1;
 const TIMER_BLINK: usize = 2;
@@ -47,12 +56,26 @@ const TITLE: f32 = 44.0;
 const SIDE: f32 = 236.0;
 const ITEM: f32 = 60.0;
 
+/// What a thread that was asked for something found out.
+enum News {
+    /// How the supervisor goes, and whether it was asked to change.
+    Report(std::result::Result<Report, String>, bool),
+    Starters(Kind, Vec<Entry>),
+    /// One of those was changed, or not.
+    Changed(String, Kind, std::result::Result<(), String>),
+    /// The user has given permission, or not.
+    Allowed(bool),
+    /// The processes that nobody could end.
+    Refused(Vec<u32>),
+}
+
 struct View {
     gfx: Rc<Gfx>,
     surface: Surface,
     theme: Theme,
     fonts: Fonts,
     big: Font,
+    note: Font,
     translucent: bool,
     scale: f32,
 }
@@ -94,6 +117,19 @@ pub struct Window {
     shift: Cell<f32>,
     clock: Clock,
     asking: Cell<bool>,
+    tuning: RefCell<TuningView>,
+    starters: RefCell<StartersView>,
+    /// It was asked how it goes, and has not answered.
+    waiting: Cell<bool>,
+}
+
+/// Hands something to the window from another thread.
+fn post<T>(target: isize, message: u32, value: T) {
+    let raw = Box::into_raw(Box::new(value));
+    let sent = unsafe { PostMessageW(Some(HWND(target as *mut _)), message, WPARAM(0), LPARAM(raw as isize)) };
+    if sent.is_err() {
+        drop(unsafe { Box::from_raw(raw) });
+    }
 }
 
 impl Window {
@@ -135,7 +171,11 @@ impl Window {
             shift: Cell::default(),
             clock: Clock::default(),
             asking: Cell::default(),
+            tuning: RefCell::default(),
+            starters: RefCell::default(),
+            waiting: Cell::default(),
         });
+        window.look_at_permission();
         unsafe {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, Rc::into_raw(window.clone()) as isize);
             frame::apply(hwnd);
@@ -149,14 +189,9 @@ impl Window {
             SetTimer(Some(hwnd), TIMER_BLINK, 530, None);
         }
         let target = hwnd.0 as isize;
-        fn post<T>(target: isize, message: u32, value: T) {
-            let raw = Box::into_raw(Box::new(value));
-            let sent = unsafe { PostMessageW(Some(HWND(target as *mut _)), message, WPARAM(0), LPARAM(raw as isize)) };
-            if sent.is_err() {
-                drop(unsafe { Box::from_raw(raw) });
-            }
-        }
         sample::start(window.pace.clone(), move |c| post(target, MSG_READY, c), move |s| post(target, MSG_SAMPLE, s));
+        window.prepare(page);
+        let _ = unsafe { PostMessageW(Some(hwnd), MSG_WELCOME, WPARAM(0), LPARAM(0)) };
         Ok(window)
     }
 
@@ -197,7 +232,8 @@ impl Window {
         let translucent = material::window(self.hwnd, &theme);
         let fonts = Fonts::new(&gfx, &theme, scale)?;
         let big = gfx.font(&theme.fonts.text, (theme.window.font_size + 14.0) * scale, gfx::SEMIBOLD)?;
-        self.view.replace(Some(View { gfx, surface, theme, fonts, big, translucent, scale }));
+        let note = gfx.note_font(&theme.fonts.text, (theme.window.font_size - 0.5) * scale, 18.0 * scale)?;
+        self.view.replace(Some(View { gfx, surface, theme, fonts, big, note, translucent, scale }));
         self.invalidate();
         Ok(())
     }
@@ -251,8 +287,209 @@ impl Window {
         self.typing.set(false);
         self.filter.borrow_mut().clear();
         self.lines.borrow_mut().clear();
+        self.prepare(page);
         self.arrange();
         self.invalidate();
+    }
+
+    /// Asks for what a page needs.
+    fn prepare(&self, page: Page) {
+        match page {
+            Page::Tuning => {
+                let mut view = self.tuning.borrow_mut();
+                view.tuning = Tuning::load();
+                view.trouble.clear();
+                view.editing = if view.allowed { view.report.mode } else { view.tuning.mode };
+                view.fresh = true;
+                drop(view);
+                self.look_at_permission();
+                self.ask_how_it_goes();
+            }
+            Page::Startup => {
+                self.look_at_permission();
+                self.look_at_starters(self.starters.borrow().kind);
+            }
+            _ => {}
+        }
+    }
+
+    // What the supervisor does.
+
+    fn look_at_permission(&self) {
+        let allowed = supervisor::is_ready() || cfg!(debug_assertions);
+        self.tuning.borrow_mut().allowed = allowed;
+        self.starters.borrow_mut().allowed = allowed;
+    }
+
+    fn in_background(&self, run: impl FnOnce() -> News + Send + 'static) {
+        let target = self.hwnd.0 as isize;
+        std::thread::spawn(move || post(target, MSG_NEWS, run()));
+    }
+
+    fn ask_how_it_goes(&self) {
+        if self.tuning.borrow().allowed && !self.waiting.replace(true) {
+            self.in_background(|| News::Report(supervisor::ask(&Request::Report).map(|a| a.report.unwrap_or_default()), false));
+        }
+    }
+
+    /// Changes to a mode, or follows what was just chosen for the one in use.
+    fn use_mode(&self, mode: Mode) {
+        if !self.tuning.borrow().allowed {
+            return self.allow();
+        }
+        let mut view = self.tuning.borrow_mut();
+        view.tuning.mode = mode;
+        view.tuning.save();
+        view.busy = true;
+        view.trouble.clear();
+        let tuning = view.tuning.clone();
+        drop(view);
+        self.in_background(move || News::Report(supervisor::ask(&Request::Mode { tuning }).map(|a| a.report.unwrap_or_default()), true));
+    }
+
+    /// Something of a mode was changed by the user.
+    fn choose(&self, mode: Mode, change: impl FnOnce(&mut crate::tuning::Chosen)) {
+        let in_use = {
+            let mut view = self.tuning.borrow_mut();
+            change(view.tuning.chosen(mode));
+            view.tuning.save();
+            view.allowed && view.report.mode == mode
+        };
+        if in_use {
+            self.use_mode(mode);
+        }
+        self.arrange();
+    }
+
+    fn look_at_starters(&self, kind: Kind) {
+        let allowed = self.starters.borrow().allowed;
+        self.in_background(move || {
+            let through = if allowed { supervisor::ask(&Request::Starters { kind }).ok().and_then(|a| a.starters) } else { None };
+            // Without permission Windows leaves some of them out.
+            News::Starters(kind, through.unwrap_or_else(|| starters::all(kind)))
+        });
+    }
+
+    fn start_with_windows(&self, id: String, to: &'static str) {
+        let kind = {
+            let mut view = self.starters.borrow_mut();
+            view.trouble.clear();
+            view.changing.insert(id.clone());
+            view.kind
+        };
+        self.in_background(move || {
+            let done = if starters::is_for_everybody(&id) {
+                if supervisor::is_ready() || cfg!(debug_assertions) || supervisor::ask_permission() {
+                    supervisor::ask(&Request::Set { id: id.clone(), to: to.to_owned() }).map(|_| ())
+                } else {
+                    Err(tr("It needs your permission.", "Necesita tu permiso.").to_owned())
+                }
+            } else {
+                starters::set(&id, to)
+            };
+            News::Changed(id, kind, done)
+        });
+    }
+
+    fn allow(&self) {
+        self.tuning.borrow_mut().busy = true;
+        self.in_background(|| News::Allowed(supervisor::ask_permission()));
+    }
+
+    /// The first time, and only then: what it is for, before Windows asks.
+    fn welcome(&self) {
+        let told = log::data_dir().join("told-about-supervisor");
+        if cfg!(debug_assertions) || self.tuning.borrow().allowed || told.exists() || !supervisor::can_ask() {
+            return;
+        }
+        if let Err(e) = std::fs::write(&told, "") {
+            return log!("permission: {e}");
+        }
+        let text = tr(
+            "With it, it looks after the performance modes, controls everything that starts with Windows and closes any program. Windows asks only this time.",
+            "Con él se encarga de los modos de rendimiento, controla todo lo que inicia con Windows y cierra cualquier programa. Windows lo pide solo esta vez.",
+        );
+        if self.ask_kindly('\u{E7EF}', tr("Monitor needs the permission of an administrator", "El Monitor necesita permiso de administrador"), text, tr("Continue", "Continuar")) {
+            self.allow();
+        }
+    }
+
+    fn heard(&self, news: News) {
+        match news {
+            News::Report(answer, asked) => {
+                if !asked {
+                    self.waiting.set(false);
+                }
+                let mut view = self.tuning.borrow_mut();
+                // An older answer does not undo what was asked for after it.
+                if asked {
+                    view.busy = false;
+                } else if view.busy {
+                    return;
+                }
+                match answer {
+                    Ok(report) => {
+                        view.trouble.clear();
+                        if std::mem::take(&mut view.fresh) {
+                            view.editing = report.mode;
+                        }
+                        view.report = report;
+                    }
+                    Err(e) => view.trouble = e,
+                }
+            }
+            News::Starters(kind, all) => {
+                let mut view = self.starters.borrow_mut();
+                view.known.insert(kind, all);
+                view.changing.clear();
+                drop(view);
+                self.know_services();
+            }
+            News::Changed(id, kind, done) => {
+                let mut view = self.starters.borrow_mut();
+                if let Err(e) = done {
+                    view.changing.remove(&id);
+                    view.trouble = e;
+                }
+                drop(view);
+                self.look_at_permission();
+                self.look_at_starters(kind);
+            }
+            News::Allowed(yes) => {
+                self.tuning.borrow_mut().busy = false;
+                self.look_at_permission();
+                if yes {
+                    self.starters.borrow_mut().known.clear();
+                    self.prepare(self.page.get());
+                    self.ask_how_it_goes();
+                }
+            }
+            News::Refused(pids) => {
+                if !pids.is_empty() {
+                    log!("nobody could end {pids:?}");
+                }
+            }
+        }
+        self.arrange();
+        self.invalidate();
+    }
+
+    /// The services that a mode may stop: those of Windows that can wait, and those of other programs.
+    fn know_services(&self) {
+        let starters = self.starters.borrow();
+        let Some(all) = starters.known.get(&Kind::Services) else { return };
+        let mut view = self.tuning.borrow_mut();
+        let said = view.tuning.modes.get(&view.editing).map(|c| c.services.clone()).unwrap_or_default();
+        let words = self.filter.borrow().text().to_lowercase();
+        let mut found: Vec<Waiting> = all
+            .iter()
+            .filter_map(|e| Some((e.id.strip_prefix(r"service\")?, e)))
+            .filter(|(name, e)| PATIENT.contains(name) || said.contains_key(*name) || !e.locked && e.running && !e.maker.contains("Microsoft"))
+            .filter(|(_, e)| self.page.get() != Page::Tuning || e.name.to_lowercase().contains(&words))
+            .map(|(name, e)| Waiting { name: name.to_owned(), title: e.name.clone(), running: e.running })
+            .collect();
+        found.sort_by_key(|s| s.title.to_lowercase());
+        view.services = found;
     }
 
     // What is seen.
@@ -262,6 +499,7 @@ impl Window {
         self.history.borrow_mut().push(&sample, &memory);
         self.sample.replace(sample);
         self.arrange();
+        self.ask_how_it_goes();
         if unsafe { IsIconic(self.hwnd) }.as_bool() {
             return;
         }
@@ -272,6 +510,16 @@ impl Window {
 
     /// Puts the processes in order. While the pointer is on them they stay where they are.
     fn arrange(&self) {
+        if self.page.get() == Page::Tuning {
+            self.know_services();
+            let windows = rustwin_core::tasks::app_windows().iter().map(|h| rustwin_core::win::window_pid(*h)).collect();
+            let mut view = self.tuning.borrow_mut();
+            let chosen = view.tuning.modes.get(&view.editing).cloned().unwrap_or_default();
+            view.apps = tuning_page::apps(&self.sample.borrow().rows, &chosen, &windows, self.filter.borrow().text());
+        }
+        if !self.page.get().has_processes() && self.page.get() != Page::Summary {
+            return;
+        }
         let options = self.options.borrow();
         let (filter, order, open) = (self.filter.borrow(), self.order(), self.open.borrow());
         let summary = self.page.get() == Page::Summary;
@@ -316,6 +564,7 @@ impl Window {
         let top = content.top + 14.0 * s - self.scroll.get().round();
         let (computer, sample, history) = (self.computer.borrow(), self.sample.borrow(), self.history.borrow());
         let (options, lines, images) = (self.options.borrow(), self.lines.borrow(), self.images.borrow());
+        let (tuning, starters) = (self.tuning.borrow(), self.starters.borrow());
         let (order, selected, filter) = (self.order(), self.selected.borrow().clone(), self.filter.borrow().text().to_owned());
         let data = Data {
             computer: &computer,
@@ -329,8 +578,10 @@ impl Window {
             images: &images,
             shift: self.shift.get(),
             cores: self.cores.get(),
+            tuning: &tuning,
+            starters: &starters,
         };
-        let mut builder = Builder { ui: &mut ui, d: data, big: &view.big, actions: Vec::new(), wanted: Vec::new(), x: content.left + margin, w: room, y: top, field: None };
+        let mut builder = Builder { ui: &mut ui, d: data, big: &view.big, note: &view.note, actions: Vec::new(), wanted: Vec::new(), x: content.left + margin, w: room, y: top, field: None };
         builder.page(self.page.get());
         let (length, field, wanted) = (builder.y - top + 14.0 * s, builder.field, std::mem::take(&mut builder.wanted));
         actions.append(&mut builder.actions);
@@ -344,7 +595,7 @@ impl Window {
                 selection: view.theme.colors.selection,
                 caret: view.theme.colors.accent,
             };
-            let hint = tr("Find a process", "Buscar un proceso");
+            let hint = if self.page.get().has_processes() { tr("Find a process", "Buscar un proceso") } else { tr("Find", "Buscar") };
             let _ = self.filter.borrow_mut().draw(c, &view.gfx, field, &look, hint, self.typing.get() && self.lit.get());
         }
         self.scrollbar(&ui, content);
@@ -392,12 +643,17 @@ impl Window {
                 Page::Cpu => (with(percent(sample.cpu), sample.cpu_temperature.map(|t| t.0)), &history.cpu),
                 Page::Gpu => (with(percent(card.map_or(0.0, |c| c.busy)), card.and_then(|c| c.temperature)), history.cards.first().map_or(&none, |c| &c.busy)),
                 Page::Memory => (format!("{} · {}", percent(used), bytes(sample.memory.used)), &history.memory),
+                Page::Tuning => {
+                    let view = self.tuning.borrow();
+                    (if view.allowed { view.report.mode.title() } else { tr("Performance modes", "Modos de rendimiento") }.to_owned(), &none)
+                }
+                Page::Startup => (tr("What opens on its own", "Lo que se abre solo").to_owned(), &none),
                 Page::Disk => (with(percent(disk.map_or(0.0, |d| d.activity.busy)), disk.and_then(|d| d.temperature)), history.disks.first().map_or(&none, |d| &d.busy)),
             };
             let text = RectF { left: r.left + 48.0 * s, ..r };
             ui.text(page.title(), &ui.fonts.text, RectF { top: r.top + 9.0 * s, bottom: r.top + 31.0 * s, ..text }, colors.text, Align::Left);
             ui.text(&value, &ui.fonts.small, RectF { top: r.top + 30.0 * s, bottom: r.top + 50.0 * s, ..text }, colors.text_secondary, Align::Left);
-            if let (Some(c), true) = (ui.canvas, page != Page::Summary) {
+            if let (Some(c), true) = (ui.canvas, page.has_processes()) {
                 let area = rect(r.right - 62.0 * s, r.top + 14.0 * s, 52.0 * s, 32.0 * s);
                 let points = trail.points(area.left, area.top, area.right - area.left, height(&area), 1.0, self.shift.get());
                 c.clipped(area, || c.curve(&points, area.bottom, 1.3 * s, color, color.faded(0.3)));
@@ -504,6 +760,46 @@ impl Window {
                 self.filter.borrow_mut().clear();
                 self.arrange_now();
             }
+            Action::Allow => self.allow(),
+            Action::Use(mode) => {
+                self.tuning.borrow_mut().editing = mode;
+                self.use_mode(mode);
+                self.arrange();
+            }
+            Action::Edit(mode) => {
+                let mut view = self.tuning.borrow_mut();
+                (view.editing, view.fresh) = (mode, false);
+                drop(view);
+                self.arrange();
+            }
+            Action::Part(mode, part, on) => self.choose(mode, |c| match part {
+                Part::Plan => c.plan = Some(on),
+                Part::Card => c.card = Some(on),
+                Part::Memory => c.memory = Some(on),
+                Part::Wait => c.wait = Some(on),
+            }),
+            Action::Treat(mode, key, treatment) => self.choose(mode, |c| _ = c.apps.insert(key, treatment)),
+            Action::Stop(mode, name, stops) => self.choose(mode, |c| _ = c.services.insert(name, stops)),
+            Action::Restore(mode) => self.choose(mode, |c| *c = Default::default()),
+            Action::OfServices(on) => {
+                self.tuning.borrow_mut().of_services = on;
+                self.filter.borrow_mut().clear();
+                if on && !self.starters.borrow().known.contains_key(&Kind::Services) {
+                    self.look_at_starters(Kind::Services);
+                }
+                self.arrange();
+            }
+            Action::Tab(kind) => {
+                {
+                    let mut view = self.starters.borrow_mut();
+                    view.kind = kind;
+                    view.trouble.clear();
+                }
+                self.scroll_goal.set(0.0);
+                self.look_at_starters(kind);
+            }
+            Action::OthersOnly(on) => self.starters.borrow_mut().others_only = on,
+            Action::Start(id, to) => self.start_with_windows(id, to),
             Action::Network => {
                 if !ipc::send(ipc::DESKTOP_CLASS, ipc::Command::ShowNetwork) {
                     process::open_folder(process::NETWORK_CONNECTIONS);
@@ -524,11 +820,19 @@ impl Window {
     }
 
     fn ask(&self, glyph: char, title: &str, text: &str, accept: &str) -> bool {
+        self.ask_about(&Question { glyph, title, text, accept, danger: true })
+    }
+
+    fn ask_kindly(&self, glyph: char, title: &str, text: &str, accept: &str) -> bool {
+        self.ask_about(&Question { glyph, title, text, accept, danger: false })
+    }
+
+    fn ask_about(&self, question: &Question) -> bool {
         if self.asking.replace(true) {
             return false;
         }
         let shown = self.view.borrow().as_ref().map(|v| (v.gfx.clone(), v.theme.clone()));
-        let yes = shown.is_some_and(|(gfx, theme)| dialog::ask(&Question { glyph, title, text, accept, danger: true }, &gfx, &theme, &self.monitor()));
+        let yes = shown.is_some_and(|(gfx, theme)| dialog::ask(question, &gfx, &theme, &self.monitor()));
         self.asking.set(false);
         yes
     }
@@ -561,6 +865,10 @@ impl Window {
             }
         }
         if let Ended::Refused(pids) = processes::end(&pids) {
+            // It has the permission already.
+            if supervisor::is_ready() {
+                return self.in_background(move || News::Refused(supervisor::ask(&Request::End { pids }).map(|a| a.refused).unwrap_or_default()));
+            }
             let title = fill(tr("{} has more rights than you", "{} tiene más permisos que tú"), &[&line.title]);
             let text = tr("Windows can close it as an administrator, once you allow it.", "Windows puede cerrarlo como administrador, si se lo permites.");
             if self.ask('\u{E7EF}', &title, text, tr("Continue", "Continuar")) {
@@ -576,6 +884,9 @@ impl Window {
         const PLACE: u32 = 4;
         const COPY: u32 = 5;
         const FIND: u32 = 6;
+        if self.page.get() == Page::Startup {
+            return self.starter_menu(key, at);
+        }
         let Some(line) = self.line(key) else { return };
         self.selected.replace(Some(key.to_owned()));
         self.invalidate();
@@ -614,9 +925,33 @@ impl Window {
             }
             Some(FIND) => {
                 let name = line.path.rsplit('\\').next().filter(|n| !n.is_empty()).unwrap_or(&line.detail);
-                let query: String = format!("{name} windows").chars().map(|c| if c.is_alphanumeric() || c == '.' { c } else { '+' }).collect();
-                process::open(None, &format!("https://www.google.com/search?q={query}"), "");
+                look_up(name);
             }
+            _ => {}
+        }
+    }
+
+    fn starter_menu(&self, id: &str, at: POINT) {
+        const PLACE: u32 = 1;
+        const COPY: u32 = 2;
+        const FIND: u32 = 3;
+        let entry = self.starters.borrow().known.values().flatten().find(|e| e.id == id).cloned();
+        let Some(entry) = entry else { return };
+        self.selected.replace(Some(id.to_owned()));
+        self.invalidate();
+        let mut menu = Flyout::new();
+        menu.item(PLACE, '\u{E8B7}', tr("Open file location", "Abrir la ubicación del archivo"))
+            .when(std::path::Path::new(&entry.path).exists())
+            .item(COPY, '\u{E8C8}', tr("Copy its details", "Copiar sus datos"))
+            .item(FIND, '\u{E774}', tr("Find out what it is", "Averiguar qué es"));
+        let shown = self.view.borrow().as_ref().map(|v| (v.gfx.clone(), v.theme.clone()));
+        self.asking.set(true);
+        let chosen = shown.and_then(|(gfx, theme)| menu.show(at, &gfx, &theme, &self.monitor()));
+        self.asking.set(false);
+        match chosen {
+            Some(PLACE) => _ = process::reveal(&entry.path),
+            Some(COPY) => _ = clipboard::set_text(self.hwnd, &[entry.name, entry.when, entry.maker, entry.detail, entry.path].join("\t")),
+            Some(FIND) => look_up(entry.path.rsplit('\\').next().filter(|n| !n.is_empty()).unwrap_or(&entry.name)),
             _ => {}
         }
     }
@@ -641,13 +976,14 @@ impl Window {
     fn on_key(&self, key: VIRTUAL_KEY) -> bool {
         let (ctrl, shift) = (key_down(VK_CONTROL.0), key_down(VK_SHIFT.0));
         self.lit.set(true);
-        if ctrl && (VK_1.0..=VK_5.0).contains(&key.0) {
+        if ctrl && (VK_1.0..=VK_7.0).contains(&key.0) {
             self.show(Page::ALL[(key.0 - VK_1.0) as usize]);
             return true;
         }
         if ctrl && key == VK_TAB {
             let at = Page::ALL.iter().position(|p| *p == self.page.get()).unwrap_or(0);
-            self.show(Page::ALL[(at + if shift { 4 } else { 1 }) % 5]);
+            let count = Page::ALL.len();
+            self.show(Page::ALL[(at + if shift { count - 1 } else { 1 }) % count]);
             return true;
         }
         if self.page.get() == Page::Summary {
@@ -794,7 +1130,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             }
             WM_GETMINMAXINFO => {
                 let s = frame::scale(hwnd);
-                (*(l.0 as *mut MINMAXINFO)).ptMinTrackSize = POINT { x: (640.0 * s) as i32, y: (420.0 * s) as i32 };
+                (*(l.0 as *mut MINMAXINFO)).ptMinTrackSize = POINT { x: (780.0 * s) as i32, y: (540.0 * s) as i32 };
             }
             WM_DPICHANGED => {
                 let r = &*(l.0 as *const RECT);
@@ -857,9 +1193,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
                 window.invalidate();
             }
             MSG_READY => {
-                window.computer.replace(*Box::from_raw(l.0 as *mut Computer));
+                let computer = *Box::from_raw(l.0 as *mut Computer);
+                window.tuning.borrow_mut().maker = computer.cards.iter().find_map(|(name, _)| Maker::of(name));
+                window.computer.replace(computer);
                 window.invalidate();
             }
+            MSG_NEWS => window.heard(*Box::from_raw(l.0 as *mut News)),
+            MSG_WELCOME => window.welcome(),
             MSG_SAMPLE => window.received(*Box::from_raw(l.0 as *mut Sample)),
             MSG_IMAGE => {
                 let image = ImageLoader::receive(l);
@@ -888,6 +1228,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
         }
         LRESULT(0)
     }
+}
+
+/// What other people say about a program.
+fn look_up(name: &str) {
+    let query: String = format!("{name} windows").chars().map(|c| if c.is_alphanumeric() || c == '.' { c } else { '+' }).collect();
+    process::open(None, &format!("https://www.google.com/search?q={query}"), "");
 }
 
 /// Opens the window, or brings forward the one there is.

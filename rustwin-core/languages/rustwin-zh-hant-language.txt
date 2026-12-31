@@ -375,8 +375,8 @@ The picture could not be saved	No se pudo guardar la imagen	無法儲存圖片
 The recording failed	Falló la grabación	錄製失敗
 Video saved	Vídeo guardado	已儲存影片
 Videos cannot be recorded	No se pueden grabar vídeos	無法錄製影片
-small	ligera	小
 rustwin-ffmpeg.exe is missing	Falta rustwin-ffmpeg.exe	缺少 rustwin-ffmpeg.exe
+small	ligera	小
 Esc: cancel	Esc: cancelar	Esc：取消
 Recording	Grabando	錄製中
 Saving…	Guardando…	儲存中…
@@ -414,6 +414,9 @@ Intelligence	Inteligencia	智慧助理
 Search	Buscador	搜尋
 Spaces	Escritorios	多個桌面
 Cancel	Cancelar	取消
+It could not be done.	No se pudo hacer.	無法完成。
+The name has 1 to 32 characters.	El nombre tiene de 1 a 32 caracteres.	名稱長度為 1 到 32 個字元。
+The password has 8 to 63 characters, without accents.	La contraseña tiene de 8 a 63 caracteres, sin acentos.	密碼長度為 8 到 63 個字元，僅限英文字母、數字和符號。
 Capture	Captura	擷取
 GitHub answered something unexpected.	GitHub contestó algo inesperado.	GitHub 回應了非預期的內容。
 GitHub answered with the error	GitHub contestó con el error	GitHub 回應的錯誤
@@ -849,6 +852,7 @@ Row height	Alto de fila	列高
 Rows	Filas	列數
 Rule of thirds	Regla de los tercios	三分法
 Run…	Ejecutar…	執行…
+RustWin windows	Ventanas de RustWin	RustWin 視窗
 Same as the left one	Igual que la izquierda	與左側相同
 Saturday	Sábado	星期六
 Search box	Buscador	搜尋
@@ -999,7 +1003,6 @@ Under the pointer	Bajo el puntero	指標下方
 Up to 1080 lines	Hasta 1080 líneas	最高 1080 行
 Up to 1440 lines	Hasta 1440 líneas	最高 1440 行
 Up to 720 lines	Hasta 720 líneas	最高 720 行
-RustWin windows	Ventanas de RustWin	RustWin 視窗
 Vertical spacing	Separación vertical	垂直間距
 Videos with the sound of the microphone	Vídeos con el sonido del micrófono	錄製影片時收錄麥克風聲音
 Wait before taking it	Espera antes de hacerla	拍照前等待
@@ -1117,9 +1120,9 @@ Cocoa	Cacao	可可
 Coral	Coral	珊瑚
 Graphite	Grafito	石墨
 Lavender	Lavanda	薰衣草
-Sand	Arena	沙
 RustWin Dark	RustWin Dark	RustWin Dark
 RustWin Light	RustWin Light	RustWin Light
+Sand	Arena	沙
 Desktop	Escritorio	桌面
 This set	Este grupo	此組
 Allow	Permitir	允許
@@ -1256,19 +1259,24 @@ Cards	Tarjetas	網卡
 Change…	Cambiar…	變更…
 Connecting…	Conectando…	正在連線…
 DNS, separated by commas. Empty for that of the network.	DNS, separados por comas. Vacío para el de la red.	DNS，以逗號分隔。留空則使用網路的設定。
+Devices	Dispositivos	裝置
 Fixed	Fija	固定
 Forget	Olvidar	忘記
 Gateway	Puerta de enlace	閘道
 It needs an account that Windows has to set up.	Necesita una cuenta que debe preparar Windows.	需要 Windows 先設定好的帳號。
 Looking for networks…	Buscando redes…	正在搜尋網路…
 Mask and gateway	Máscara y puerta de enlace	子網路遮罩與閘道
+Mobile hotspot	Zona Wi-Fi	行動熱點
+Name	Nombre	名稱
 Not connected	Sin conexión	未連線
 Password	Contraseña	密碼
 Renew	Renovar	更新
+Shares your connection with other devices	Comparte tu conexión con otros dispositivos	與其他裝置共用你的連線
 The address is not right.	La dirección no es correcta.	位址不正確。
 The gateway is not right.	La puerta de enlace no es correcta.	閘道不正確。
 The mask is not right.	La máscara no es correcta.	遮罩不正確。
 The password has at least 8 characters.	La contraseña tiene al menos 8 caracteres.	密碼至少需要 8 個字元。
+There is no connection to share.	No hay ninguna conexión que compartir.	沒有可共用的連線。
 Turn it on in Settings > Privacy > Location.	Enciéndela en Configuración > Privacidad > Ubicación.	請在設定 > 隱私權 > 位置中開啟。
 Turn off	Desactivar	停用
 Turn on	Activar	啟用
@@ -1289,8 +1297,8 @@ No Internet	Sin Internet	無網際網路
 Volume	Volumen	音量
 Volume: muted	Volumen: silenciado	音量：靜音
 Quit RustWin	Salir de RustWin	結束 RustWin
-Switch to RustWin\tCtrl+Alt+Shift+V	Cambiar a RustWin\tCtrl+Alt+Mayús+V	切換到 RustWin\tCtrl+Alt+Shift+V
 RustWin: click to switch back	RustWin: clic para volver	RustWin：按一下切回
+Switch to RustWin\tCtrl+Alt+Shift+V	Cambiar a RustWin\tCtrl+Alt+Mayús+V	切換到 RustWin\tCtrl+Alt+Shift+V
 About This PC	Acerca de este PC	關於此電腦
 Clear Menu	Vaciar menú	清除功能表
 Documents	Documentos	文件
@@ -1302,6 +1310,7 @@ Log Out {}…	Cerrar sesión de {}…	登出 {}…
 Log out now?	¿Cerrar la sesión ahora?	現在要登出嗎？
 Programs with unsaved work will ask you before closing.	Los programas con trabajo sin guardar te preguntarán antes de cerrarse.	有未儲存內容的程式會在關閉前詢問你。
 Recent Items	Elementos recientes	最近使用的項目
+Resource Monitor…	Monitor de recursos…	資源監視器…
 Restart	Reiniciar	重新啟動
 Restart this PC?	¿Reiniciar este PC?	要重新啟動此電腦嗎？
 Restart…	Reiniciar…	重新啟動…
@@ -1317,9 +1326,9 @@ Accept and continue	Aceptar y continuar	接受並繼續
 Do not accept	No aceptar	不接受
 I have read the terms of use and I accept them	He leído las condiciones de uso y las acepto	我已閱讀使用條款並同意
 Only to diagnose the failure, and deleted when it is no longer needed. Without it, RustWin asks each time.	Solo para diagnosticar el fallo, y se borra cuando ya no hace falta. Si no, RustWin pregunta cada vez.	僅用於診斷錯誤，不再需要時即刪除。若不勾選，RustWin 每次都會詢問。
+RustWin has not changed anything yet. It begins once you accept them.	RustWin todavía no ha cambiado nada. Empezará cuando las aceptes. El texto está en inglés.	RustWin 尚未變更任何內容。接受後才會開始。
 Send a report on its own when something fails	Enviar un informe automáticamente cuando algo falle	發生錯誤時自動傳送報告
 Terms of use	Condiciones de uso	使用條款
-RustWin has not changed anything yet. It begins once you accept them.	RustWin todavía no ha cambiado nada. Empezará cuando las aceptes. El texto está en inglés.	RustWin 尚未變更任何內容。接受後才會開始。
 Abu Dhabi	Abu Dabi	阿布達比
 Accra	Acra	阿克拉
 Addis Ababa	Adís Abeba	阿迪斯阿貝巴
@@ -1470,7 +1479,6 @@ Date modified	Fecha de modificación	修改日期
 Folders above	Carpetas de arriba	上層資料夾
 Forward	Adelante	前進
 Location	Ubicación	位置
-Name	Nombre	名稱
 New tab	Pestaña nueva	新索引標籤
 No items match your search.	Ningún elemento coincide con la búsqueda.	沒有符合搜尋的項目。
 Size	Tamaño	大小
@@ -1507,9 +1515,9 @@ Text document	Documento de texto	文字文件
 Unpin from the sidebar	Desanclar del menú lateral	從側邊欄取消釘選
 It closed without answering.	Se cerró sin contestar.	已關閉，未回應。
 it is not installed.	no está instalado.	尚未安裝。
-Something in Windows did not let the installer open.	Algo en Windows no dejó abrirse al instalador.	Windows 中有某項設定，不允許安裝程式開啟。
 RustWin could not be installed	No se pudo instalar RustWin	無法安裝 RustWin
 RustWin needs Windows 11, or an up to date Windows 10.	RustWin necesita Windows 11, o Windows 10 actualizado.	RustWin 需要 Windows 11，或已更新的 Windows 10。
+Something in Windows did not let the installer open.	Algo en Windows no dejó abrirse al instalador.	Windows 中有某項設定，不允許安裝程式開啟。
 Activity	Actividad	活動
 All	Todos	全部
 Available	Disponible	可用
@@ -1544,12 +1552,14 @@ Recording video	Grabar vídeo	錄製影片
 Shared memory	Memoria compartida	共用記憶體
 Slots used	Ranuras usadas	已使用插槽
 Speed	Velocidad	速度
+Startup	Inicio de Windows	開機啟動
 Summary	Resumen	摘要
 Temperature	Temperatura	溫度
 Temperatures	Temperaturas	溫度
 The temperature comes from {}.	La temperatura viene de {}.	溫度來源：{}。
 There is no graphics card to look at.	No hay ninguna tarjeta gráfica que mirar.	沒有可檢視的顯示卡。
 Threads	Hilos	執行緒
+Tuning	Tuning	調校
 Use	Uso	使用率
 Using the most	Lo que más consume	使用最多
 Whole	Total	整體
@@ -1560,9 +1570,92 @@ Your modules are made for {} MHz and run at {}. It is turned on in the BIOS, as 
 threads	hilos	執行緒
 Compressed memory	Memoria comprimida	壓縮記憶體
 System	Sistema	系統
+After {}	Después de {}	{} 之後
+Another task manager	Otro administrador de tareas	其他工作管理員
+Applications of the Microsoft Store that ask to open on their own.	Aplicaciones de Microsoft Store que piden abrirse solas.	Microsoft Store 應用程式會要求自行開啟。
+At its hour	A su hora	在指定時間
+Automatic, a while later	Automático, un rato después	自動，稍後
+Before Windows	Antes que Windows	Windows 之前
+Corners of Windows from which programs also start. What Windows itself puts there cannot be touched.	Rincones de Windows desde los que también arrancan programas. Lo que pone el propio Windows no se toca.	Windows 中也會啟動程式的位置。Windows 自己放的項目無法變更。
+Drivers	Controladores	驅動程式
+Inside Windows	Internos	內部
+Instead of {}	En lugar de {}	取代 {}
+It is not there any more.	Ya no está.	已不存在。
+Libraries put into every program	Bibliotecas que se meten en cada programa	每個程式都會載入的程式庫
+Off	Apagado	關閉
+Once for each user	Una vez para cada usuario	每位使用者各執行一次
+Once, the next time	Una vez, la próxima	僅執行一次，下次
+Printing	Impresión	列印
+Programs	Programas	程式
+Script of a policy ({})	Script de una directiva ({})	原則指令碼 ({})
+Services	Servicios	服務
+Sign-in script	Script de inicio de sesión	登入指令碼
+Signing in	Inicio de sesión	登入
+Store apps	De la Tienda	Microsoft Store 應用程式
+Tasks	Tareas	任務
+The desktop of this user	El escritorio de este usuario	此使用者的桌面
+The desktop, for everybody	El escritorio, para todos	所有人的桌面
+They make the devices work. Turning off the wrong one can leave the computer without one of them.	Hacen funcionar los dispositivos. Apagar el que no es puede dejarte sin alguno.	它們讓裝置能夠運作。關掉錯誤的項目，可能會讓電腦失去其中一個裝置功能。
+They open when you sign in: from the registry and from the Startup folders.	Se abren al iniciar sesión: desde el registro y las carpetas Inicio.	登入時開啟：來自登錄檔與「啟動」資料夾。
+They run in the background, with or without anybody signed in.	Funcionan de fondo, haya o no alguien con la sesión iniciada.	無論是否有人登入，都在背景執行。
+What prepares the session	Lo que prepara la sesión	準備工作階段的項目
+When Windows starts	Al arrancar Windows	Windows 啟動時
+When it is asked for	Cuando se le pide	被要求時
+When it is needed	Cuando hace falta	需要時
+When nobody uses the computer	Cuando nadie usa el equipo	沒有人使用電腦時
+When something calls it	Cuando algo lo llama	有其他項目呼叫時
+When something happens	Cuando pasa algo	發生某事時
+When you sign in	Al iniciar sesión	登入時
+When {} closes	Al cerrarse {}	{} 關閉時
+When {} opens	Al abrirse {}	{} 開啟時
+Windows needs it as it is.	Windows lo necesita como está.	Windows 需要它維持原樣。
+Windows opens them at an hour, when you sign in or when something happens.	Windows las abre a una hora, al iniciar sesión o cuando pasa algo.	Windows 會在指定時間、登入時或發生某事時開啟它們。
+With Windows	Con Windows	隨 Windows 啟動
+With each program	Con cada programa	隨各程式啟動
+Hide those of Microsoft	Ocultar lo de Microsoft	隱藏 Microsoft 項目
+Manual	Manual	手動
+There is nothing here.	Aquí no hay nada.	這裡沒有任何項目。
+To see everything, and to change what is for all the users, it needs the permission of an administrator. Windows asks once.	Para verlo todo, y cambiar lo que es de todos los usuarios, necesita permiso de administrador. Windows lo pide una sola vez.	要查看全部，並變更所有使用者共用的項目，需要系統管理員權限。Windows 只會詢問一次。
+{} on of {}	{} encendidos de {}	{} 個啟用中，共 {} 個
+It needs your permission.	Necesita tu permiso.	需要您的許可。
+The supervisor does not answer.	El supervisor no contesta.	監控程式沒有回應。
+All the power for what you use. What only waits in the background goes slower.	Toda la potencia para lo que usas. Lo que solo espera de fondo va más lento.	把所有效能都給您正在使用的項目。只在背景等待的項目會變慢。
+First	Primero	優先
+Performance	Performance	效能
+Sleeps	Duerme	休眠
+Slow	Lento	慢速
+The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	遊戲與語音聊天優先。遊戲進行時，其他項目休眠。
+Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows 會自行分配電腦資源。
+AMD at maximum performance	AMD al máximo rendimiento	AMD 最高效能
+Asleep	Dormida	休眠中
+Defaults	Como viene	預設值
+Free the memory of what sleeps	Liberar la memoria de lo que duerme	釋放休眠項目的記憶體
+Game	Juego	遊戲
+It comes back when each one wakes up.	Vuelve cuando cada uno despierta.	各項目喚醒時會再恢復。
+It helps the games or the devices	Ayuda a los juegos o a los dispositivos	協助遊戲或裝置
+It is not open	No está abierta	未開啟
+NVIDIA at maximum performance	NVIDIA al máximo rendimiento	NVIDIA 最高效能
+Only sleep while there is a game	Dormir solo mientras haya un juego	僅在有遊戲時休眠
+Power plan without savings	Plan de energía sin ahorro	不節能的電源計畫
+Running	En marcha	執行中
+Stopped	Parado	已停止
+Stopped by this mode	Parado por este modo	已被此模式停止
+The fastest preset of its driver, while this mode is in use.	El ajuste más rápido de su controlador, mientras dure el modo.	其驅動程式最快的預設設定，模式使用期間生效。
+The modes need the permission of an administrator. Windows asks once: from then on RustWin looks after them on its own.	Los modos necesitan permiso de administrador. Windows lo pide una sola vez: a partir de ahí se encarga RustWin.	效能模式需要系統管理員權限。Windows 只會詢問一次：之後由 RustWin 自動管理。
+The processor does not slow down to save.	El procesador no baja el ritmo para ahorrar.	處理器不會為了省電而降速。
+The same as in its control panel, while this mode is in use.	Lo mismo que en su panel de control, mientras dure el modo.	與其控制台設定相同，模式使用期間生效。
+Those that are on stop with this mode, and start again when it ends.	Los que estén encendidos se paran con este modo, y vuelven cuando acaba.	開啟中的項目會隨此模式停止，模式結束後再恢復。
+Use it	Usar	使用
+Voice chat	Chat de voz	語音聊天
+Waiting for a game	Esperando un juego	等待遊戲
+What Windows and the desktop need is not here: nothing touches it. Whatever you use wakes up at once.	Lo que Windows y el escritorio necesitan no sale aquí: no se toca. Lo que uses despierta al momento.	Windows 與桌面所需的項目不會顯示在這裡，也不會被變更。您正在使用的項目會立即喚醒。
+What {} does	Qué hace {}	{} 的功能
+When you close it, everything wakes up.	Al cerrarlo, todo despierta.	關閉時，所有項目都會喚醒。
+{} asleep · {} freed	{} dormidos · {} liberados	{} 個休眠 · 已釋放 {}
 Continue	Continuar	繼續
 Copy its details	Copiar sus datos	複製其詳細資料
 Everything at a glance	Todo de un vistazo	一覽所有資訊
+Find	Buscar	尋找
 Find a process	Buscar un proceso	尋找處理程序
 Find out what it is	Averiguar qué es	了解這是什麼
 Force it	Forzar cierre	強制關閉
@@ -1572,9 +1665,13 @@ Force {} to close?	¿Forzar el cierre de {}?	要強制關閉 {} 嗎？
 It is {} process.	Es {} proceso.	這是 {} 個處理程序。
 It is {} processes.	Son {} procesos.	這是 {} 個處理程序。
 Monitor	Monitor	監視器
+Monitor needs the permission of an administrator	El Monitor necesita permiso de administrador	監控程式需要系統管理員權限
 Open file location	Abrir la ubicación del archivo	開啟檔案位置
+Performance modes	Modos de rendimiento	效能模式
 What is not saved will be lost.	Se perderá lo que no esté guardado.	未儲存的內容將會遺失。
+What opens on its own	Lo que se abre solo	自動開啟的項目
 Windows can close it as an administrator, once you allow it.	Windows puede cerrarlo como administrador, si se lo permites.	允許後，Windows 可以用系統管理員身分將其關閉。
+With it, it looks after the performance modes, controls everything that starts with Windows and closes any program. Windows asks only this time.	Con él se encarga de los modos de rendimiento, controla todo lo que inicia con Windows y cierra cualquier programa. Windows lo pide solo esta vez.	有了它，就能管理效能模式、控制所有開機啟動的項目，並關閉任何程式。Windows 只會詢問這一次。
 {} has more rights than you	{} tiene más permisos que tú	{} 的權限高於你
 # Welcome to Notes\n\nThe first line is the title. Everything is saved as you write.\n\n## Try it\n\n- [x] Open Notes\n- [ ] Write `[]` and a space for a list like this one\n- [ ] Write #something to give a note a tag\n- [ ] Paste a picture, or drop a file here\n- [ ] Write 12*3= and see what happens\n\n> The Aa button has titles, lists, quotes and the highlighter.	# Te damos la bienvenida a Notes\n\nLa primera línea es el título. Todo se guarda mientras escribes.\n\n## Pruébalo\n\n- [x] Abrir Notes\n- [ ] Escribir `[]` y un espacio para una lista como esta\n- [ ] Escribir #algo para ponerle una etiqueta a una nota\n- [ ] Pegar una imagen o soltar aquí un archivo\n- [ ] Escribir 12*3= y ver qué pasa\n\n> El botón Aa tiene títulos, listas, citas y el resaltador.	# 歡迎使用 Notes\n\n第一行是標題。寫的同時會自動儲存。\n\n## 試試看\n\n- [x] 開啟 Notes\n- [ ] 輸入 `[]` 加一個空格，即可建立這樣的清單\n- [ ] 輸入 #某事，即可為筆記加上標籤\n- [ ] 貼上圖片，或把檔案拖到這裡\n- [ ] 輸入 12*3= 看看會發生什麼\n\n> Aa 按鈕包含標題、清單、引言和螢光筆。
 A note…	Una nota…	筆記…
@@ -1704,7 +1801,6 @@ Created	Creado	建立時間
 Dashed	Discontinua	虛線
 Drop a PDF or some pictures here	Suelta aquí un PDF o unas imágenes	將 PDF 或圖片拖曳到此處
 Edited	Editado	已編輯
-Find	Buscar	尋找
 Go	Ir	前往
 How text is written	Cómo se escribe el texto	文字的書寫方式
 Keywords	Palabras clave	關鍵字
@@ -1899,13 +1995,11 @@ It could not finish	No pudo terminar	無法完成
 It needs your permission	Necesita tu permiso	需要你的許可
 It needs your permission:	Necesita tu permiso:	需要你的許可：
 Other	Otros	其他
-Programs	Programas	程式
 Result	Resultado	結果
 Search the web for “{}”	Buscar «{}» en la web	在網路上搜尋「{}」
 Shift+Enter: leave it working and go on	Mayús+Intro: dejarla trabajando y seguir	Shift+Enter：讓它在背景執行並繼續
 Stopped	Detenida	已停止
 Suggested	Sugeridas	建議
-Tasks	Tareas	任務
 Thinking…	Pensando…	思考中…
 Videos	Vídeos	影片
 {} ago	hace {}	{} 前
@@ -2079,6 +2173,7 @@ Press the keys…	Pulsa las teclas…	按下按鍵…
 Put them all back	Restablecer todos	全部還原
 Repeating speed	Velocidad de repetición	重複速度
 Reports kept in this computer: {}. Sent: {}. Not answered: {}. They are used only to correct failures.	Informes guardados en este equipo: {}. Enviados: {}. Sin contestar: {}. Solo se usan para corregir fallos.	此電腦上保存的報告：{}。已傳送：{}。未答覆：{}。僅用於修正錯誤。
+RustWin already does what MagicKey did	RustWin ya hace lo que hacía MagicKey	RustWin 已能執行 MagicKey 原有的功能
 Same as Windows	Igual que Windows	與 Windows 相同
 Save as a theme	Guardar como tema	另存為佈景主題
 Search results	Resultados de la búsqueda	搜尋結果
@@ -2097,7 +2192,6 @@ Those of macOS on Apple keyboards, and those of Windows on the rest.	Los de macO
 Those that move windows are off, in Desktops and windows.	Los que mueven ventanas están apagados, en Escritorios y ventanas.	移動視窗的快速鍵已關閉，請至「多個桌面與視窗」設定。
 Update	Actualizar	更新
 Use	Usar	使用
-RustWin already does what MagicKey did	RustWin ya hace lo que hacía MagicKey	RustWin 已能執行 MagicKey 原有的功能
 Version	Versión	版本
 Wait before repeating	Espera antes de repetir	重複前等待
 What the Windows key does on its own is in System.	Lo que hace la tecla Windows sola se elige en Sistema.	單獨按 Windows 鍵的功能在「系統」中設定。
@@ -2227,7 +2321,6 @@ Remote desktop and assistance	Escritorio remoto y asistencia	遠端桌面與協�
 Reset this computer	Restablecer este equipo	重設此電腦
 Restore points	Puntos de restauración	還原點
 Saved passwords	Contraseñas guardadas	儲存的密碼
-Services	Servicios	服務
 Settings of Windows	Configuración de Windows	Windows 設定
 Task scheduler	Programador de tareas	工作排程器
 The classic ones	Los clásicos	經典工具
@@ -2360,9 +2453,9 @@ Looking for a new version…	Buscando una versión nueva…	正在尋找新版�
 On its own means when you are not using the computer.	Sola quiere decir cuando no estés usando el equipo.	自動安裝是指在你未使用電腦時進行。
 Only tell me	Solo avisarme	僅通知我
 Read on GitHub	Leer en GitHub	在 GitHub 上閱讀
-The last time it failed	La última vez falló	上次失敗的時間
 RustWin	RustWin	RustWin
 RustWin closes and opens again on its own at the end.	Al final, RustWin se cierra y se abre solo.	完成後，RustWin 會自動關閉並重新開啟。
+The last time it failed	La última vez falló	上次失敗的時間
 What is new	Qué hay de nuevo	有什麼新功能
 When there is a new version	Cuando haya una versión nueva	有新版本時
 Antivirus	Antivirus	防毒
@@ -2495,20 +2588,20 @@ Edit JSON	Editar JSON	編輯 JSON
 Find a setting	Buscar un ajuste	尋找設定
 My theme	Mi tema	我的佈景主題
 Put every shortcut back to its first keys?	¿Devolver todos los atajos a sus teclas de fábrica?	要將所有快速鍵還原為預設按鍵嗎？
+RustWin theme (*.json)	Tema de RustWin (*.json)	RustWin 佈景主題 (*.json)
 Show problems	Ver los problemas	顯示問題
 The theme works, but some options were ignored:	El tema funciona, pero se ignoraron algunas opciones:	佈景主題可以運作，但部分選項已被忽略：
 This is not a theme.	Esto no es un tema.	這不是佈景主題。
 This picture cannot be used.	No se puede usar esta imagen.	無法使用此圖片。
 Those keys bring RustWin back. Choose others for that first.	Esas teclas sirven para volver a RustWin. Elige antes otras para eso.	這些按鍵可切回 RustWin。請先為此改選其他按鍵。
 Use this theme	Usar este tema	使用此佈景主題
-RustWin theme (*.json)	Tema de RustWin (*.json)	RustWin 佈景主題 (*.json)
 {} already belongs to “{}” ({}).\n\nUse it here and take it away from there?	{} ya es de «{}» ({}).\n\n¿Usarla aquí y quitarla de allí?	{} 已屬於「{}」（{}）。\n\n要在此使用並從該處移除嗎？
+RustWin is installed, but it could not start.	RustWin está instalado, pero no pudo arrancar.	RustWin 已安裝，但無法啟動。
+RustWin is not there any more.	RustWin ya no está ahí.	RustWin 已不存在。
 Some programs are still open.	Todavía hay programas abiertos.	仍有程式開啟中。
 Switch to the RustWin desktop	Cambiar al escritorio de RustWin	切換到 RustWin 桌面
 The installer is damaged. Download it again.	El instalador está dañado. Descárgalo de nuevo.	安裝程式已損壞。請重新下載。
 The programs could not be copied.	No se pudieron copiar los programas.	無法複製程式。
-RustWin is installed, but it could not start.	RustWin está instalado, pero no pudo arrancar.	RustWin 已安裝，但無法啟動。
-RustWin is not there any more.	RustWin ya no está ahí.	RustWin 已不存在。
 RustWin could not be removed	No se pudo quitar RustWin	無法移除 RustWin
 Nothing is open here	Aquí no hay nada abierto	這裡沒有開啟任何東西
 Apps	Aplicaciones	應用程式
@@ -2521,7 +2614,6 @@ Discover	Descubrir	探索
 Everything is up to date.	Todo está al día.	全部都已是最新版本。
 Free	Gratis	免費
 Installing it means that you accept the terms of its author and of the Microsoft Store.	Al instalarla aceptas las condiciones de su autor y de la Microsoft Store.	安裝即表示你同意其作者與 Microsoft Store 的條款。
-It could not be done.	No se pudo hacer.	無法完成。
 It is installed.	Está instalada.	已安裝。
 It takes a few minutes, and nothing else changes.	Tarda unos minutos y no cambia nada más.	需要幾分鐘，其他都不會改變。
 Look again	Buscar de nuevo	重新搜尋
@@ -2535,6 +2627,8 @@ One application has a newer version.	Una aplicación tiene una versión más nue
 Open the web of the store	Abrir la web de la tienda	開啟商店網站
 Paid	De pago	付費
 Read more	Leer más	閱讀更多
+RustWin Store works through it, and the one of this Windows is too old.	La RustWin Store funciona a través de ella, y la de este Windows es demasiado antigua.	RustWin Store 透過它運作，而此 Windows 的版本太舊。
+RustWin Store works through it, and this Windows does not have it.	La RustWin Store funciona a través de ella, y este Windows no la tiene.	RustWin Store 透過它運作，但此 Windows 沒有它。
 See all	Ver todo	查看全部
 Similar	Parecidas	類似項目
 The Microsoft Store needs an update	La Microsoft Store necesita una actualización	Microsoft Store 需要更新
@@ -2545,8 +2639,6 @@ Update available	Actualización disponible	有可用的更新
 Update the Microsoft Store	Actualizar la Microsoft Store	更新 Microsoft Store
 Updates	Actualizaciones	更新
 Updating	Actualizando	更新中
-RustWin Store works through it, and the one of this Windows is too old.	La RustWin Store funciona a través de ella, y la de este Windows es demasiado antigua.	RustWin Store 透過它運作，而此 Windows 的版本太舊。
-RustWin Store works through it, and this Windows does not have it.	La RustWin Store funciona a través de ella, y este Windows no la tiene.	RustWin Store 透過它運作，但此 Windows 沒有它。
 {} applications have a newer version.	{} aplicaciones tienen una versión más nueva.	{} 個應用程式有較新的版本。
 Find in the store	Buscar en la tienda	在商店中尋找
 Store	Store	商店

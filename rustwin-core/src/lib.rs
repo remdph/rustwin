@@ -17,6 +17,7 @@ pub mod flyout;
 pub mod formula;
 pub mod frame;
 pub mod gfx;
+pub mod hotspot;
 pub mod i18n;
 pub mod ime;
 pub mod ink;

@@ -7,6 +7,7 @@ use crate::audio::Audio;
 use crate::banners::Banners;
 use crate::bar::{self, Bar};
 use crate::desktop::Desktop;
+use crate::gauge::{self, Gauge, Reading};
 use crate::input::Input;
 use crate::items;
 use crate::network::Net;
@@ -35,7 +36,8 @@ use rustwin_core::theme::{Surface, Theme};
 use rustwin_core::i18n::tr;
 use rustwin_core::{config, dialog, integration};
 use rustwin_core::config::Config;
-use rustwin_core::win::{create_window, register_class};
+use rustwin_core::win::{create_window, cursor, register_class};
+use rustwin_keyboard::Light;
 use rustwin_keyboard::engine::Action;
 use rustwin_keyboard::{everywhere, remote};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
@@ -53,6 +55,10 @@ const MSG_APP_ICON: u32 = WM_APP + 6;
 const MSG_NEWS: u32 = WM_APP + 7;
 const MSG_TOLD: u32 = WM_APP + 8;
 const MSG_XBOX: u32 = WM_APP + 9;
+const MSG_LIGHT: u32 = WM_APP + 10;
+
+/// How bright the screen is goes in `wParam`, up to this.
+const BRIGHTEST: f32 = 10_000.0;
 
 const TIMER_CLOCK: usize = 1;
 const TIMER_REBUILD: usize = 2;
@@ -153,6 +159,7 @@ pub struct App {
     pub alt_tab: AltTab,
     panel: RefCell<Option<Rc<Panel>>>,
     pub banners: Banners,
+    pub gauge: Gauge,
     /// Nobody appears before this time, besides what the options say.
     hush: Cell<i64>,
     /// How many things were told that the user has not looked at.
@@ -196,6 +203,11 @@ pub struct App {
 
 thread_local! {
     static APP: OnceCell<Rc<App>> = const { OnceCell::new() };
+}
+
+/// It is there once this user has been told what RustWin is.
+fn introduced() -> std::path::PathBuf {
+    rustwin_core::log::data_dir().join("introduced")
 }
 
 pub fn app() -> Rc<App> {
@@ -255,6 +267,7 @@ pub fn start(preview: Option<Monitor>, first: bool) -> std::result::Result<(), S
         alt_tab: AltTab::new(hwnd, MSG_APP_ICON),
         panel: RefCell::default(),
         banners: Banners::default(),
+        gauge: Gauge::default(),
         hush: Cell::default(),
         unseen: Cell::default(),
         loader: ImageLoader::new(hwnd, MSG_ICON, 1),
@@ -298,6 +311,9 @@ pub fn start(preview: Option<Monitor>, first: bool) -> std::result::Result<(), S
     }
     if app.preview.is_none() || cfg!(debug_assertions) {
         crate::notices::watch(hwnd, MSG_TOLD);
+    }
+    if rustwin_core::power::screen_light().is_some() {
+        rustwin_core::power::follow_screen_light(app.light_told());
     }
     app.enter()?;
     if first {
@@ -421,6 +437,10 @@ impl App {
         self.active_changed();
         self.schedule_clock();
         unsafe { SetTimer(Some(self.hwnd), TIMER_HOUSEKEEPING, 1000, None) };
+        // Before the windows are arranged, and only for who has never had RustWin: nobody else sees anything change.
+        if !self.preview() && !introduced().exists() {
+            config::set("stage.on", true.into());
+        }
         self.start_dock();
         self.start_search();
         self.start_spaces();
@@ -470,6 +490,7 @@ impl App {
         self.alt_tab.stop();
         self.close_panel();
         self.banners.clear();
+        self.gauge.clear();
         self.tracker.stop();
         unsafe {
             let _ = KillTimer(Some(self.hwnd), TIMER_CLOCK);
@@ -659,6 +680,7 @@ impl App {
             self.alt_tab.forget_icons();
             self.close_panel();
             self.banners.clear();
+            self.gauge.clear();
             if let Some(d) = &desktop {
                 d.detach();
             }
@@ -711,6 +733,9 @@ impl App {
             return;
         }
         menu::follow(&theme);
+        if theme != old.theme {
+            self.gauge.clear();
+        }
         if config != old.config && !self.preview() {
             integration::sync(&config);
         }
@@ -796,6 +821,7 @@ impl App {
     /// again right after, and Windows would never get to them.
     pub fn catch_up(&self) {
         self.bars.borrow().clone().iter().for_each(|b| b.catch_up());
+        self.gauge.catch_up();
     }
 
     fn active_changed(&self) {
@@ -1008,7 +1034,7 @@ impl App {
 
     /// What there is and how to use it, the first time that this user has RustWin as the desktop.
     fn introduce(&self) {
-        let seen = rustwin_core::log::data_dir().join("introduced");
+        let seen = introduced();
         if self.preview() || seen.exists() {
             return;
         }
@@ -1211,15 +1237,68 @@ impl App {
                 // Explorer normally handles the volume keys.
                 let command = APPCOMMAND_ID(((l.0 >> 16) as u32) & 0xFFF);
                 match command {
-                    APPCOMMAND_VOLUME_UP => self.status.change_volume(0.02),
-                    APPCOMMAND_VOLUME_DOWN => self.status.change_volume(-0.02),
-                    APPCOMMAND_VOLUME_MUTE => self.status.toggle_mute(),
+                    APPCOMMAND_VOLUME_UP => self.change_volume(0.02),
+                    APPCOMMAND_VOLUME_DOWN => self.change_volume(-0.02),
+                    APPCOMMAND_VOLUME_MUTE => self.toggle_mute(),
                     // The key with a calculator on it.
                     APPCOMMAND_LAUNCH_APP2 => drop(process::open_component(process::CALCULATOR)),
                     _ => {}
                 }
             }
             _ => {}
+        }
+    }
+
+    // How loud, and how bright.
+
+    pub fn change_volume(&self, delta: f32) {
+        self.status.change_volume(delta);
+        self.show_volume();
+    }
+
+    pub fn toggle_mute(&self) {
+        self.status.toggle_mute();
+        self.show_volume();
+    }
+
+    fn show_volume(&self) {
+        if let Some(volume) = self.status.volume() {
+            self.show_level(Reading { kind: gauge::Kind::Volume, name: self.status.device(), at: volume.level, muted: volume.muted });
+        }
+    }
+
+    fn show_level(&self, reading: Reading) {
+        // The panel that is open may have it in it.
+        let there = match reading.kind {
+            gauge::Kind::Volume => panel::Kind::Audio,
+            gauge::Kind::Light => panel::Kind::Battery,
+        };
+        if self.mode.get() != Mode::RustWin || self.panel.borrow().as_ref().is_some_and(|p| p.is_open() && p.kind == there) {
+            return;
+        }
+        let scene = self.scene();
+        // Where the user is looking.
+        let p = cursor();
+        let inside = |m: &&Monitor| p.x >= m.rect.left && p.x < m.rect.right && p.y >= m.rect.top && p.y < m.rect.bottom;
+        let monitor = scene.monitors.iter().find(inside).or(scene.monitors.iter().find(|m| m.primary)).or(scene.monitors.first());
+        if let Some(monitor) = monitor {
+            self.gauge.show(reading, &scene, *monitor);
+        }
+    }
+
+    /// The user drags it where it is shown.
+    pub fn set_level(&self, kind: gauge::Kind, at: f32) {
+        match kind {
+            gauge::Kind::Volume => self.status.set_volume(at),
+            gauge::Kind::Light => self.input.light(Light::To(at)),
+        }
+    }
+
+    /// For the thread that changes how bright the screens are.
+    pub fn light_told(&self) -> impl Fn(f32) + Send + 'static + use<> {
+        let hwnd = self.hwnd.0 as isize;
+        move |at| {
+            let _ = unsafe { PostMessageW(Some(HWND(hwnd as *mut _)), MSG_LIGHT, WPARAM((at * BRIGHTEST).round() as usize), LPARAM(0)) };
         }
     }
 
@@ -1437,6 +1516,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
         WM_TIMER => app.on_timer(w.0),
         MSG_NEWS => app.repaint_bars(),
         MSG_XBOX => app.on_xbox_button(),
+        MSG_LIGHT => app.show_level(Reading {
+            kind: gauge::Kind::Light,
+            name: tr("Brightness", "Brillo").into(),
+            at: w.0 as f32 / BRIGHTEST,
+            muted: false,
+        }),
         MSG_TOLD => {
             let (told, picture) = unsafe { notices::receive(l) };
             app.told(told, picture);

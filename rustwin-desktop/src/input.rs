@@ -10,6 +10,7 @@ use rustwin_core::ipc::{CaptureOrder, SearchMode, SpacesOrder};
 use rustwin_core::log;
 use rustwin_core::i18n::tr;
 use rustwin_core::process;
+use rustwin_keyboard::Light;
 use rustwin_keyboard::engine::{Action, vk};
 use rustwin_keyboard::languages::{self, Layout};
 use rustwin_keyboard::{remote, windows_of};
@@ -26,7 +27,7 @@ pub struct Input {
     current: Cell<isize>,
     /// Layout in use before typing on a keyboard that has its own.
     before: Cell<Option<isize>>,
-    brightness: OnceCell<Sender<i32>>,
+    brightness: OnceCell<Sender<Light>>,
 }
 
 impl Input {
@@ -125,6 +126,11 @@ impl Input {
         }
     }
 
+    /// Changes how bright the screens are. What becomes of it comes back to [`app::App`].
+    pub fn light(&self, order: Light) {
+        let _ = self.brightness.get_or_init(|| rustwin_keyboard::brightness(app::app().light_told())).send(order);
+    }
+
     /// What a shortcut of the keyboard layer asks for.
     pub fn perform(&self, action: Action) {
         let front = unsafe { GetForegroundWindow() };
@@ -132,7 +138,7 @@ impl Input {
             Action::BrightnessUp | Action::BrightnessDown => {
                 let step = app::app().scene().config.keyboard.brightness_step as i32;
                 let change = if action == Action::BrightnessUp { step } else { -step };
-                let _ = self.brightness.get_or_init(rustwin_keyboard::brightness).send(change);
+                self.light(Light::By(change));
             }
             Action::Lock => {
                 let _ = unsafe { LockWorkStation() };

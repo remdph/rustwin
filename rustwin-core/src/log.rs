@@ -4,6 +4,7 @@ use std::{fs, io::Write, path::PathBuf, sync::OnceLock};
 use windows::Win32::System::SystemInformation::GetLocalTime;
 
 static COMPONENT: OnceLock<&'static str> = OnceLock::new();
+static PLACE: OnceLock<PathBuf> = OnceLock::new();
 
 /// `%LOCALAPPDATA%\RustWin`, created on first use. Debug builds keep their own, so that trying things out
 /// never touches the user's settings.
@@ -19,8 +20,15 @@ pub fn init(component: &'static str) {
     crate::reports::watch_this();
 }
 
+/// The same in another folder. A program with more rights than the user must not write in theirs: a file there may lead
+/// to somewhere else.
+pub fn init_in(component: &'static str, folder: PathBuf) {
+    let _ = COMPONENT.set(component);
+    let _ = PLACE.set(folder);
+}
+
 pub fn write(message: &str) {
-    let path = data_dir().join(format!("{}.log", COMPONENT.get().unwrap_or(&"rustwin")));
+    let path = PLACE.get().cloned().unwrap_or_else(data_dir).join(format!("{}.log", COMPONENT.get().unwrap_or(&"rustwin")));
     if fs::metadata(&path).is_ok_and(|m| m.len() > 1_000_000) {
         let _ = fs::rename(&path, path.with_extension("old.log"));
     }
