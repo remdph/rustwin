@@ -36,6 +36,7 @@ pub enum Kind {
     Audio,
     Network,
     Bluetooth,
+    Clipboard,
     Battery,
     Clock,
 }
@@ -43,6 +44,10 @@ pub enum Kind {
 /// The inside of a panel. It is asked to draw itself for every frame and every click.
 pub trait Content {
     fn draw(&self, p: &mut Pass);
+    /// How tall it can be, however much there is in it.
+    fn tallest(&self) -> f32 {
+        f32::INFINITY
+    }
     /// Called twenty times per second. Returns whether anything changed.
     fn tick(&self, count: u32) -> bool;
     /// Something it shows has changed elsewhere.
@@ -187,6 +192,13 @@ impl Panel {
         !self.closing.get()
     }
 
+    /// From the top again, as when what is there changes.
+    pub fn rewind(&self) {
+        self.goal.set(0.0);
+        self.clock.wake();
+        self.invalidate();
+    }
+
     pub fn invalidate(&self) {
         let _ = unsafe { InvalidateRect(Some(self.hwnd), None, false) };
     }
@@ -194,7 +206,7 @@ impl Panel {
     fn fit(&self) {
         let m = self.monitor.rect;
         let top = m.top + crate::bar::height_px(&self.view.theme, self.view.scale) + (8.0 * self.view.scale) as i32;
-        let most = (height(&m) - (top - m.top)) * 9 / 10;
+        let most = ((height(&m) - (top - m.top)) * 9 / 10).min((self.content.tallest() * self.view.scale) as i32);
         let size = (self.size.get().0, (self.length.get() as i32).clamp(40, most));
         if self.size.replace(size) != size {
             if let Err(e) = self.view.surface.resize(size.0 as u32, size.1 as u32) {

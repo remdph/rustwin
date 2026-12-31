@@ -289,6 +289,11 @@ pub const THEME_FILES: &[Section] = &[
                     ("solid", ("Solid", "Sólido")),
                 ],
             ),
+            choice(
+                "window.corners",
+                ("Corners of all the windows", "Esquinas de todas las ventanas"),
+                &[("round", ("Round", "Redondas")), ("small", ("Slightly round", "Poco redondas")), ("square", ("Square", "Cuadradas"))],
+            ),
             color("window.tint", ("Colour over the material", "Color sobre el material")),
             color("window.body", ("Content background", "Fondo del contenido")),
             color("window.layer", ("Toolbars", "Barras de herramientas")),
@@ -435,6 +440,7 @@ pub const CONFIG_BAR: &[Section] = &[
             switch("bar.network", ("Network", "Red")),
             switch("bar.volume", ("Volume", "Volumen")),
             switch("bar.bluetooth", ("Bluetooth, if there is any", "Bluetooth, si lo hay")),
+            switch("bar.clipboard", ("Clipboard history", "Historial del portapapeles")),
             switch("bar.battery", ("Battery, if there is one", "Batería, si la hay")),
             switch("bar.show_desktop", ("Corner that shows the desktop", "Esquina que muestra el escritorio")),
             switch("bar.spaces", ("Desktops", "Escritorios")),
@@ -849,7 +855,7 @@ pub const CONFIG_KEYBOARD: &[Section] = &[
         items: &[
             switch(
                 "keyboard.command_alone",
-                ("Command on its own opens the applications", "Cmd por sí sola abre las aplicaciones"),
+                ("Option and Command together open the applications", "Option y Cmd juntas abren las aplicaciones"),
             ),
             switch(
                 "keyboard.text_keys",
@@ -859,7 +865,7 @@ pub const CONFIG_KEYBOARD: &[Section] = &[
             switch("keyboard.capture_keys", ("Command+Shift+3, 4 and 5", "Cmd+Mayús+3, 4 y 5")),
             switch(
                 "keyboard.desktop_keys",
-                ("Command+1 to 6, Command+Shift+arrows and Control+arrows change desktop", "Cmd+1 a 6, Cmd+Mayús+flechas y Control+flechas cambian de escritorio"),
+                ("Command+1 to 6 and Control+arrows change desktop", "Cmd+1 a 6 y Control+flechas cambian de escritorio"),
             ),
             switch(
                 "keyboard.control_keys",

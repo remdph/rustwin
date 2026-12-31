@@ -1,10 +1,11 @@
 //! The windows on screen as they are now, and how to move them out of it and back.
 
 use crate::model::{Id, Rect4};
+use crate::resting;
 use rustwin_core::backdrop::{bounds, monitors};
 use rustwin_core::ipc;
 use rustwin_core::tasks::{self, app_windows, is_minimized};
-use rustwin_core::win::{HIGH_INTEGRITY, class_name, integrity, is_out_of_reach, overlap, visible_frame, window_pid};
+use rustwin_core::win::{HIGH_INTEGRITY, class_name, integrity, is_out_of_reach, overlap, window_pid};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
@@ -25,7 +26,11 @@ pub fn root(hwnd: HWND) -> HWND {
     unsafe { GetAncestor(hwnd, GA_ROOTOWNER) }
 }
 
+/// Where a window is, or would be if it was not waiting minimized at the side.
 pub fn rect_of(hwnd: HWND) -> RECT {
+    if let Some(place) = resting::place_of(hwnd) {
+        return place;
+    }
     let mut r = RECT::default();
     let _ = unsafe { GetWindowRect(hwnd, &mut r) };
     r
@@ -119,7 +124,7 @@ pub fn parts_of(windows: &[(Id, u32)]) -> Vec<(HWND, Id)> {
         let seen = || unsafe { IsWindowVisible(*h) }.as_bool() && !is_cloaked(*h) && !class_name(*h).starts_with("RustWin.");
         (windows.iter().any(|(w, _)| *w == root) && seen()).then_some(root)
     };
-    all.iter().filter_map(|h| Some((*h, belongs(h)?))).filter(|(h, _)| !is_minimized(*h)).collect()
+    all.iter().filter_map(|h| Some((*h, belongs(h)?))).filter(|(h, _)| !resting::is_down(*h)).collect()
 }
 
 /// Whether a window that is not of an application is one the user sees, such as a message.
@@ -209,7 +214,7 @@ pub fn raise(hwnd: HWND) {
 
 /// What is seen of a window when it is at `place`, wherever it is now.
 pub fn seen_at(hwnd: HWND, place: &RECT) -> RECT {
-    let (now, frame) = (rect_of(hwnd), visible_frame(hwnd).unwrap_or(*place));
+    let (now, frame) = (rect_of(hwnd), resting::frame_of(hwnd).unwrap_or(*place));
     RECT {
         left: place.left + frame.left - now.left,
         top: place.top + frame.top - now.top,

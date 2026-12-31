@@ -146,7 +146,7 @@ pub struct Notices {
 }
 
 /// How long ago something was, in few words.
-fn ago(time: i64, now: i64) -> String {
+pub fn ago(time: i64, now: i64) -> String {
     let minutes = ((now - time) / MINUTE).max(0);
     match minutes {
         0 => tr("now", "ahora").to_owned(),

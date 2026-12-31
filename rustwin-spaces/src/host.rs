@@ -1,7 +1,9 @@
 //! Decides which windows are on screen, and answers to the keys, the other components and what windows do.
 
+use crate::corners;
 use crate::model::{Id, Model};
-use crate::stage::{Choice, Mode, Stage};
+use crate::resting;
+use crate::stage::{Choice, Mode, Stage, set_the_pace};
 use crate::tiling::{Tiling, let_windows_dock};
 use crate::windows_now::*;
 use crate::zones::Arrow;
@@ -34,6 +36,10 @@ const TIMER_LOST: usize = 6;
 const TIMER_KEYS: usize = 7;
 const TIMER_WATCH: usize = 8;
 const TIMER_NOTICE: usize = 9;
+const TIMER_ORDER: usize = 10;
+
+/// Someone has gone to a window.
+const MSG_FOLLOW: u32 = WM_APP + 1;
 
 pub struct Host {
     hwnd: HWND,
@@ -54,6 +60,8 @@ pub struct Host {
     waits: Cell<u32>,
     /// How many times the keys were asked for again.
     tries: Cell<u32>,
+    /// What was asked for while the last movement was ending.
+    next: Cell<Option<SpacesOrder>>,
 }
 
 /// A window that the user is dragging, which may go to another space with them.
@@ -185,6 +193,7 @@ impl Host {
             late: RefCell::default(),
             waits: Cell::default(),
             tries: Cell::default(),
+            next: Cell::default(),
         });
         HOST.with(|h| drop(h.set(host.clone())));
         host.stage.follow_seats(Box::new(|id| with(|h| h.turns.pose_of(id)).flatten()));
@@ -196,6 +205,7 @@ impl Host {
         let count = host.model.borrow().spaces.len();
         host.warm_soon();
         let _ = unsafe { RegisterShellHookWindow(hwnd) };
+        corners::follow();
         host.follow_stage();
         host.tell_desktop();
         log!("{count} spaces, on {}", current + 1);
@@ -273,6 +283,9 @@ impl Host {
             let Some(placed) = model.windows.get_mut(owner) else { continue };
             let main = hwnd(*owner);
             if placed.space == here && self.turns.stays(*owner) {
+                resting::wake(main);
+                // It may have been waiting to go out.
+                self.late.borrow_mut().retain(|id| id != owner);
                 if let Some(home) = placed.home.take() {
                     bring_group(&parts, *owner, &unpack(&home));
                 }
@@ -309,8 +322,22 @@ impl Host {
         }
     }
 
+    /// Waits for the windows to do something, but not for a program that does not answer. What the user asks for meanwhile is
+    /// done: it returns false if things have moved again and it is all over.
+    fn wait_for(&self, most: Duration, done: impl Fn() -> bool) -> bool {
+        let deadline = Instant::now() + most;
+        let attends = self.stage.mode.get().is_open();
+        while !done() && Instant::now() < deadline {
+            if attends && !self.stage.attend() {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(3));
+        }
+        true
+    }
+
     /// The ones that waited go out. Nobody sees it: the stage is still in front.
-    fn clear_out(&self) {
+    fn clear_out(&self) -> bool {
         let late = self.late.take();
         let screen = bounds(&monitors());
         let parts = parts_of(&applications());
@@ -323,37 +350,34 @@ impl Host {
         for main in &gone {
             self.send_out(&parts, id(*main), height(&screen) + 600);
         }
-        let deadline = Instant::now() + Duration::from_millis(250);
-        while gone.iter().any(here) && Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(3));
-        }
+        self.wait_for(Duration::from_millis(250), || !gone.iter().any(here))
     }
 
-    /// Before anything moves, the maximized windows that come are already in their place.
-    fn begin(&self) {
+    /// Before anything moves, the maximized windows that come are already in their place. Returns false if it is all over.
+    fn begin(&self) -> bool {
         if !self.stage.mode.get().is_passing() || !self.stage.is_still() {
-            return;
+            return true;
         }
         let zoomed = |id: &Id| unsafe { IsZoomed(hwnd(*id)) }.as_bool();
         let come = self.model.borrow().windows.keys().any(|id| self.on_screen(*id) && zoomed(id));
         if come {
-            self.settle(Duration::from_millis(100));
+            if !self.settle(Duration::from_millis(100)) {
+                return false;
+            }
             self.stage.begin();
         }
+        true
     }
 
-    /// Waits until the windows of this space are really in their place, but not for a program that does not answer.
-    fn settle(&self, most: Duration) {
-        let deadline = Instant::now() + most;
+    /// Waits until the windows of this space are really in their place.
+    fn settle(&self, most: Duration) -> bool {
         let screen = bounds(&monitors());
         let mine: Vec<HWND> = {
             let model = self.model.borrow();
             model.windows.iter().filter(|(id, w)| model.is_here(**id) && w.home.is_none()).map(|(id, _)| hwnd(*id)).collect()
         };
         let arrived = |h: &HWND| tasks::is_minimized(*h) || overlap(&rect_of(*h), &screen);
-        while !mine.iter().all(arrived) && Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(4));
-        }
+        self.wait_for(most, || mine.iter().all(arrived))
     }
 
     /// Gives the keyboard to a window, or to the first of this space, or to the desktop.
@@ -375,9 +399,13 @@ impl Host {
     /// Moves what is on the stage until it stops, and takes it away. A call from inside the movement only changes
     /// its way.
     fn play(&self) {
-        self.begin();
-        self.stage.run();
-        self.arrive();
+        // Until the very end, and not only while the stage moves: the sides would wait for the screen on their own.
+        let before = set_the_pace(true);
+        if self.begin() {
+            self.stage.run();
+            self.arrive();
+        }
+        set_the_pace(before);
     }
 
     /// Everything has stopped: if it was on its way to a space, the real windows are already there.
@@ -385,17 +413,21 @@ impl Host {
         if !self.stage.is_still() {
             return;
         }
-        self.clear_out();
+        if !self.clear_out() {
+            return;
+        }
         let mode = self.stage.mode.get();
         if mode.is_passing() {
-            self.settle(Duration::from_millis(220));
+            if !self.settle(Duration::from_millis(220)) {
+                return;
+            }
             // The sides are over the stage, and already have what it was taking there.
             self.land();
             if mode == Mode::Leaving {
                 self.show_sides(true);
             }
             self.stage.give_way();
-            self.stage.hide();
+            if mode.is_open() { self.stage.end() } else { self.stage.hide() }
             self.look_soon();
         }
     }
@@ -605,6 +637,11 @@ impl Host {
     }
 
     fn order(&self, order: SpacesOrder) {
+        if self.stage.mode.get().makes_wait(order, self.stage.is_still()) {
+            self.next.set(Some(order));
+            unsafe { SetTimer(Some(self.hwnd), TIMER_ORDER, 15, None) };
+            return;
+        }
         self.drop_hand();
         let current = self.model.borrow().current;
         match order {
@@ -612,7 +649,7 @@ impl Host {
             SpacesOrder::Stage => self.toggle_stage(),
             SpacesOrder::Desktop if self.turns.is_on() => self.see_desktop(Some(self.pointed_monitor()), false),
             SpacesOrder::Aside if self.turns.is_on() => self.see_desktop(None, true),
-            SpacesOrder::Desktop | SpacesOrder::Aside | SpacesOrder::PutAway => {}
+            SpacesOrder::Desktop | SpacesOrder::Aside | SpacesOrder::PutAway | SpacesOrder::Bring => {}
             SpacesOrder::Previous | SpacesOrder::Next => {
                 let step = if order == SpacesOrder::Next { 1 } else { -1 };
                 let to = self.model.borrow().beside(step);
@@ -694,39 +731,60 @@ impl Host {
 
     fn on_front(&self, window: HWND) {
         let owner = id(root(window));
-        if self.stage.is_shown() || self.turns.hold.borrow().is_some() || window.is_invalid() {
+        // While things move it counts too: the user has not waited for them to end.
+        if matches!(self.stage.mode.get(), Mode::Overview | Mode::Beside) || self.turns.hold.borrow().is_some() || window.is_invalid() {
             return;
         }
         let ours = class_name(window).starts_with("RustWin.");
-        if self.turns.is_on() && !ours && (!self.turns.knows(owner) || !self.on_screen(owner)) {
-            // It has just opened, or it was at the side.
-        } else if self.model.borrow().is_here(owner) {
-            if !ours {
-                self.front.set(owner);
-                self.turns.touch(owner);
-            }
+        if ours {
             return;
         }
-        // Seen in a moment: Windows gives the front to any window when the one that had it goes.
-        unsafe { SetTimer(Some(self.hwnd), TIMER_FOLLOW, 40, None) };
+        if self.turns.is_on() && (!self.turns.knows(owner) || !self.on_screen(owner)) {
+            // It has just opened, or it was at the side.
+        } else if self.model.borrow().is_here(owner) {
+            self.front.set(owner);
+            self.turns.touch(owner);
+            return;
+        }
+        // Windows gives the front to any window when the one that had it goes, and then it is seen in a moment. If it is
+        // still there, someone has chosen this one.
+        let before = hwnd(self.front.get());
+        let goes = unsafe { !IsWindowVisible(before).as_bool() } || tasks::is_minimized(before);
+        unsafe {
+            if goes {
+                SetTimer(Some(self.hwnd), TIMER_FOLLOW, 40, None);
+            } else {
+                let _ = PostMessageW(Some(self.hwnd), MSG_FOLLOW, WPARAM(0), LPARAM(0));
+            }
+        }
     }
 
     /// A window of another space is in front. If someone wanted it, that space comes.
     fn follow(&self) {
         let owner = root(unsafe { GetForegroundWindow() });
+        let mode = self.stage.mode.get();
+        if matches!(mode, Mode::Overview | Mode::Beside) {
+            return self.look_soon();
+        }
         if self.turns.is_on() {
-            if self.stage.is_shown() {
-                return self.look_soon();
-            }
             self.sync();
         }
         let to = self.model.borrow().index_of(id(owner));
+        let stays = to.is_none_or(|to| to == self.model.borrow().current);
+        if !mode.lets_come(stays) {
+            // Once it has ended.
+            unsafe { SetTimer(Some(self.hwnd), TIMER_FOLLOW, 40, None) };
+            return;
+        }
         let before = hwnd(self.front.get());
         let left = unsafe { !IsWindowVisible(before).as_bool() } || tasks::is_minimized(before);
-        if self.turns.is_on() && to.is_none_or(|to| to == self.model.borrow().current) {
-            return self.turn_to(id(owner), left);
+        if stays {
+            if self.turns.is_on() {
+                self.turn_to(id(owner), left);
+            }
+            return;
         }
-        let Some(to) = to.filter(|to| *to != self.model.borrow().current && !self.stage.is_shown()) else { return };
+        let Some(to) = to else { return };
         if left || !self.config.borrow().spaces.follow {
             return self.focus(None);
         }
@@ -866,6 +924,11 @@ impl Host {
                 self.look_again();
             }
             TIMER_FOLLOW => self.follow(),
+            TIMER_ORDER => {
+                if let Some(order) = self.next.take() {
+                    self.order(order);
+                }
+            }
             TIMER_LOST => self.make_way(),
             TIMER_KEYS => self.register(),
             TIMER_WARM => self.stage.warm(),
@@ -896,6 +959,7 @@ impl Host {
     }
 
     fn reload(&self) {
+        corners::follow();
         let new = Config::load();
         let old = self.config.replace(new.clone());
         if old != new {
@@ -924,6 +988,7 @@ impl Host {
         self.model.replace(away);
         self.save();
         let_windows_dock(true);
+        corners::leave();
         for hook in self.hooks.take() {
             let _ = unsafe { UnhookWinEvent(hook) };
         }
@@ -939,7 +1004,8 @@ unsafe extern "system" fn on_event(_: HWINEVENTHOOK, event: u32, hwnd: HWND, obj
         EVENT_SYSTEM_FOREGROUND => h.on_front(hwnd),
         EVENT_SYSTEM_MOVESIZESTART => h.on_drag(hwnd, true),
         EVENT_SYSTEM_MOVESIZEEND => h.on_drag(hwnd, false),
-        EVENT_SYSTEM_MINIMIZESTART | EVENT_SYSTEM_MINIMIZEEND => h.look_soon(),
+        EVENT_SYSTEM_MINIMIZESTART => h.on_minimize(hwnd),
+        EVENT_SYSTEM_MINIMIZEEND => h.on_restore(hwnd),
         _ => {}
     });
 }
@@ -947,6 +1013,12 @@ unsafe extern "system" fn on_event(_: HWINEVENTHOOK, event: u32, hwnd: HWND, obj
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     if rustwin_core::win::is_for_an_installer(msg, l) {
         return LRESULT(0);
+    }
+    // Whoever asks only waits to know whether it is for this one.
+    if msg == ipc::spaces_message() && w.0 == SpacesOrder::Bring as usize && unsafe { InSendMessage() }.as_bool() {
+        let mine = resting::is_resting(HWND(l.0 as *mut _));
+        let posted = mine && unsafe { PostMessageW(Some(hwnd), msg, w, l) }.is_ok();
+        return LRESULT(posted as isize);
     }
     let handled = with(|h| {
         match msg {
@@ -956,11 +1028,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
                 }
             }
             WM_TIMER => h.on_timer(w.0),
+            MSG_FOLLOW => h.on_timer(TIMER_FOLLOW),
             WM_DISPLAYCHANGE => unsafe {
                 SetTimer(Some(hwnd), TIMER_SCREEN, 1200, None);
             },
             m if m == ipc::spaces_message() => match SpacesOrder::from_wparam(w) {
                 Some(SpacesOrder::PutAway) => h.put_away(HWND(l.0 as *mut _)),
+                Some(SpacesOrder::Bring) => h.bring_back(HWND(l.0 as *mut _)),
                 Some(order) => h.order(order),
                 None => {}
             },

@@ -289,9 +289,20 @@ pub enum WindowMaterial {
     Solid,
 }
 
+/// The ones that Windows 11 knows how to draw.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Corners {
+    Round,
+    Small,
+    Square,
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct WindowStyle {
     pub material: WindowMaterial,
+    /// Of every window, whatever its program.
+    pub corners: Corners,
     /// Over the material, to give it the colour of the theme.
     pub tint: Color,
     pub body: Color,

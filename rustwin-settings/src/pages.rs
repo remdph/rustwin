@@ -475,6 +475,8 @@ impl Builder<'_, '_> {
             "appearance.light" | "appearance.dark" => !self.data.auto(),
             // Windows places its own as it is told to.
             "desktop.fit" => self.data.config["desktop"]["wallpaper"] == wallpapers::WINDOWS,
+            // Windows 10 has all of them square.
+            "window.corners" => !rustwin_core::win::is_windows_11(),
             "dock.align" => self.data.config["dock"]["full_width"] == false,
             "bar.date_format" => self.data.config["bar"]["date"] == false,
             "terminal.command" => self.data.config["terminal"]["shell"] != "custom",

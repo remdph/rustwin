@@ -29,6 +29,8 @@ const HEIGHT: f32 = 66.0;
 const GAP: f32 = 10.0;
 /// How far above its place it comes from.
 const ABOVE: f32 = 14.0;
+/// What the number takes, so that a long name does not reach it.
+const NUMBER: f32 = 44.0;
 /// How thick the level is.
 const THICK: f32 = 6.0;
 
@@ -58,6 +60,10 @@ impl Reading {
     fn full(&self) -> f32 {
         if self.muted { 0.0 } else { self.at.clamp(0.0, 1.0) }
     }
+}
+
+fn percent(at: f32) -> String {
+    format!("{}%", (at.clamp(0.0, 1.0) * 100.0).round())
 }
 
 #[derive(Default)]
@@ -312,7 +318,10 @@ impl Sign {
         let ui = Ui { gfx: &v.gfx, t, fonts: &v.fonts, s, canvas, pointer: self.pointer.get(), event, active: &self.active, clip: rect(0.0, 0.0, w, h) };
         let reading = self.reading.borrow().clone();
         let side = 14.0 * s;
-        ui.text(&reading.name, &v.fonts.small, rect(side, 9.0 * s, w - 2.0 * side, 20.0 * s), colors.text, Align::Left);
+        let heading = rect(side, 9.0 * s, w - 2.0 * side, 20.0 * s);
+        // The number goes with the level, and not ahead of it.
+        ui.text(&percent(self.level.get()), &v.fonts.small, heading, colors.text_secondary, Align::Right);
+        ui.text(&reading.name, &v.fonts.small, RectF { right: heading.right - NUMBER * s, ..heading }, colors.text, Align::Left);
         let row = rect(side, 32.0 * s, w - 2.0 * side, 22.0 * s);
         let mark = |x: f32| rect(x, row.top, 20.0 * s, row.bottom - row.top);
         let (first, last) = (mark(row.left), mark(row.right - 20.0 * s));
@@ -462,5 +471,11 @@ mod tests {
     fn a_muted_level_is_empty() {
         let reading = |at, muted| Reading { kind: Kind::Volume, name: String::new(), at, muted }.full();
         assert_eq!([reading(0.4, false), reading(0.4, true), reading(1.2, false)], [0.4, 0.0, 1.0]);
+    }
+
+    #[test]
+    fn the_number_is_a_whole_one() {
+        // Windows gives 0.29999998 for 30.
+        assert_eq!([0.0, 0.29999998, 0.455, 1.0, 1.2].map(percent), ["0%", "30%", "46%", "100%", "100%"]);
     }
 }

@@ -164,6 +164,7 @@
   },
   "window": {
     "material": "mica_alt",
+    "corners": "round",
     "tint": "#F3F3F300",
     "body": "#FFFFFF",
     "layer": "#FFFFFFB3",

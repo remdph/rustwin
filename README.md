@@ -11,7 +11,7 @@
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-2d8cf0.svg)](LICENSE)
 [![Platform: Windows 10 & 11](https://img.shields.io/badge/Windows-10%20%26%2011-0078d6.svg)](#install)
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust%20100%25-dea584.svg)](#build-from-source)
-[![Version 0.9.1](https://img.shields.io/badge/version-0.9.1-22a56b.svg)](https://github.com/remdph/rustwin/releases)
+[![Version 0.9.2](https://img.shields.io/badge/version-0.9.2-22a56b.svg)](https://github.com/remdph/rustwin/releases)
 [![11 languages](https://img.shields.io/badge/languages-11-8a63d2.svg)](#languages)
 
 **🌐 [rustwin.dev](https://rustwin.dev)**
@@ -32,7 +32,7 @@ RustWin is a complete graphical shell for Windows. It shuts down the Windows des
 
 Nothing here is a web view or an Electron wrapper. Every pixel is drawn in Rust with Direct2D, and on Windows 11 every window uses the real acrylic material. Everything that stays running — desktop, Dock, spaces, search, keyboard and agents — takes about 150 MB of private memory in total (measured on one Windows 11 PC with a 4K screen). You keep Windows' colours, fonts and translucency; you gain the Dock, the spaces, the keyboard model and the polish of a Mac.
 
-> **Status: 0.9.1, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
+> **Status: 0.9.2, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
 
 <div align="center">
 
@@ -226,7 +226,7 @@ These are the ones it comes with. You can choose others in *Settings → Keyboar
 | --- | --- |
 | Copy, paste, undo… | `Cmd+C`, `Cmd+V`, `Cmd+Z` |
 | Switch app / window | `Cmd+Tab` / `Cmd`+the key above `Tab` |
-| Search / launcher | `Cmd+Space` / `Cmd` alone |
+| Search / launcher | `Cmd+Space` / `Option+Cmd`, pressed and released |
 | Close, minimise, hide, hide others | `Cmd+Q`, `Cmd+M`, `Cmd+H`, `Cmd+Opt+H` |
 | Show desktop / hide the Dock | `Cmd+F3` / `Cmd+Opt+D` |
 | Screenshots / screen recording | `Cmd+Shift+3/4` / `Cmd+Shift+5` |
@@ -286,10 +286,11 @@ Click any bar icon for a panel — no Windows applets involved:
 - **Sound** — output and input device, per-app volume, balance, live level, mic test.
 - **Network** — Wi-Fi connect/forget, mobile hotspot, adapter details, static or automatic IP & DNS, VPNs.
 - **Bluetooth** — toggle, connected devices and their battery, pair and remove.
+- **Clipboard** — the last thing you copied and twenty more before it: text, pictures and files. A click puts one back in the clipboard, with its format. It is only kept in memory, what password managers mark as private is left out, and it can be turned off in *Settings → Status bar*.
 - **Battery** — charge, time left, draw, screen brightness and power mode.
 - **Clock** — an analog clock, a calendar you can page through, and a world clock, with the latest **system notifications** and a *Clear all* below.
 
-**Volume and brightness** show under the bar while they change, with the level moving along with each press. It can be dragged there too.
+**Volume and brightness** show under the bar while they change, with their percentage and the level moving along with each press. It can be dragged there too.
 
 **Notifications** appear at the top right for a moment, over the other windows, and stay in the clock panel. The bell in that panel turns on *Do not disturb*, and right-clicking a notification silences one program or everything for an hour. They also stay quiet while something fills the screen or is being recorded. A crossed bell in the bar shows that they are off, and a dot on the clock that there is something you haven't seen.
 

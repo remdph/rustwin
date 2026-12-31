@@ -162,7 +162,11 @@ impl Card {
 
     /// Something else shows the window from now on, with its shadow. Two would be darker than one.
     pub fn give_way(&self) {
-        let _ = unsafe { self.holder.cast::<IDCompositionVisual3>().and_then(|v| v.SetVisible(false)) };
+        self.show(false);
+    }
+
+    pub fn show(&self, on: bool) {
+        let _ = unsafe { self.holder.cast::<IDCompositionVisual3>().and_then(|v| v.SetVisible(on)) };
     }
 
     pub fn take_off(&self) {

@@ -46,6 +46,7 @@ pub mod vk {
     pub const F10: u16 = 0x79;
     pub const F11: u16 = 0x7A;
     pub const F12: u16 = 0x7B;
+    pub const NUMLOCK: u16 = 0x90;
     pub const LSHIFT: u16 = 0xA0;
     pub const RSHIFT: u16 = 0xA1;
     pub const LCONTROL: u16 = 0xA2;
@@ -256,8 +257,8 @@ pub struct Options {
     pub print: Print,
     /// La fila superior es multimedia, y no F1-F12.
     pub fkeys_media: bool,
-    /// Cmd pulsado y soltado solo abre las aplicaciones.
-    pub cmd_alone: bool,
+    /// Option y Cmd pulsados juntos, sin nada más, abren las aplicaciones. Cmd solo no hace nada, como en un Mac.
+    pub option_cmd: bool,
     /// Cmd y Option con flechas y borrar se mueven por el texto como en macOS.
     pub text_keys: bool,
     /// Cmd+Q, Cmd+M y Cmd+H.
@@ -298,7 +299,7 @@ impl Default for Options {
             mac: true,
             print: Print::Same,
             fkeys_media: true,
-            cmd_alone: true,
+            option_cmd: true,
             text_keys: true,
             window_keys: true,
             capture_keys: true,
@@ -361,8 +362,13 @@ enum Res {
     Other(Vk, u16),
 }
 
-/// Tiempo máximo (ms) para que soltar Cmd solo abra el menú Inicio.
-const CMD_TAP_MS: u32 = 600;
+/// Tiempo máximo (ms) entre tener pulsados Option y Cmd y soltar uno, para que abran las aplicaciones.
+const PAIR_MS: u32 = 600;
+
+/// Option y Cmd, de cualquiera de los dos lados, y ningún otro modificador.
+fn is_pair(p: u8) -> bool {
+    p & P_CMD != 0 && p & (P_LOPT | P_ROPT) != 0 && p & (P_CTRL | P_SHIFT) == 0
+}
 
 pub struct Engine {
     pub paused: bool,
@@ -379,7 +385,10 @@ pub struct Engine {
     raw: u8,
     phys: u8,
     out: u8,
-    cmd_tap: Option<u32>,
+    /// Desde que se pulsó el primer modificador no se ha hecho nada con ellos.
+    unused: bool,
+    /// Desde cuándo están pulsados Option y Cmd, si es para abrir las aplicaciones.
+    pair: Option<u32>,
     mask_pending: bool,
     route: [Route; 256],
     /// Nos tragamos el Ctrl falso de AltGr al pulsarlo: hay que tragarse su soltar.
@@ -405,7 +414,8 @@ impl Engine {
             raw: 0,
             phys: 0,
             out: 0,
-            cmd_tap: None,
+            unused: false,
+            pair: None,
             mask_pending: false,
             route: [Route::None; 256],
             fake_ctrl: false,
@@ -473,7 +483,7 @@ impl Engine {
         }
         self.sync(0, out);
         self.phys = 0;
-        self.cmd_tap = None;
+        self.use_mods();
         self.last_dn = None;
         self.dead = None;
     }
@@ -510,14 +520,26 @@ impl Engine {
         self.phys != 0
     }
 
-    /// Un clic o la rueda del ratón cancelan "Cmd solo = Inicio".
+    /// Un clic o la rueda del ratón: los modificadores eran para eso.
     pub fn mouse_activity(&mut self) {
-        self.cmd_tap = None;
+        self.use_mods();
     }
 
-    /// Una tecla de otro teclado también cancela "Cmd solo = Inicio".
+    /// Los modificadores pulsados han servido para algo, y al soltarlos no harán nada.
+    fn use_mods(&mut self) {
+        self.unused = false;
+        self.pair = None;
+    }
+
+    /// Se ha pulsado otro modificador. `before` son los que había.
+    fn look_at_pair(&mut self, before: u8, time: u32) {
+        self.unused |= before == 0;
+        self.pair = (self.unused && is_pair(self.phys)).then_some(time);
+    }
+
+    /// Una tecla de otro teclado también cuenta.
     pub fn foreign_activity(&mut self) {
-        self.cmd_tap = None;
+        self.use_mods();
     }
 
     /// Un modificador que ya pasó tal cual a Windows (había que dejarlo pasar
@@ -537,7 +559,7 @@ impl Engine {
         let before = self.phys;
         self.phys |= b;
         self.route[v as usize] = Route::Engine(Held::Mod);
-        self.cmd_tap = if b & P_CMD != 0 && before == 0 { Some(time) } else { None };
+        self.look_at_pair(before, time);
         // Pasa a ser "la última tecla" (sus repeticiones llegan al motor), salvo
         // que el motor ya haya visto una tecla posterior.
         if self.last_dn.is_none_or(|(_, t)| time.wrapping_sub(t) as i32 >= 0) {
@@ -618,7 +640,7 @@ impl Engine {
         if down && !was_last {
             match self.route[v as usize] {
                 Route::Engine(h) => {
-                    self.cmd_tap = None;
+                    self.use_mods();
                     self.up(v, b, h, time, out);
                     self.route[v as usize] = Route::None;
                 }
@@ -639,9 +661,9 @@ impl Engine {
         }
 
         let route = self.route[v as usize];
-        // Cualquier tecla normal (también una repetición) cancela "Cmd solo = Inicio".
+        // Con cualquier tecla normal (también una repetición), los modificadores eran para ella.
         if down && (b == 0 || (route == Route::None && !self.active())) {
-            self.cmd_tap = None;
+            self.use_mods();
         }
         if !down {
             self.route[v as usize] = Route::None;
@@ -699,7 +721,7 @@ impl Engine {
         let before = self.phys;
         self.phys |= b;
         self.route[v as usize] = Route::Engine(Held::Mod);
-        self.cmd_tap = if b & P_CMD != 0 && before == 0 { Some(time) } else { None };
+        self.look_at_pair(before, time);
         let target = self.out | self.rest(b);
         self.sync(target, out);
         true
@@ -709,15 +731,16 @@ impl Engine {
         match h {
             Held::Mod => {
                 self.phys &= !b;
-                if self.options.mac && b & P_CMD != 0 && self.phys == 0
-                    && let Some(t0) = self.cmd_tap.take()
-                        && self.options.cmd_alone && time.wrapping_sub(t0) <= CMD_TAP_MS {
-                            // Cmd pulsado y soltado solo => menú Inicio.
-                            self.sync(0, out);
-                            out.push(Out::key(vk::LWIN, true));
-                            out.push(Out::key(vk::LWIN, false));
-                            return true;
-                        }
+                if let Some(since) = self.pair.take()
+                    && self.options.mac
+                    && self.options.option_cmd
+                    && time.wrapping_sub(since) <= PAIR_MS
+                {
+                    self.use_mods();
+                    self.sync(0, out);
+                    out.push(Out::Action(Action::Apps));
+                    return true;
+                }
                 let target = self.out & self.allowed(self.phys);
                 // Se suelta Cmd con el Tab de Cmd+Tab aún pulsado: soltamos ya
                 // el Tab inyectado. Así Windows no se queda con un Tab pegado si
@@ -764,7 +787,7 @@ impl Engine {
     }
 
     fn key_down(&mut self, v: Vk, scan: u16, ext: bool, out: &mut Vec<Out>) -> bool {
-        self.cmd_tap = None;
+        self.use_mods();
         // La letra que esperaba un acento.
         if let Some(accent) = self.dead.take()
             && self.phys & !P_SHIFT == 0
@@ -1362,26 +1385,45 @@ mod tests {
     }
 
     #[test]
-    fn cmd_tap_opens_start() {
-        let mut t = T::new();
-        t.d(vk::LWIN);
-        assert_eq!(t.u(vk::LWIN), (true, s(&["-A2", "+5B", "-5B"])));
+    fn cmd_alone_does_nothing() {
+        for cmd in [vk::LWIN, vk::RWIN] {
+            let mut t = T::new();
+            t.d(cmd);
+            assert_eq!(t.u(cmd), (true, s(&["-A2"])));
+        }
+    }
+
+    /// Si se pulsan dos teclas y se sueltan, si se abren las aplicaciones.
+    fn opens(t: &mut T, keys: [Vk; 2], meanwhile: impl FnOnce(&mut T)) -> bool {
+        keys.iter().for_each(|k| drop(t.d(*k)));
+        meanwhile(t);
+        let said: Vec<String> = keys.iter().flat_map(|k| t.u(*k).1).collect();
+        assert_eq!(t.e.out, 0, "{said:?}");
+        assert!(!said.contains(&"+5B".to_string()), "{said:?}");
+        said.iter().filter(|o| *o == "Apps").count() == 1
     }
 
     #[test]
-    fn cmd_long_hold_does_not_open_start() {
+    fn option_and_cmd_open_the_applications() {
+        let (option, cmd) = (vk::LMENU, vk::LWIN);
+        for keys in [[option, cmd], [cmd, option], [vk::RMENU, vk::RWIN]] {
+            assert!(opens(&mut T::new(), keys, |_| {}), "{keys:x?}");
+        }
+        // Tantas veces como se haga.
         let mut t = T::new();
-        t.d(vk::LWIN);
-        t.t += 2000;
-        assert_eq!(t.u(vk::LWIN), (true, s(&["-A2"])));
-    }
-
-    #[test]
-    fn cmd_click_does_not_open_start() {
-        let mut t = T::new();
-        t.d(vk::LWIN);
-        t.e.mouse_activity();
-        assert_eq!(t.u(vk::LWIN), (true, s(&["-A2"])));
+        assert!(opens(&mut t, [option, cmd], |_| {}) && opens(&mut t, [cmd, option], |_| {}));
+        // No cuando eran para otra cosa: una tecla, un clic, otro modificador, o pensárselo.
+        assert!(!opens(&mut t, [option, cmd], |t| drop((t.d(E), t.u(E)))));
+        assert!(!opens(&mut t, [option, cmd], |t| t.e.mouse_activity()));
+        assert!(!opens(&mut t, [option, cmd], |t| drop((t.d(vk::LSHIFT), t.u(vk::LSHIFT)))));
+        assert!(!opens(&mut t, [option, cmd], |t| t.t += 2000));
+        t.d(cmd);
+        t.d(C);
+        t.u(C);
+        assert!(!opens(&mut t, [option, cmd], |_| {}));
+        // Ni si no se quiere, ni con los atajos de Windows.
+        t.e.options.option_cmd = false;
+        assert!(!opens(&mut t, [option, cmd], |_| {}));
     }
 
     #[test]
@@ -1508,17 +1550,16 @@ mod tests {
         for (n, v) in (0x31..=0x36).enumerate() {
             assert_eq!(last(&[vk::LWIN], v), (true, format!("{v:02X}")), "Cmd+{}", n + 1);
         }
-        assert_eq!(last(&[vk::LWIN, vk::LSHIFT], vk::LEFT), (true, "25".into()));
-        assert_eq!(last(&[vk::LWIN, vk::LSHIFT], vk::RIGHT), (true, "27".into()));
-        // Sin Mayús, sigue siendo el final de la línea.
-        assert_eq!(last(&[vk::LWIN], vk::RIGHT), (false, "23".into()));
+        assert_eq!(last(&[vk::LCONTROL], vk::LEFT), (true, "25".into()));
+        // Las flechas con Cmd son del texto, con Mayús o sin ella, como en un Mac.
+        for mods in [&[vk::LWIN][..], &[vk::LWIN, vk::LSHIFT]] {
+            assert_eq!([vk::LEFT, vk::RIGHT].map(|v| last(mods, v)), [(false, "24".into()), (false, "23".into())]);
+        }
     }
 
     #[test]
     fn cmd_arrows_home_end_with_shift_selection() {
         let mut t = T::new();
-        // Con los escritorios, Mayús y una flecha llevan al de al lado.
-        t.e.options.desktop_keys = false;
         t.d(vk::LSHIFT);
         t.d(vk::LWIN);
         assert_eq!(t.d(vk::RIGHT), (true, s(&["-A2", "+23"])));

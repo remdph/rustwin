@@ -8,7 +8,7 @@ use rustwin_core::ipc::{self, SearchMode};
 use rustwin_core::log;
 use rustwin_core::shortcuts::{self, Chord};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-use windows::Win32::System::Threading::GetCurrentThreadId;
+use windows::Win32::System::Threading::{GetCurrentThread, GetCurrentThreadId, SetThreadPriority, THREAD_PRIORITY_TIME_CRITICAL};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -40,6 +40,8 @@ pub fn listen(target: HWND) {
     TARGET.store(target.0 as isize, Ordering::Relaxed);
     std::thread::spawn(|| unsafe {
         LISTENER.store(GetCurrentThreadId(), Ordering::Relaxed);
+        // However busy the index is: what is late here is late for the shortcuts of macOS too.
+        let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
         let mut caught: Option<HHOOK> = None;
         // Another program of RustWin may be about to let go of some.
         let mut tries = 0;

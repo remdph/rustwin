@@ -7,7 +7,7 @@
 use crate::gfx::{Canvas, rect};
 use crate::log;
 use crate::shadow::Shadow;
-use crate::theme::{Color, MaterialKind, MaterialStyle, Theme, WindowMaterial};
+use crate::theme::{Color, Corners, MaterialKind, MaterialStyle, Theme, WindowMaterial};
 use crate::win::is_windows_11;
 use std::cell::{Cell, OnceCell, RefCell};
 use windows::Foundation::{IPropertyValue, PropertyValue};
@@ -361,7 +361,37 @@ pub fn leave_out_buttons(hwnd: HWND) {
     let _ = unsafe { DwmExtendFrameIntoClientArea(hwnd, &MARGINS::default()) };
 }
 
+/// How round the corners of a window with a title are. `Round` is what Windows does on its own.
+pub fn round(hwnd: HWND, corners: Corners) {
+    prefer(hwnd, corners, DWMWCP_DEFAULT);
+}
+
+/// The same for one without a title, which Windows leaves square if nobody says anything.
+pub fn round_bare(hwnd: HWND, corners: Corners) {
+    prefer(hwnd, corners, DWMWCP_ROUND);
+}
+
+fn prefer(hwnd: HWND, corners: Corners, round: DWM_WINDOW_CORNER_PREFERENCE) {
+    let how = match corners {
+        Corners::Round => round,
+        Corners::Small => DWMWCP_ROUNDSMALL,
+        Corners::Square => DWMWCP_DONOTROUND,
+    };
+    attribute_i32(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, how.0);
+}
+
+/// The curve that it has then, in device-independent pixels. Windows 10 leaves all of them square.
+pub fn curve(corners: Corners) -> f32 {
+    match corners {
+        _ if !is_windows_11() => 0.0,
+        Corners::Round => 8.0,
+        Corners::Small => 4.0,
+        Corners::Square => 0.0,
+    }
+}
+
 fn dress_window(hwnd: HWND, theme: &Theme, frame: MARGINS) -> bool {
+    round(hwnd, theme.window.corners);
     attribute_i32(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, theme.dark as i32);
     let _ = unsafe { DwmExtendFrameIntoClientArea(hwnd, &frame) };
     let kind = match theme.window.material {

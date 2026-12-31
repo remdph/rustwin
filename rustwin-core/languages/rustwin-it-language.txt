@@ -579,8 +579,7 @@ Colours of programs	Colores de los programas	Colori dei programmi
 Columns	Columnas	Colonne
 Command Prompt	Símbolo del sistema	Prompt dei comandi
 Command and Option with arrows and delete	Cmd y Option con flechas y borrar	Cmd e Option con frecce e canc
-Command on its own opens the applications	Cmd por sí sola abre las aplicaciones	Cmd da sola apre le applicazioni
-Command+1 to 6, Command+Shift+arrows and Control+arrows change desktop	Cmd+1 a 6, Cmd+Mayús+flechas y Control+flechas cambian de escritorio	Cmd+1 a 6, Cmd+Maiusc+frecce e Ctrl+frecce cambiano desktop
+Command+1 to 6 and Control+arrows change desktop	Cmd+1 a 6 y Control+flechas cambian de escritorio	Cmd+1 a 6 e Ctrl+frecce cambiano desktop
 Command+Q, M and H	Cmd+Q, M y H	Cmd+Q, M e H
 Command+Shift+3, 4 and 5	Cmd+Mayús+3, 4 y 5	Cmd+Maiusc+3, 4 e 5
 Command, or Windows	Cmd, o Windows	Cmd, o Windows
@@ -595,6 +594,7 @@ Copy the path	Copiar la ruta	Copia il percorso
 Copy the whole screen	Copiar toda la pantalla	Copia l'intero schermo
 Corner radius	Radio de las esquinas	Raggio degli angoli
 Corner that shows the desktop	Esquina que muestra el escritorio	Angolo che mostra il desktop
+Corners of all the windows	Esquinas de todas las ventanas	Angoli di tutte le finestre
 Count down before starting	Cuenta atrás antes de empezar	Conto alla rovescia prima di iniziare
 Cross	Cruz	Croce
 Ctrl+Alt and the arrows	Ctrl+Alt y las flechas	Ctrl+Alt e le frecce
@@ -801,6 +801,7 @@ Open the monitor	Abrir el monitor	Apri il monitor
 Open the terminal	Abrir la terminal	Apri il terminale
 Opening	Abrir	Apertura
 Opens in	Se abre en	Si apre in
+Option and Command together open the applications	Option y Cmd juntas abren las aplicaciones	Option e Cmd insieme aprono le applicazioni
 Option types the symbols of macOS	Option escribe los símbolos de macOS	Option digita i simboli di macOS
 Option under the pointer	Opción bajo el puntero	Opzione sotto il puntatore
 Order inside folders	Orden dentro de las carpetas	Ordine all'interno delle cartelle
@@ -848,6 +849,7 @@ Right	Derecha	Destra
 Right Option of Apple keyboards	Option derecha de los teclados de Apple	Option destra dei teclati Apple
 Rotate to the left	Girar a la izquierda	Ruota a sinistra
 Rotate to the right	Girar a la derecha	Ruota a destra
+Round	Redondas	Arrotondati
 Row height	Alto de fila	Altezza riga
 Rows	Filas	Righe
 Rule of thirds	Regla de los tercios	Regola dei terzi
@@ -904,6 +906,7 @@ Size of the text	Tamaño del texto	Dimensione del testo
 Size of what is typed	Tamaño de lo que se escribe	Dimensione di ciò che si scrive
 Slide from one to another	Deslizarse de uno a otro	Scorrere da uno all'altro
 Slideshow: how long each one lasts	Presentación: lo que dura cada una	Presentazione: durata di ognuna
+Slightly round	Poco redondas	Poco arrotondati
 Small: to send it	Ligera: para enviarlo	Leggera: per inviarlo
 Smallest	Mínima: pesa lo menos posible	Minima: pesa il meno possibile
 Solarized Dark	Solarized Dark	Solarized Dark
@@ -923,6 +926,7 @@ Space per application	Espacio por aplicación	Spazio per applicazione
 Space per icon	Espacio por icono	Spazio per icona
 Space per item	Espacio por elemento	Spazio per elemento
 Special keys	Teclas especiales	Tasti speciali
+Square	Cuadradas	Squadrati
 Square	Cuadrado	Quadrato
 Stage mode: one application in the middle, the others at the side	Modo escena: una aplicación en el centro y las demás a un lado	Modalità scena: un'applicazione al centro e le altre ai lati
 Start RustWin when signing in	Iniciar RustWin al iniciar sesión	Avvia RustWin all'accesso
@@ -1042,6 +1046,7 @@ Writing	Escribir	Scrittura
 Yellow	Amarillo	Giallo
 macOS	macOS	macOS
 Accent colour	Color de énfasis	Colore di accento
+Also those of other programs.	También las de otros programas.	Anche quelle di altri programmi.
 As Windows	Como Windows	Come Windows
 Colour of text and icons	Color del texto y los iconos	Colore del testo e delle icone
 Corners	Esquinas	Angoli
@@ -1154,6 +1159,7 @@ Notification settings	Ajustes de notificaciones	Impostazioni di notifica
 now	ahora	adesso
 All the windows of an application at once	Todas las ventanas de una aplicación a la vez	Tutte le finestre di un'applicazione insieme
 Click to update	Clic para actualizar	Clic per aggiornare
+Clipboard history	Historial del portapapeles	Cronologia degli appunti
 Close {}	Cerrar {}	Chiudi {}
 Desktop icons behind the windows	Iconos del escritorio detrás de las ventanas	Icone del desktop dietro le finestre
 Desktop {} of {}	Escritorio {} de {}	Desktop {} di {}
@@ -1234,6 +1240,13 @@ same time	misma hora	stessa ora
 week {}	semana {}	settimana {}
 {} day ago	Hace {} día	{} giorno fa
 {} days ago	Hace {} días	{} giorni fa
+Clear all	Borrar todo	Cancella tutto
+Clipboard	Portapapeles	Appunti
+It is not there any more.	Ya no está ahí.	Non è più disponibile.
+What you copy will be here.	Aquí estará lo que copies.	Qui comparirà ciò che copi.
+line	línea	riga
+lines	líneas	righe
+{} and {} more	{} y {} más	{} e altri {}
 Arrange icons	Organizar iconos	Disponi icone
 Change wallpaper…	Cambiar el fondo de pantalla…	Cambia sfondo…
 Large icons	Iconos grandes	Icone grandi
@@ -1283,7 +1296,6 @@ Turn on	Activar	Attiva
 Windows does not answer about it.	Windows no contesta sobre ella.	Windows non dà informazioni al riguardo.
 Windows hides the networks while location is off.	Windows esconde las redes con la ubicación apagada.	Windows nasconde le reti finché la posizione è disattivata.
 Without an address	Sin dirección	Senza indirizzo
-Clear all	Borrar todo	Cancella tutto
 Do not disturb: they only arrive here.	No molestar: solo llegan aquí.	Non disturbare: arrivano solo qui.
 Notifications	Notificaciones	Notifiche
 Show all	Ver todas	Mostra tutte
@@ -1478,6 +1490,7 @@ Back	Atrás	Indietro
 Date modified	Fecha de modificación	Data di modifica
 Folders above	Carpetas de arriba	Cartelle superiori
 Forward	Adelante	Avanti
+Free space	Espacio libre	Spazio libero
 Location	Ubicación	Percorso
 New tab	Pestaña nueva	Nuova scheda
 No items match your search.	Ningún elemento coincide con la búsqueda.	Nessun elemento corrisponde alla ricerca.
@@ -1512,6 +1525,7 @@ Select all	Seleccionar todo	Seleziona tutto
 Sort	Ordenar	Ordina
 Sort by	Ordenar por	Ordina per
 Text document	Documento de texto	Documento di testo
+Tiles	Mosaicos	Riquadri
 Unpin from the sidebar	Desanclar del menú lateral	Rimuovi dalla barra laterale
 It closed without answering.	Se cerró sin contestar.	Si è chiuso senza rispondere.
 it is not installed.	no está instalado.	non è installato.
@@ -2372,8 +2386,6 @@ Use by default	Usar siempre	Usa come predefinita
 Windows calls it enhance pointer precision. In games it is better off.	Windows lo llama mejorar la precisión del puntero. En juegos es mejor apagarlo.	Windows lo chiama migliora la precisione del puntatore. Nei giochi è meglio disattivarlo.
 document waiting	documento en espera	documento in attesa
 documents waiting	documentos en espera	documenti in attesa
-line	línea	riga
-lines	líneas	righe
 Above	Encima	Sopra
 Below	Debajo	Sotto
 Brighter colours in films and games that have them.	Colores más vivos en películas y juegos que los tengan.	Colori più vivi nei film e nei giochi che li supportano.

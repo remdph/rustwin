@@ -1,6 +1,7 @@
 //! A window that the user is taking to the side in stage mode. Its picture follows the mouse, and the nearer it is the
 //! more it is like those that wait there. The real one is out of the screen until it is left somewhere.
 
+use crate::corners;
 use crate::sheet::{Card, Pose, Sheet, share_of_side};
 use crate::side::{Seat, icon_size, icons_at, shadow_of};
 use crate::stage::{has_frame, pictured};
@@ -147,7 +148,7 @@ impl Hand {
         self.sheet.cast_more(&self.gfx, &card, more.as_ref())?;
         let point = point.unwrap_or(POINT { x: p.x - now.left, y: p.y - now.top });
         let at = ((point.x + now.left - seen.left) as f32 / full.0.max(1.0), (point.y + now.top - seen.top) as f32 / full.1.max(1.0));
-        let corner = if framed && is_windows_11() && !unsafe { IsZoomed(source) }.as_bool() { 8.0 * scale } else { 0.0 };
+        let corner = if framed && !unsafe { IsZoomed(source) }.as_bool() { corners::curve() * scale } else { 0.0 };
         let grip = Grip { full, small, at, round: (corner, round) };
         self.held.replace(Some(Held { card, grip, near: Spring::default(), goal: 0.0, small: [Spring::at(small.0), Spring::at(small.1)], icon: None, lands: None }));
         self.pointer.set((p.x as f32, p.y as f32));

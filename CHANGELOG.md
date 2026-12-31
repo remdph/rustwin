@@ -2,6 +2,27 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.9.2 — 2026-12-31
+
+- **Clipboard history:** a new icon in the bar shows the last thing that was copied and twenty more before it — text, pictures and files — and a click puts one back, with its format. It is only in memory, and what a program marks as private, as password managers do, is left out. *Settings → Status bar* turns it off.
+- **Corners of the windows:** round, slightly round or square, for the windows of every program. In *Settings → Files and windows*, on Windows 11: Windows 10 only has square ones.
+- **Volume and brightness** say their percentage while they change.
+- **Shortcuts of macOS:** `Cmd` on its own does nothing, as on a Mac. The applications open with `Option` and `Cmd` pressed together and released, unless it is turned off in *Settings → Keyboard*. With the shortcuts of Windows, the Windows key opens them as always.
+- **Shortcuts of macOS:** `Cmd+Shift+Left` and `Cmd+Shift+Right` select up to the beginning or the end of the line, as on a Mac. They went to another desktop, which is still in `Control` with the arrows and `Cmd+1` to `6`, and can be chosen again in *Settings → Shortcuts*.
+- **`Alt+Tab` and `Cmd+Tab` as on a Mac:** a tap goes straight to the last application, and there is no dialog at all. It comes only if the key is held, at once, and stays until it is released.
+- **Stage mode:** the windows can be used while they are still moving: a click, the wheel and the keyboard reach the one that comes, instead of waiting for the animation to end.
+- **Stage mode:** minimizing a window, with its button or in any other way, takes it to the side with the others, with its last picture. It comes back from there with a click, the Dock or `Alt+Tab`, and is not seen in its place before the rest moves.
+
+### Fixed
+
+- **Stage mode, `Alt+Tab` and `Cmd+Tab`:** going to another window while the last change was still moving did nothing until it ended. Now it cuts it at any moment, from the first instant to the last: everything turns around from where it is, without stopping, or goes on to a third window. The same with a window of another desktop.
+- **Files, This PC:** it was always seen as tiles, whatever was chosen. Now it can be a list, with the free space of each drive, or icons of any size, and so can the start page and what is found. Each of them remembers its own, and *Tiles* is in the *View* menu for every folder.
+- **Mobile hotspot:** turning it on froze the bar and the panel until Windows was done.
+- **Shortcuts of macOS with the right Shift** were taken as if it was not held: `Cmd+Shift+4` went to the fourth desktop instead of capturing a part of the screen.
+- **Shortcuts of macOS** could become those of Windows: when the computer is very busy, Windows gives a key to the programs without waiting for RustWin, and `Cmd+C` arrived as something else, or `Cmd` stayed held. It notices now, and that same press already works.
+- **Windows 10:** a window that was minimized stayed on the desktop as a small title at the bottom, with RustWin as the desktop.
+- `Hide others` and hiding an application in `Alt+Tab` also minimized what was waiting at the side or in another space.
+
 ## 0.9.1 — 2026-12-31
 
 ### Fixed

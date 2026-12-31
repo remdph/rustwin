@@ -231,6 +231,7 @@ With `bar.icons.style` as `tint`, every icon takes the same colour, those of oth
 | Option | What it is | Values | Dark | Light |
 | --- | --- | --- | --- | --- |
 | `window.material` | Window material | `mica_alt`, `mica`, `acrylic`, `solid` | `mica_alt` | `mica_alt` |
+| `window.corners` | Corners of all the windows | `round`, `small`, `square` | `round` | `round` |
 | `window.tint` | Colour over the material | colour | `#20202000` | `#F3F3F300` |
 | `window.body` | Content background | colour | `#191919` | `#FFFFFF` |
 | `window.layer` | Toolbars | colour | `#3A3A3A73` | `#FFFFFFB3` |

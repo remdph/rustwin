@@ -579,8 +579,7 @@ Colours of programs	Colores de los programas	Цвета программ
 Columns	Columnas	Столбцы
 Command Prompt	Símbolo del sistema	Командная строка
 Command and Option with arrows and delete	Cmd y Option con flechas y borrar	Cmd и Option со стрелками и удалением
-Command on its own opens the applications	Cmd por sí sola abre las aplicaciones	Cmd сама по себе открывает приложения
-Command+1 to 6, Command+Shift+arrows and Control+arrows change desktop	Cmd+1 a 6, Cmd+Mayús+flechas y Control+flechas cambian de escritorio	Cmd+1–6, Cmd+Shift+стрелки и Control+стрелки меняют рабочий стол
+Command+1 to 6 and Control+arrows change desktop	Cmd+1 a 6 y Control+flechas cambian de escritorio	Cmd+1–6 и Control+стрелки меняют рабочий стол
 Command+Q, M and H	Cmd+Q, M y H	Cmd+Q, M и H
 Command+Shift+3, 4 and 5	Cmd+Mayús+3, 4 y 5	Cmd+Shift+3, 4 и 5
 Command, or Windows	Cmd, o Windows	Cmd или Windows
@@ -595,6 +594,7 @@ Copy the path	Copiar la ruta	Копировать путь
 Copy the whole screen	Copiar toda la pantalla	Копировать весь экран
 Corner radius	Radio de las esquinas	Радиус углов
 Corner that shows the desktop	Esquina que muestra el escritorio	Угол, который показывает рабочий стол
+Corners of all the windows	Esquinas de todas las ventanas	Углы всех окон
 Count down before starting	Cuenta atrás antes de empezar	Обратный отсчёт перед стартом
 Cross	Cruz	Крест
 Ctrl+Alt and the arrows	Ctrl+Alt y las flechas	Ctrl+Alt и стрелки
@@ -801,6 +801,7 @@ Open the monitor	Abrir el monitor	Открыть монитор
 Open the terminal	Abrir la terminal	Открыть терминал
 Opening	Abrir	Открытие
 Opens in	Se abre en	Открывается в
+Option and Command together open the applications	Option y Cmd juntas abren las aplicaciones	Option и Cmd вместе открывают приложения
 Option types the symbols of macOS	Option escribe los símbolos de macOS	Option вводит символы macOS
 Option under the pointer	Opción bajo el puntero	Пункт под указателем
 Order inside folders	Orden dentro de las carpetas	Порядок внутри папок
@@ -848,6 +849,7 @@ Right	Derecha	Справа
 Right Option of Apple keyboards	Option derecha de los teclados de Apple	Правая Option клавиатур Apple
 Rotate to the left	Girar a la izquierda	Повернуть влево
 Rotate to the right	Girar a la derecha	Повернуть вправо
+Round	Redondas	Скруглённые
 Row height	Alto de fila	Высота строки
 Rows	Filas	Строки
 Rule of thirds	Regla de los tercios	Правило третей
@@ -904,6 +906,7 @@ Size of the text	Tamaño del texto	Размер текста
 Size of what is typed	Tamaño de lo que se escribe	Размер вводимого текста
 Slide from one to another	Deslizarse de uno a otro	Плавно переходить
 Slideshow: how long each one lasts	Presentación: lo que dura cada una	Слайд-шоу: длительность каждого
+Slightly round	Poco redondas	Слегка скруглённые
 Small: to send it	Ligera: para enviarlo	Компактное: для отправки
 Smallest	Mínima: pesa lo menos posible	Самое компактное: минимальный размер
 Solarized Dark	Solarized Dark	Solarized Dark
@@ -923,6 +926,7 @@ Space per application	Espacio por aplicación	Отступ на приложен
 Space per icon	Espacio por icono	Отступ на значок
 Space per item	Espacio por elemento	Отступ на элемент
 Special keys	Teclas especiales	Специальные клавиши
+Square	Cuadradas	Прямые
 Square	Cuadrado	Квадрат
 Stage mode: one application in the middle, the others at the side	Modo escena: una aplicación en el centro y las demás a un lado	Режим сцены: одно приложение в центре, остальные сбоку
 Start RustWin when signing in	Iniciar RustWin al iniciar sesión	Запускать RustWin при входе в систему
@@ -1042,6 +1046,7 @@ Writing	Escribir	Набор текста
 Yellow	Amarillo	Жёлтый
 macOS	macOS	macOS
 Accent colour	Color de énfasis	Акцентный цвет
+Also those of other programs.	También las de otros programas.	И окна других программ тоже.
 As Windows	Como Windows	Как в Windows
 Colour of text and icons	Color del texto y los iconos	Цвет текста и значков
 Corners	Esquinas	Углы
@@ -1154,6 +1159,7 @@ Notification settings	Ajustes de notificaciones	Параметры уведом�
 now	ahora	сейчас
 All the windows of an application at once	Todas las ventanas de una aplicación a la vez	Все окна приложения сразу
 Click to update	Clic para actualizar	Нажмите, чтобы обновить
+Clipboard history	Historial del portapapeles	Журнал буфера обмена
 Close {}	Cerrar {}	Закрыть {}
 Desktop icons behind the windows	Iconos del escritorio detrás de las ventanas	Значки рабочего стола за окнами
 Desktop {} of {}	Escritorio {} de {}	Рабочий стол {} из {}
@@ -1234,6 +1240,13 @@ same time	misma hora	то же время
 week {}	semana {}	неделя {}
 {} day ago	Hace {} día	{} день назад
 {} days ago	Hace {} días	{} дня назад|{} дней назад
+Clear all	Borrar todo	Очистить всё
+Clipboard	Portapapeles	Буфер обмена
+It is not there any more.	Ya no está ahí.	Этого там больше нет.
+What you copy will be here.	Aquí estará lo que copies.	Здесь появится то, что вы скопируете.
+line	línea	строка
+lines	líneas	строки
+{} and {} more	{} y {} más	{} и ещё {}
 Arrange icons	Organizar iconos	Упорядочить значки
 Change wallpaper…	Cambiar el fondo de pantalla…	Сменить фон…
 Large icons	Iconos grandes	Крупные значки
@@ -1283,7 +1296,6 @@ Turn on	Activar	Включить
 Windows does not answer about it.	Windows no contesta sobre ella.	Windows не сообщает об этом.
 Windows hides the networks while location is off.	Windows esconde las redes con la ubicación apagada.	Windows скрывает сети, пока выключено определение местоположения.
 Without an address	Sin dirección	Без адреса
-Clear all	Borrar todo	Очистить всё
 Do not disturb: they only arrive here.	No molestar: solo llegan aquí.	Не беспокоить: они приходят только сюда.
 Notifications	Notificaciones	Уведомления
 Show all	Ver todas	Показать все
@@ -1478,6 +1490,7 @@ Back	Atrás	Назад
 Date modified	Fecha de modificación	Дата изменения
 Folders above	Carpetas de arriba	Папки выше
 Forward	Adelante	Вперёд
+Free space	Espacio libre	Свободно
 Location	Ubicación	Расположение
 New tab	Pestaña nueva	Новая вкладка
 No items match your search.	Ningún elemento coincide con la búsqueda.	Ничего не найдено по вашему запросу.
@@ -1512,6 +1525,7 @@ Select all	Seleccionar todo	Выделить всё
 Sort	Ordenar	Сортировка
 Sort by	Ordenar por	Сортировка по
 Text document	Documento de texto	Текстовый документ
+Tiles	Mosaicos	Плитка
 Unpin from the sidebar	Desanclar del menú lateral	Открепить от боковой панели
 It closed without answering.	Se cerró sin contestar.	Закрылось, не ответив.
 it is not installed.	no está instalado.	не установлен.
@@ -2372,8 +2386,6 @@ Use by default	Usar siempre	Использовать по умолчанию
 Windows calls it enhance pointer precision. In games it is better off.	Windows lo llama mejorar la precisión del puntero. En juegos es mejor apagarlo.	Windows называет это повышением точности указателя. В играх его лучше выключить.
 document waiting	documento en espera	документ в ожидании
 documents waiting	documentos en espera	документы в ожидании
-line	línea	строка
-lines	líneas	строки
 Above	Encima	Сверху
 Below	Debajo	Снизу
 Brighter colours in films and games that have them.	Colores más vivos en películas y juegos que los tengan.	Более яркие цвета в фильмах и играх, которые их поддерживают.

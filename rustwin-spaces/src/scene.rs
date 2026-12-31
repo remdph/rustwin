@@ -14,6 +14,8 @@ pub struct Seen {
     /// The same number for all those of an application.
     pub app: u32,
     pub minimized: bool,
+    /// The user minimized it, and it waits at the side since. It only comes back when they want it.
+    pub rests: bool,
 }
 
 /// Windows that come and go together, the one used last first.
@@ -116,7 +118,7 @@ impl Scenes {
         // The user goes back to what they were doing before, unless something else has come meanwhile.
         for place in left {
             if self.rows.get(&place).is_none_or(|row| row.center.is_empty()) {
-                let waits = |id: &&Id| self.place(**id) == Some(place) && self.seen.get(id).is_some_and(|s| !s.minimized);
+                let waits = |id: &&Id| self.place(**id) == Some(place) && self.seen.get(id).is_some_and(|s| !s.minimized && !s.rests);
                 let last = self.used.iter().find(waits).or_else(|| self.rows.get(&place)?.side.iter().flatten().find(waits)).copied();
                 if let Some(id) = last {
                     self.bring(id);
@@ -341,7 +343,7 @@ mod tests {
     use super::*;
 
     fn seen(id: Id, app: u32) -> Seen {
-        Seen { id, space: 1, monitor: 0, app, minimized: false }
+        Seen { id, space: 1, monitor: 0, app, minimized: false, rests: false }
     }
 
     /// A browser with two windows, an editor and a terminal, which was the last one used.
@@ -517,6 +519,29 @@ mod tests {
         s.gather(20);
         s.set_together(false);
         assert_eq!(s.center(1, 0), [20, 10, 11]);
+    }
+
+    #[test]
+    fn what_was_minimized_does_not_come_back_on_its_own() {
+        let mut all = vec![seen(1, 1), seen(2, 2), seen(3, 3)];
+        let mut s = Scenes::new(true);
+        s.sync(&all, 1);
+        s.bring(2);
+        s.bring(3);
+        // The one used last before it would come when it closes, but it was minimized.
+        all[1].rests = true;
+        s.sync(&all, 3);
+        all.pop();
+        s.sync(&all, 0);
+        assert_eq!(s.center(1, 0), [1]);
+        // It is still at the side, and comes when it is asked for.
+        assert_eq!(s.slots(1, 0).iter().map(|slot| slot.windows.clone()).collect::<Vec<_>>(), [vec![2]]);
+        s.bring(2);
+        assert_eq!(s.center(1, 0), [2]);
+        // With nobody else, there is only the desktop.
+        all[0].rests = true;
+        s.sync(&all[..1], 0);
+        assert!(s.center(1, 0).is_empty());
     }
 
     #[test]

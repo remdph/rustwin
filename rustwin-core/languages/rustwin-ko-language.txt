@@ -579,8 +579,7 @@ Colours of programs	Colores de los programas	프로그램 색
 Columns	Columnas	열
 Command Prompt	Símbolo del sistema	명령 프롬프트
 Command and Option with arrows and delete	Cmd y Option con flechas y borrar	화살표 및 삭제와 함께 Cmd와 Option
-Command on its own opens the applications	Cmd por sí sola abre las aplicaciones	Cmd 단독으로 앱 열기
-Command+1 to 6, Command+Shift+arrows and Control+arrows change desktop	Cmd+1 a 6, Cmd+Mayús+flechas y Control+flechas cambian de escritorio	Cmd+1~6, Cmd+Shift+방향키, Control+방향키로 데스크톱 전환
+Command+1 to 6 and Control+arrows change desktop	Cmd+1 a 6 y Control+flechas cambian de escritorio	Cmd+1~6, Control+방향키로 데스크톱 전환
 Command+Q, M and H	Cmd+Q, M y H	Cmd+Q, M, H
 Command+Shift+3, 4 and 5	Cmd+Mayús+3, 4 y 5	Cmd+Shift+3, 4, 5
 Command, or Windows	Cmd, o Windows	Cmd 또는 Windows
@@ -595,6 +594,7 @@ Copy the path	Copiar la ruta	경로 복사
 Copy the whole screen	Copiar toda la pantalla	전체 화면 복사
 Corner radius	Radio de las esquinas	모서리 반지름
 Corner that shows the desktop	Esquina que muestra el escritorio	바탕 화면 표시 모서리
+Corners of all the windows	Esquinas de todas las ventanas	모든 창의 모서리
 Count down before starting	Cuenta atrás antes de empezar	시작 전 카운트다운
 Cross	Cruz	십자
 Ctrl+Alt and the arrows	Ctrl+Alt y las flechas	Ctrl+Alt 및 방향키
@@ -801,6 +801,7 @@ Open the monitor	Abrir el monitor	모니터 열기
 Open the terminal	Abrir la terminal	터미널 열기
 Opening	Abrir	열기
 Opens in	Se abre en	여는 위치
+Option and Command together open the applications	Option y Cmd juntas abren las aplicaciones	Option과 Cmd를 함께 눌러 앱 열기
 Option types the symbols of macOS	Option escribe los símbolos de macOS	Option으로 macOS 기호 입력
 Option under the pointer	Opción bajo el puntero	포인터 아래 옵션
 Order inside folders	Orden dentro de las carpetas	폴더 내 정렬
@@ -848,6 +849,7 @@ Right	Derecha	오른쪽
 Right Option of Apple keyboards	Option derecha de los teclados de Apple	Apple 키보드의 오른쪽 Option
 Rotate to the left	Girar a la izquierda	왼쪽으로 회전
 Rotate to the right	Girar a la derecha	오른쪽으로 회전
+Round	Redondas	둥글게
 Row height	Alto de fila	행 높이
 Rows	Filas	행
 Rule of thirds	Regla de los tercios	삼분할 법칙
@@ -904,6 +906,7 @@ Size of the text	Tamaño del texto	텍스트 크기
 Size of what is typed	Tamaño de lo que se escribe	입력 글자 크기
 Slide from one to another	Deslizarse de uno a otro	한 화면에서 다른 화면으로 밀기
 Slideshow: how long each one lasts	Presentación: lo que dura cada una	슬라이드쇼: 각 이미지 표시 시간
+Slightly round	Poco redondas	약간 둥글게
 Small: to send it	Ligera: para enviarlo	작게: 보내기용
 Smallest	Mínima: pesa lo menos posible	가장 작게: 최소 용량
 Solarized Dark	Solarized Dark	Solarized Dark
@@ -923,6 +926,7 @@ Space per application	Espacio por aplicación	앱당 간격
 Space per icon	Espacio por icono	아이콘당 간격
 Space per item	Espacio por elemento	항목당 간격
 Special keys	Teclas especiales	특수 키
+Square	Cuadradas	각지게
 Square	Cuadrado	정사각형
 Stage mode: one application in the middle, the others at the side	Modo escena: una aplicación en el centro y las demás a un lado	무대 모드: 한 앱은 가운데, 나머지는 옆에
 Start RustWin when signing in	Iniciar RustWin al iniciar sesión	로그인할 때 RustWin 시작
@@ -1042,6 +1046,7 @@ Writing	Escribir	쓰기
 Yellow	Amarillo	노랑
 macOS	macOS	macOS
 Accent colour	Color de énfasis	강조 색
+Also those of other programs.	También las de otros programas.	다른 프로그램의 창도 포함됩니다.
 As Windows	Como Windows	Windows와 같게
 Colour of text and icons	Color del texto y los iconos	텍스트 및 아이콘 색
 Corners	Esquinas	모서리
@@ -1154,6 +1159,7 @@ Notification settings	Ajustes de notificaciones	알림 설정
 now	ahora	지금
 All the windows of an application at once	Todas las ventanas de una aplicación a la vez	앱의 모든 창을 한꺼번에
 Click to update	Clic para actualizar	클릭하여 업데이트
+Clipboard history	Historial del portapapeles	클립보드 기록
 Close {}	Cerrar {}	{}을(를) 닫기
 Desktop icons behind the windows	Iconos del escritorio detrás de las ventanas	창 뒤의 바탕 화면 아이콘
 Desktop {} of {}	Escritorio {} de {}	데스크톱 {} / {}
@@ -1234,6 +1240,13 @@ same time	misma hora	같은 시간
 week {}	semana {}	{}주
 {} day ago	Hace {} día	{}일 전
 {} days ago	Hace {} días	{}일 전
+Clear all	Borrar todo	모두 지우기
+Clipboard	Portapapeles	클립보드
+It is not there any more.	Ya no está ahí.	더 이상 그곳에 없습니다.
+What you copy will be here.	Aquí estará lo que copies.	복사한 내용이 여기에 표시됩니다.
+line	línea	줄
+lines	líneas	줄
+{} and {} more	{} y {} más	{} 외 {}개
 Arrange icons	Organizar iconos	아이콘 정렬
 Change wallpaper…	Cambiar el fondo de pantalla…	배경 화면 변경…
 Large icons	Iconos grandes	큰 아이콘
@@ -1283,7 +1296,6 @@ Turn on	Activar	켜기
 Windows does not answer about it.	Windows no contesta sobre ella.	Windows는 이에 대해 응답하지 않습니다.
 Windows hides the networks while location is off.	Windows esconde las redes con la ubicación apagada.	위치 서비스가 꺼져 있으면 Windows가 네트워크를 숨깁니다.
 Without an address	Sin dirección	주소 없음
-Clear all	Borrar todo	모두 지우기
 Do not disturb: they only arrive here.	No molestar: solo llegan aquí.	방해 금지: 여기에만 표시됩니다.
 Notifications	Notificaciones	알림
 Show all	Ver todas	모두 보기
@@ -1478,6 +1490,7 @@ Back	Atrás	뒤로
 Date modified	Fecha de modificación	수정한 날짜
 Folders above	Carpetas de arriba	상위 폴더
 Forward	Adelante	앞으로
+Free space	Espacio libre	사용 가능한 공간
 Location	Ubicación	위치
 New tab	Pestaña nueva	새 탭
 No items match your search.	Ningún elemento coincide con la búsqueda.	검색과 일치하는 항목이 없습니다.
@@ -1512,6 +1525,7 @@ Select all	Seleccionar todo	모두 선택
 Sort	Ordenar	정렬
 Sort by	Ordenar por	정렬 기준
 Text document	Documento de texto	텍스트 문서
+Tiles	Mosaicos	타일
 Unpin from the sidebar	Desanclar del menú lateral	사이드바에서 고정 해제
 It closed without answering.	Se cerró sin contestar.	응답 없이 닫혔습니다.
 it is not installed.	no está instalado.	설치되어 있지 않습니다.
@@ -2372,8 +2386,6 @@ Use by default	Usar siempre	기본값으로 사용
 Windows calls it enhance pointer precision. In games it is better off.	Windows lo llama mejorar la precisión del puntero. En juegos es mejor apagarlo.	Windows에서는 포인터 정밀도 향상이라고 합니다. 게임에서는 끄는 것이 좋습니다.
 document waiting	documento en espera	문서 대기 중
 documents waiting	documentos en espera	문서 대기 중
-line	línea	줄
-lines	líneas	줄
 Above	Encima	위
 Below	Debajo	아래
 Brighter colours in films and games that have them.	Colores más vivos en películas y juegos que los tengan.	지원하는 영화 및 게임에서 더 밝은 색

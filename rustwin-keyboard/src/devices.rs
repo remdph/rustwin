@@ -111,7 +111,7 @@ pub fn profile(settings: &KeyboardOptions, key: &str) -> Profile {
         // Los de PC tienen su propia tecla Fn y sus teclas de música.
         fkeys_media: apple && settings.fkeys != "function",
         fn_layer: if apple { settings.right_option != "option" } else { mac },
-        cmd_alone: settings.command_alone,
+        option_cmd: settings.command_alone,
         text_keys: settings.text_keys,
         window_keys: settings.window_keys,
         capture_keys: settings.capture_keys,

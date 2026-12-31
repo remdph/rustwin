@@ -27,6 +27,8 @@ pub struct BarOptions {
     pub network: bool,
     pub volume: bool,
     pub bluetooth: bool,
+    /// What was copied, of which nothing is kept without it.
+    pub clipboard: bool,
     pub battery: bool,
     /// The corner that puts all windows aside.
     pub show_desktop: bool,
@@ -224,6 +226,8 @@ pub struct KeyboardOptions {
     pub shortcuts: String,
     /// By maker and model, such as `046d:c548`.
     pub devices: BTreeMap<String, KeyboardChoices>,
+    /// Option and Command together open the applications. It was Command on its own, and keeps its name for who turned it
+    /// off.
     pub command_alone: bool,
     /// `fn` or `option`.
     pub right_option: String,

@@ -579,8 +579,7 @@ Colours of programs	Colores de los programas	程式的顏色
 Columns	Columnas	欄數
 Command Prompt	Símbolo del sistema	命令提示字元
 Command and Option with arrows and delete	Cmd y Option con flechas y borrar	Command 與 Option 搭配方向鍵與刪除
-Command on its own opens the applications	Cmd por sí sola abre las aplicaciones	單獨按 Command 會開啟應用程式
-Command+1 to 6, Command+Shift+arrows and Control+arrows change desktop	Cmd+1 a 6, Cmd+Mayús+flechas y Control+flechas cambian de escritorio	Command+1 到 6、Command+Shift+方向鍵與 Control+方向鍵可切換桌面
+Command+1 to 6 and Control+arrows change desktop	Cmd+1 a 6 y Control+flechas cambian de escritorio	Command+1 到 6 與 Control+方向鍵可切換桌面
 Command+Q, M and H	Cmd+Q, M y H	Command+Q、M 與 H
 Command+Shift+3, 4 and 5	Cmd+Mayús+3, 4 y 5	Command+Shift+3、4 與 5
 Command, or Windows	Cmd, o Windows	Command，或 Windows
@@ -595,6 +594,7 @@ Copy the path	Copiar la ruta	複製路徑
 Copy the whole screen	Copiar toda la pantalla	複製整個螢幕
 Corner radius	Radio de las esquinas	圓角半徑
 Corner that shows the desktop	Esquina que muestra el escritorio	顯示桌面的角落
+Corners of all the windows	Esquinas de todas las ventanas	所有視窗的邊角
 Count down before starting	Cuenta atrás antes de empezar	開始前倒數
 Cross	Cruz	十字
 Ctrl+Alt and the arrows	Ctrl+Alt y las flechas	Ctrl+Alt 與方向鍵
@@ -801,6 +801,7 @@ Open the monitor	Abrir el monitor	開啟監視器
 Open the terminal	Abrir la terminal	開啟終端機
 Opening	Abrir	開啟
 Opens in	Se abre en	開啟於
+Option and Command together open the applications	Option y Cmd juntas abren las aplicaciones	同時按 Option 和 Command 開啟應用程式
 Option types the symbols of macOS	Option escribe los símbolos de macOS	Option 輸入 macOS 的符號
 Option under the pointer	Opción bajo el puntero	指標下方的選項
 Order inside folders	Orden dentro de las carpetas	資料夾內的排序
@@ -848,6 +849,7 @@ Right	Derecha	右
 Right Option of Apple keyboards	Option derecha de los teclados de Apple	Apple 鍵盤的右側 Option
 Rotate to the left	Girar a la izquierda	向左旋轉
 Rotate to the right	Girar a la derecha	向右旋轉
+Round	Redondas	圓角
 Row height	Alto de fila	列高
 Rows	Filas	列數
 Rule of thirds	Regla de los tercios	三分法
@@ -904,6 +906,7 @@ Size of the text	Tamaño del texto	文字大小
 Size of what is typed	Tamaño de lo que se escribe	輸入文字的大小
 Slide from one to another	Deslizarse de uno a otro	在各個桌面之間滑動
 Slideshow: how long each one lasts	Presentación: lo que dura cada una	投影片放映：每張停留的時間
+Slightly round	Poco redondas	小圓角
 Small: to send it	Ligera: para enviarlo	小：方便傳送
 Smallest	Mínima: pesa lo menos posible	最小：檔案盡量小
 Solarized Dark	Solarized Dark	Solarized Dark
@@ -923,6 +926,7 @@ Space per application	Espacio por aplicación	每個應用程式的間距
 Space per icon	Espacio por icono	每個圖示的間距
 Space per item	Espacio por elemento	每個項目的間距
 Special keys	Teclas especiales	特殊按鍵
+Square	Cuadradas	直角
 Square	Cuadrado	方形
 Stage mode: one application in the middle, the others at the side	Modo escena: una aplicación en el centro y las demás a un lado	場景模式：一個應用程式在中央，其他在一側
 Start RustWin when signing in	Iniciar RustWin al iniciar sesión	登入時啟動 RustWin
@@ -1042,6 +1046,7 @@ Writing	Escribir	書寫
 Yellow	Amarillo	黃
 macOS	macOS	macOS
 Accent colour	Color de énfasis	強調色
+Also those of other programs.	También las de otros programas.	也包括其他程式的視窗。
 As Windows	Como Windows	與 Windows 相同
 Colour of text and icons	Color del texto y los iconos	文字與圖示的顏色
 Corners	Esquinas	圓角
@@ -1154,6 +1159,7 @@ Notification settings	Ajustes de notificaciones	通知設定
 now	ahora	現在
 All the windows of an application at once	Todas las ventanas de una aplicación a la vez	一次顯示應用程式的所有視窗
 Click to update	Clic para actualizar	按一下即可更新
+Clipboard history	Historial del portapapeles	剪貼簿歷程記錄
 Close {}	Cerrar {}	關閉 {}
 Desktop icons behind the windows	Iconos del escritorio detrás de las ventanas	桌面圖示位於視窗後方
 Desktop {} of {}	Escritorio {} de {}	桌面 {} / {}
@@ -1234,6 +1240,13 @@ same time	misma hora	時間相同
 week {}	semana {}	第 {} 週
 {} day ago	Hace {} día	{} 天前
 {} days ago	Hace {} días	{} 天前
+Clear all	Borrar todo	全部清除
+Clipboard	Portapapeles	剪貼簿
+It is not there any more.	Ya no está ahí.	它已不在那裡。
+What you copy will be here.	Aquí estará lo que copies.	您複製的內容會顯示在這裡。
+line	línea	行
+lines	líneas	行
+{} and {} more	{} y {} más	{} 和另外 {} 個
 Arrange icons	Organizar iconos	排列圖示
 Change wallpaper…	Cambiar el fondo de pantalla…	變更桌布…
 Large icons	Iconos grandes	大圖示
@@ -1283,7 +1296,6 @@ Turn on	Activar	啟用
 Windows does not answer about it.	Windows no contesta sobre ella.	Windows 沒有提供此資訊。
 Windows hides the networks while location is off.	Windows esconde las redes con la ubicación apagada.	位置功能關閉時，Windows 會隱藏網路。
 Without an address	Sin dirección	沒有位址
-Clear all	Borrar todo	全部清除
 Do not disturb: they only arrive here.	No molestar: solo llegan aquí.	勿擾模式：通知只會出現在這裡。
 Notifications	Notificaciones	通知
 Show all	Ver todas	顯示全部
@@ -1478,6 +1490,7 @@ Back	Atrás	返回
 Date modified	Fecha de modificación	修改日期
 Folders above	Carpetas de arriba	上層資料夾
 Forward	Adelante	前進
+Free space	Espacio libre	可用空間
 Location	Ubicación	位置
 New tab	Pestaña nueva	新索引標籤
 No items match your search.	Ningún elemento coincide con la búsqueda.	沒有符合搜尋的項目。
@@ -1512,6 +1525,7 @@ Select all	Seleccionar todo	全選
 Sort	Ordenar	排序
 Sort by	Ordenar por	排序方式
 Text document	Documento de texto	文字文件
+Tiles	Mosaicos	並排
 Unpin from the sidebar	Desanclar del menú lateral	從側邊欄取消釘選
 It closed without answering.	Se cerró sin contestar.	已關閉，未回應。
 it is not installed.	no está instalado.	尚未安裝。
@@ -2372,8 +2386,6 @@ Use by default	Usar siempre	設為預設
 Windows calls it enhance pointer precision. In games it is better off.	Windows lo llama mejorar la precisión del puntero. En juegos es mejor apagarlo.	Windows 稱之為提高指標精確度。遊戲中最好關閉。
 document waiting	documento en espera	份文件等待中
 documents waiting	documentos en espera	份文件等待中
-line	línea	行
-lines	líneas	行
 Above	Encima	上方
 Below	Debajo	下方
 Brighter colours in films and games that have them.	Colores más vivos en películas y juegos que los tengan.	在支援的影片與遊戲中呈現更鮮豔的色彩。

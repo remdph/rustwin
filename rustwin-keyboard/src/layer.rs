@@ -65,9 +65,11 @@ static EVENTS: [AtomicIsize; 2] = [AtomicIsize::new(0), AtomicIsize::new(0)];
 static PAUSED: AtomicBool = AtomicBool::new(false);
 /// El gancho está quitado un momento, porque alguien lee todas las teclas.
 static RESTING: AtomicBool = AtomicBool::new(false);
-/// Última vez que el gancho recibió algo, y que hubo que ponerlo otra vez.
-static HEARD: AtomicU32 = AtomicU32::new(0);
+/// Delante hay una ventana cuyas teclas no llegan al gancho.
+static BEYOND: AtomicBool = AtomicBool::new(false);
+/// Última vez que hubo que poner el gancho otra vez, y teclas que no había visto desde la anterior.
 static MENDED: AtomicU32 = AtomicU32::new(0);
+static MISSED: AtomicU32 = AtomicU32::new(0);
 
 thread_local! {
     static ROUTER: RefCell<Router> = RefCell::new(Router::new(Engine::new(Options::default())));
@@ -182,7 +184,8 @@ pub fn serve(parent: u32) {
 fn listen(parent: u32) {
     unsafe {
         let Ok(process) = OpenProcess(PROCESS_SYNCHRONIZE, false, parent).map(Handle) else { return log!("keyboard layer: nobody to serve") };
-        let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+        // Windows espera poco, y sin respuesta da la tecla tal cual. Este hilo no hace otra cosa.
+        let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
         let class = if ADMINISTRATOR.load(Relaxed) { HELPER_CLASS } else { ipc::KEYS_CLASS };
         register_class(class, WNDCLASS_STYLES(0), Some(wndproc));
         let Ok(hwnd) = create_window(class, "RustWin Keyboard", WS_EX_TOOLWINDOW, WS_POPUP, RECT::default(), None) else { return };
@@ -363,13 +366,11 @@ unsafe fn hook() {
             Ok(hook) => KEYS.store(hook.0 as isize, Relaxed),
             Err(e) => log!("keyboard hook: {e}"),
         }
-        HEARD.store(GetTickCount(), Relaxed);
     }
 }
 
 unsafe extern "system" fn on_key(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
     unsafe {
-        HEARD.store(GetTickCount(), Relaxed);
         let key = &*(l.0 as *const KBDLLHOOKSTRUCT);
         // Las pruebas no pueden pulsar un teclado de verdad: mandan las suyas marcadas.
         let test = cfg!(debug_assertions) && key.dwExtraInfo == TEST_KEY;
@@ -521,6 +522,8 @@ unsafe fn look(hwnd: HWND) {
         return;
     }
     let mut away = false;
+    let beyond = is_out_of_reach(hwnd);
+    BEYOND.store(beyond, Relaxed);
     if ADMINISTRATOR.load(Relaxed) {
         away = !is_administrator_window(hwnd) || ipc::find(ipc::DESKTOP_CLASS).is_none();
         // Con Cmd+Tab pasa delante el selector, que no es de administrador, y Cmd tiene que seguir pulsado en él.
@@ -534,7 +537,7 @@ unsafe fn look(hwnd: HWND) {
             let window = HWND(WINDOW.load(Relaxed) as *mut _);
             let _ = unsafe { PostMessageW(Some(window), ipc::keys_order_message(), WPARAM(KeysOrder::Reload as usize), LPARAM(0)) };
         }
-    } else if is_out_of_reach(hwnd) {
+    } else if beyond {
         // Aquí ya no llegará el momento en que se suelten las teclas pulsadas.
         with(|router, outs| router.reset(outs));
     }
@@ -613,9 +616,12 @@ unsafe fn device(handle: HANDLE) -> Rc<Profile> {
     if let Some(dev) = DEVICES.with_borrow(|d| d.get(&key).cloned()) {
         return dev;
     }
-    let name = devices::key(&unsafe { devices::path(handle) });
-    let profile = Rc::new(SETTINGS.with_borrow(|s| devices::profile(s, &name)));
-    DEVICES.with_borrow_mut(|d| d.insert(key, profile.clone()));
+    let path = unsafe { devices::path(handle) };
+    let profile = Rc::new(SETTINGS.with_borrow(|s| devices::profile(s, &devices::key(&path))));
+    // Uno que se acaba de quitar no dice cuál es, y no hay que recordarlo como si fuera otro.
+    if !path.is_empty() {
+        DEVICES.with_borrow_mut(|d| d.insert(key, profile.clone()));
+    }
     profile
 }
 
@@ -641,31 +647,48 @@ unsafe fn on_raw(l: LPARAM) {
         if got == u32::MAX || raw.header.dwType != RIM_TYPEKEYBOARD.0 || raw.header.hDevice.is_invalid() {
             return;
         }
-        // Windows quita el gancho en silencio si alguna vez tarda. Entonces las teclas llegan por aquí y no
-        // por él, y hay que ponerlo otra vez.
-        let now = GetTickCount();
-        let silent = now.wrapping_sub(HEARD.load(Relaxed)) > 1000 && now.wrapping_sub(MENDED.load(Relaxed)) > 5000;
-        if silent && KEYS.load(Relaxed) != 0 {
-            MENDED.store(now, Relaxed);
-            hook();
-            log!("keyboard hook set again");
-        }
         let key = raw.data.keyboard;
         let profile = device(raw.header.hDevice);
         let flags = key.Flags as u32;
-        typed(&profile, key.MakeCode, flags & RI_KEY_E0 != 0, flags & RI_KEY_BREAK == 0);
+        // La de Pausa manda dos códigos seguidos que no son los de ninguna otra.
+        if flags & RI_KEY_E1 == 0 && typed(&profile, key.MakeCode, flags & RI_KEY_E0 != 0, flags & RI_KEY_BREAK == 0) {
+            mend();
+        }
     }
 }
 
-/// Una tecla de un teclado, ya que se sabe de cuál.
-unsafe fn typed(profile: &Profile, code: u16, extended: bool, down: bool) {
+/// El gancho no vio una tecla. Windows no lo espera si tarda, y a las pocas veces lo quita sin decir nada: se pone otra
+/// vez, y además queda el primero.
+unsafe fn mend() {
+    unsafe {
+        MISSED.fetch_add(1, Relaxed);
+        let now = GetTickCount();
+        if now.wrapping_sub(MENDED.load(Relaxed)) > 1000 {
+            MENDED.store(now, Relaxed);
+            hook();
+            log!("keyboard hook set again: it had missed {}", MISSED.swap(0, Relaxed));
+        }
+    }
+}
+
+/// Una tecla de un teclado, ya que se sabe de cuál. Dice si el gancho tenía que haberla visto antes, y no la vio.
+unsafe fn typed(profile: &Profile, code: u16, extended: bool, down: bool) -> bool {
     TYPING.set(habits(profile));
-    with(|router, outs| {
+    // Sin gancho, y en las ventanas de administrador, no las ve nunca.
+    let listening = is_on() && !BEYOND.load(Relaxed);
+    let missed = with(|router, outs| {
         if profile.dev == Dev::Mac {
             router.adapt(profile.options, profile.swap);
         }
-        router.on_raw(profile.dev, code, extended, !down, outs);
+        router.cur = profile.dev;
+        listening && router.on_raw(profile.dev, code, extended, !down, unsafe { GetTickCount() }, outs)
     });
+    use_layout(profile);
+    missed == Some(true)
+}
+
+/// Pone la distribución de un teclado, si no es la del último en el que se escribió.
+fn use_layout(profile: &Profile) {
     // De la distribución se encarga el escritorio.
     if ADMINISTRATOR.load(Relaxed) || LAYOUT.with_borrow(|l| *l == profile.layout) {
         return;
@@ -718,6 +741,10 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
                 }
             }
             WM_INPUT_DEVICE_CHANGE => {
+                if w.0 as u32 == GIDC_REMOVAL {
+                    // Un teclado que se duerme o se quita ya no dirá qué se suelta.
+                    with(|router, outs| router.reset(outs));
+                }
                 refresh();
                 report();
             }

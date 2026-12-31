@@ -1,6 +1,6 @@
 //! One tab: a location, its history, its entries and what is selected.
 
-use crate::layout::{Geometry, Section, Style};
+use crate::layout::{Geometry, Place, Section, Style};
 use crate::model::{self, Batch, Column, Entry, Group, Location, Sort, THIS_PC};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -176,6 +176,15 @@ impl Tab {
         matches!(&self.location, Location::Folder(p) if p.parsing_name().eq_ignore_ascii_case(THIS_PC))
     }
 
+    pub fn place(&self) -> Place {
+        match &self.location {
+            Location::Search { .. } => Place::Search,
+            Location::Home => Place::Home,
+            _ if self.is_this_pc() => Place::Computer,
+            _ => Place::Folder,
+        }
+    }
+
     pub fn is_recycle_bin(&self) -> bool {
         matches!(&self.location, Location::Folder(p) if p.parsing_name().eq_ignore_ascii_case(model::RECYCLE_BIN))
     }
@@ -189,11 +198,6 @@ impl Tab {
     }
 
     pub fn relayout(&mut self, width: f32, scale: f32, style: Style, look: &FilesStyle) {
-        let style = match &self.location {
-            Location::Search { .. } => Style::Details,
-            _ if self.is_this_pc() => Style::Tiles,
-            _ => style,
-        };
         let count = |group| self.entries.iter().filter(|e| e.group == group).count();
         let section = |group, title: Option<&str>, style| Section {
             title: title.map(str::to_owned),
@@ -203,9 +207,10 @@ impl Tab {
         // In the order `model::sort` leaves the groups.
         let sections = vec![
             section(Group::Main, None, style),
-            section(Group::Pinned, Some(tr("Quick access", "Acceso rápido")), Style::Tiles),
-            section(Group::Drives, Some(tr("Devices and drives", "Dispositivos y unidades")), Style::Tiles),
-            section(Group::Recent, Some(tr("Recent", "Recientes")), Style::Details),
+            section(Group::Pinned, Some(tr("Quick access", "Acceso rápido")), style),
+            section(Group::Drives, Some(tr("Devices and drives", "Dispositivos y unidades")), style),
+            // What matters of these is when, which tiles do not say.
+            section(Group::Recent, Some(tr("Recent", "Recientes")), if style == Style::Tiles { Style::Details } else { style }),
         ];
         self.geometry = Geometry::new(sections, width, scale, look);
     }
@@ -310,5 +315,40 @@ impl Watcher {
 impl Drop for Watcher {
     fn drop(&mut self) {
         let _ = unsafe { SetEvent(HANDLE(self.stop as *mut _)) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rustwin_core::shell::Pidl;
+    use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
+
+    /// None of them has a way of its own that the user cannot change, as the drives had.
+    #[test]
+    fn every_place_is_seen_as_the_user_says() {
+        let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+        const NETWORK: &str = "::{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}";
+        let look = rustwin_core::theme::Theme::prepare("dark", false).files;
+        let folder = |name: &str| Location::parse(name).unwrap();
+        let search = Location::Search { folder: Pidl::parse(NETWORK).unwrap(), query: "a".into() };
+        let places = [(folder(THIS_PC), Place::Computer), (folder(NETWORK), Place::Folder), (Location::Home, Place::Home), (search, Place::Search)];
+        for (location, place) in places {
+            let mut tab = Tab::new(location);
+            assert_eq!(tab.place(), place);
+            let groups = if place == Place::Home { vec![Group::Pinned, Group::Drives, Group::Recent] } else { vec![Group::Main] };
+            for group in &groups {
+                let mut entry = Entry::new(unsafe { Pidl::from_raw(std::ptr::null_mut()) }, "a".into(), "a".into());
+                entry.group = *group;
+                tab.entries.push(entry);
+            }
+            for style in [Style::Details, Style::Tiles, Style::Icons(48.0), Style::Icons(192.0)] {
+                tab.relayout(900.0, 1.0, style, &look);
+                let seen: Vec<Style> = tab.geometry.blocks.iter().map(|b| b.section.style).collect();
+                let recent = if style == Style::Tiles { Style::Details } else { style };
+                let wanted: Vec<Style> = groups.iter().map(|g| if *g == Group::Recent { recent } else { style }).collect();
+                assert_eq!(seen, wanted, "{place:?}");
+            }
+        }
     }
 }

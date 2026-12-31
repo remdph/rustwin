@@ -4,6 +4,7 @@ use super::*;
 use crate::hand::Hand;
 use crate::host::hold::Hold;
 use crate::host::room::{Room, narrowed};
+use crate::resting;
 use crate::scene::{Scenes, Seen};
 use crate::sheet::{Pose, Poses};
 use crate::side::{Act, Badge, Face, Seat, Side, column, seats};
@@ -13,7 +14,7 @@ use rustwin_core::backdrop::Monitor;
 use rustwin_core::config;
 use rustwin_core::gfx::Gfx;
 use rustwin_core::tasks::{Identifier, Identity, is_filled};
-use rustwin_core::win::{cursor, is_out_of_reach, visible_frame, width};
+use rustwin_core::win::{cursor, is_out_of_reach, width};
 
 /// How often it looks whether the side is covered, or the mouse calls it. In milliseconds.
 const WATCH: u32 = 120;
@@ -175,7 +176,7 @@ impl Turns {
 
     /// The size that is seen of a window when nobody asks it for room.
     pub(super) fn size_of(&self, id: Id) -> (f32, f32) {
-        let Some(r) = visible_frame(hwnd(id)) else { return (16.0, 10.0) };
+        let Some(r) = resting::frame_of(hwnd(id)) else { return (16.0, 10.0) };
         let more = self.room.full(id).map_or(0, |full| width(&full) - width(&rect_of(hwnd(id))));
         ((width(&r) + more).max(1) as f32, height(&r).max(1) as f32)
     }
@@ -327,6 +328,7 @@ impl Host {
     fn end_turns(&self) {
         let _ = unsafe { KillTimer(Some(self.hwnd), TIMER_WATCH) };
         self.hear_births(false);
+        resting::clear();
         self.turns.scenes.replace(None);
         self.rearrange(None, Poses::new());
         self.turns.sides.replace(Vec::new());
@@ -399,6 +401,7 @@ impl Host {
         if self.turns.looking.replace(true) {
             return self.look_soon();
         }
+        resting::tidy();
         let list = monitors();
         let model = self.model.borrow().clone();
         let all = applications();
@@ -406,7 +409,7 @@ impl Host {
         let look = |(id, _): &(Id, u32)| {
             let placed = model.windows.get(id).filter(|_| is_movable(hwnd(*id)))?;
             let r = placed.home.map_or_else(|| normal_rect(hwnd(*id)), |home| unpack(&home));
-            Some(Seen { id: *id, space: placed.space, monitor: monitor_of(&list, &r), app: self.turns.app(*id), minimized: tasks::is_minimized(hwnd(*id)) })
+            Some(Seen { id: *id, space: placed.space, monitor: monitor_of(&list, &r), app: self.turns.app(*id), minimized: resting::is_down(hwnd(*id)), rests: resting::is_resting(hwnd(*id)) })
         };
         let seen: Vec<Seen> = all.iter().filter_map(look).collect();
         self.turns.looking.set(false);
@@ -459,7 +462,7 @@ impl Host {
 
     /// Those in the middle now that are seen, the one used last first.
     fn in_the_middle(&self) -> Vec<Id> {
-        self.turns.centers.borrow().iter().flatten().filter(|id| !tasks::is_minimized(hwnd(**id))).copied().collect()
+        self.turns.centers.borrow().iter().flatten().filter(|id| !resting::is_down(hwnd(**id))).copied().collect()
     }
 
     /// Who is in the middle has changed: windows go to the side and others come. `front` is the one that will be in use,
@@ -487,7 +490,7 @@ impl Host {
         let moves = |id: Id| before.contains_key(&id) != after.contains_key(&id);
         let here: Vec<Id> = {
             let model = self.model.borrow();
-            model.windows.keys().filter(|id| model.is_here(**id) && !tasks::is_minimized(hwnd(**id))).copied().collect()
+            model.windows.keys().filter(|id| model.is_here(**id) && !resting::is_down(hwnd(**id))).copied().collect()
         };
         let game = monitors().iter().any(|m| is_filled(&m.rect));
         let animated = self.config.borrow().spaces.animation && !game && (!places.is_empty() || here.iter().any(|id| moves(*id)));
@@ -497,7 +500,13 @@ impl Host {
             let goes = self.turns.seen(after.clone(), |_, side| !side.is_out());
             let shifted = self.stage.swap(&self.model.borrow(), &before, &goes, &order, &places, |id| moves(id) || !after.contains_key(&id));
             match shifted {
-                Ok(()) => drop(self.turns.flying.replace(after.keys().filter(|id| moves(**id)).copied().collect())),
+                Ok(joined) => {
+                    self.turns.flying.replace(after.keys().filter(|id| moves(**id)).copied().collect());
+                    if joined {
+                        // They are still at the side, which is over the stage.
+                        self.stage.go_on();
+                    }
+                }
                 Err(e) => {
                     log!("shift: {e}");
                     self.stage.hide();
@@ -593,7 +602,7 @@ impl Host {
         let options = self.config.borrow().stage.clone();
         let mut state = 0;
         if self.turns.is_on() {
-            let bare = self.turns.centers.borrow().iter().any(|c| c.iter().all(|id| tasks::is_minimized(hwnd(*id))));
+            let bare = self.turns.centers.borrow().iter().any(|c| c.iter().all(|id| resting::is_down(hwnd(*id))));
             let some = |on: bool, what: usize| if on { what } else { 0 };
             state = ipc::STAGE_ON | some(options.recent, ipc::STAGE_SIDE) | some(options.stretch, ipc::STAGE_WHOLE) | some(bare, ipc::STAGE_DESKTOP);
         }
@@ -605,7 +614,7 @@ impl Host {
     // What windows and the user do.
 
     fn act(&self, act: Act) {
-        if self.stage.is_shown() && self.stage.mode.get() != Mode::Shifting {
+        if !self.stage.mode.get().takes_turns() {
             return;
         }
         self.drop_hand();
@@ -665,7 +674,7 @@ impl Host {
         let next = closed.then(|| {
             let current = { let model = self.model.borrow(); model.spaces[model.current] };
             let scenes = self.turns.scenes.borrow();
-            scenes.as_ref().and_then(|s| (0..monitors().len()).find_map(|m| s.center(current, m).iter().find(|id| !tasks::is_minimized(hwnd(**id))).copied()))
+            scenes.as_ref().and_then(|s| (0..monitors().len()).find_map(|m| s.center(current, m).iter().find(|id| !resting::is_down(hwnd(**id))).copied()))
         });
         self.rearrange(next.flatten(), Poses::new());
         self.tell_desktop();
@@ -680,7 +689,7 @@ impl Host {
 
     /// Leaves empty the middle of a monitor, or of all of them. When they already are, `back` brings what was there.
     pub(super) fn see_desktop(&self, monitor: Option<usize>, back: bool) {
-        if self.stage.is_shown() {
+        if !self.stage.mode.get().takes_turns() {
             return;
         }
         self.sync();
@@ -707,9 +716,52 @@ impl Host {
         self.rearrange(front, Poses::new());
     }
 
+    /// A window has been minimized, with its button or in any other way. In stage mode it goes to the side instead, where it
+    /// is still seen.
+    pub(super) fn on_minimize(&self, window: HWND) {
+        let owner = id(root(window));
+        if self.turns.is_on() && self.stage.mode.get().takes_turns() && window == hwnd(owner) && self.turns.knows(owner) && self.on_screen(owner) && resting::begin(window) {
+            self.drop_hand();
+            self.sync();
+            self.notice();
+            let parted = self.turns.scenes.borrow_mut().as_mut().is_some_and(|s| s.part(owner));
+            if parted {
+                // It has no keyboard to take away. Whoever gets it does behind the stage, which cannot wait: nobody shows the
+                // window until it comes.
+                let first = || self.in_order().find(|id| self.on_screen(*id) && !tasks::is_minimized(hwnd(*id)));
+                return self.rearrange(Some(first().unwrap_or_else(|| id(unsafe { GetShellWindow() }))), Poses::new());
+            }
+        }
+        self.look_soon();
+    }
+
+    /// The windows there are, topmost first.
+    fn in_order(&self) -> impl Iterator<Item = Id> {
+        applications().into_iter().map(|(id, _)| id)
+    }
+
+    /// A window is not minimized any more. If it was waiting at the side, and it has not been brought from there, it comes.
+    pub(super) fn on_restore(&self, window: HWND) {
+        if resting::has_gone(window) && self.turns.is_on() && self.stage.mode.get().takes_turns() {
+            return self.turn_to(id(window), false);
+        }
+        self.look_soon();
+    }
+
+    /// Someone wants a window that waits minimized at the side.
+    pub(super) fn bring_back(&self, window: HWND) {
+        let owner = id(window);
+        let Some(to) = self.model.borrow().index_of(owner).filter(|_| resting::is_resting(window)) else { return };
+        match self.stage.mode.get() {
+            Mode::Overview | Mode::Beside => self.chosen(Choice::Window(owner)),
+            Mode::Hidden | Mode::Shifting if to == self.model.borrow().current => self.turn_to(owner, false),
+            _ => self.go(to, Some(owner)),
+        }
+    }
+
     /// The user is done with a window: it goes to the side with the others, instead of being minimized.
     pub(super) fn put_away(&self, window: HWND) {
-        if self.stage.is_shown() && self.stage.mode.get() != Mode::Shifting {
+        if !self.stage.mode.get().takes_turns() {
             return;
         }
         self.drop_hand();
@@ -839,6 +891,7 @@ impl Host {
             return;
         }
         self.mend();
+        resting::remember(self.model.borrow().windows.keys().copied());
         let carrying = self.turns.is_carrying();
         let (p, pressed) = (cursor(), is_pressed());
         let (list, near) = (monitors(), self.config.borrow().stage.near);

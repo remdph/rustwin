@@ -1,6 +1,6 @@
 //! Drawing the window. Every frame also records where the clickable parts are.
 
-use crate::layout::{HEADER, Style};
+use crate::layout::{HEADER, Place, Style};
 use crate::model::{self, Column, Entry, Location};
 use crate::tab::Tab;
 use crate::window::{Areas, Field, Files, SHORT_PATH, SideItem, TIMER_TIP, View, Zone};
@@ -443,6 +443,7 @@ impl Painter<'_> {
                 Column::Modified => tr("Date modified", "Fecha de modificación"),
                 Column::Kind => tr("Type", "Tipo"),
                 Column::Size => tr("Size", "Tamaño"),
+                Column::Free => tr("Free space", "Espacio libre"),
             };
             if sortable {
                 self.button(Zone::Header(column), inset(at, 2.0 * s, 3.0 * s), true);
@@ -505,9 +506,13 @@ impl Painter<'_> {
                         Column::Kind => {
                             self.text(&e.kind, &self.view.small, inner, secondary, Align::Left)?;
                         }
+                        Column::Free => {
+                            let free = e.space.map(|(free, _)| model::format_size(free)).unwrap_or_default();
+                            self.text(&free, &self.view.small, inner, secondary, Align::Left)?;
+                        }
                         Column::Size => {
-                            if let Some(size) = e.size.filter(|_| !e.folder) {
-                                let size = model::format_size_kb(size);
+                            let drive = e.space.map(|(_, total)| model::format_size(total));
+                            if let Some(size) = drive.or_else(|| e.size.filter(|_| !e.folder).map(model::format_size_kb)) {
                                 self.text(&size, &self.view.small, inner, secondary, Align::Right)?;
                             }
                         }
@@ -590,17 +595,21 @@ impl Painter<'_> {
         if tab.loading {
             text += &format!("     {}", tr("Working on it…", "En proceso…"));
         }
-        let at = RectF { left: r.left + 14.0 * s, right: r.right - 90.0 * s, ..r };
+        // The way in which drives are usually seen has its button where they are.
+        let tiles = matches!(tab.place(), Place::Computer | Place::Home);
+        let ways = [
+            (Zone::Style(Style::Details), '\u{E8FD}', true),
+            (Zone::Style(Style::Tiles), '\u{E8A9}', tiles),
+            (Zone::Style(Style::Icons(96.0)), '\u{ECA5}', true),
+        ];
+        let ways: Vec<(Zone, char)> = ways.into_iter().filter(|(.., shown)| *shown).map(|(zone, glyph, _)| (zone, glyph)).collect();
+        let room = 34.0 * ways.len() as f32;
+        let at = RectF { left: r.left + 14.0 * s, right: r.right - (room + 22.0) * s, ..r };
         self.text(&text, &self.view.small, at, self.t.colors.text_secondary, Align::Left)?;
-        let style = self.files.style.get();
-        for (i, (zone, glyph, on)) in [
-            (Zone::Style(Style::Details), '\u{E8FD}', style == Style::Details),
-            (Zone::Style(Style::Icons(96.0)), '\u{ECA5}', matches!(style, Style::Icons(_))),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let at = rect(r.right - (74.0 - 34.0 * i as f32) * s, r.top + 1.0 * s, 30.0 * s, height(&r) - 2.0 * s);
+        let style = self.files.style_of(tab);
+        for (i, (zone, glyph)) in ways.into_iter().enumerate() {
+            let on = zone == Zone::Style(style) || matches!((zone, style), (Zone::Style(Style::Icons(_)), Style::Icons(_)));
+            let at = rect(r.right - (room + 6.0 - 34.0 * i as f32) * s, r.top + 1.0 * s, 30.0 * s, height(&r) - 2.0 * s);
             if on {
                 self.c.fill_round(at, self.t.shape.radius * s, self.t.window.item_hover);
             }

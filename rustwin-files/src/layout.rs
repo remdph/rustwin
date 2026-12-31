@@ -14,6 +14,18 @@ pub enum Style {
     Tiles,
 }
 
+/// The kinds of place, each seen in the way that the user likes for it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Place {
+    Folder,
+    Computer,
+    Home,
+    Search,
+}
+
+/// How each kind of place is seen until the user says something else, in the order of [`Place`].
+pub const USUAL: [Style; 4] = [Style::Details, Style::Tiles, Style::Tiles, Style::Details];
+
 #[derive(Clone, Debug)]
 pub struct Section {
     pub title: Option<String>,

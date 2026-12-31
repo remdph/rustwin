@@ -3,9 +3,11 @@
 #![windows_subsystem = "windows"]
 
 mod arrange;
+mod corners;
 mod hand;
 mod host;
 mod model;
+mod resting;
 mod scene;
 mod sheet;
 mod side;

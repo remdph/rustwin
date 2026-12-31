@@ -40,8 +40,11 @@ const CLASS: PCWSTR = w!("RustWin.Switcher");
 const TIMER_SHOW: usize = 1;
 const TIMER_WATCH: usize = 2;
 
-/// A quick Alt+Tab goes straight to the previous application, without a panel flashing by.
-const SHOW_AFTER: u32 = 110;
+/// A tap of Alt+Tab goes straight to the previous application, and there is no panel at all. It comes when Alt is still down
+/// after this.
+const TAP: Duration = Duration::from_millis(150);
+/// The same for a window of administrator, which does not let anybody see its keys: the panel takes them first.
+const SHOW_AFTER: u32 = 150;
 
 /// The key above Tab, held this long, shows the windows to choose from. A tap goes to the next one.
 const HELD: Duration = Duration::from_millis(380);
@@ -91,6 +94,10 @@ pub struct AltTab {
     icon_size: Cell<u32>,
     loader: Sender<IconRequest>,
     session: RefCell<Option<Rc<Session>>>,
+    tap: RefCell<Option<Tap>>,
+    taps: Cell<u32>,
+    /// What the end of each tap arrives as.
+    tapped: u32,
     /// The last one, while it fades.
     leaving: RefCell<Option<Rc<Session>>>,
     started: Cell<bool>,
@@ -121,6 +128,20 @@ fn has_overview() -> bool {
     shortcuts::chords("desktops_overview").contains(&Chord::new(shortcuts::WIN, VK_TAB))
 }
 
+/// Whether what keeps the switcher open, as in `shortcuts`, is down.
+fn are_down(held: u8) -> bool {
+    let down = |key: VIRTUAL_KEY| unsafe { GetAsyncKeyState(key.0 as i32) } < 0;
+    holders().filter(|(bit, _)| held & bit != 0).all(|(_, keys)| keys.iter().any(|k| down(*k)))
+}
+
+/// Alt+Tab has just been pressed, and it is not known yet whether it is a tap.
+struct Tap {
+    number: u32,
+    forward: bool,
+    /// Where it goes if it is.
+    target: Vec<HWND>,
+}
+
 /// How a session ends.
 #[derive(Clone, Copy, PartialEq)]
 enum End {
@@ -133,8 +154,8 @@ enum End {
 }
 
 impl AltTab {
-    /// Icons arrive at `owner` as `message`, for [`AltTab::set_icon`].
-    pub fn new(owner: HWND, message: u32) -> Self {
+    /// Icons arrive at `owner` as `message`, for [`AltTab::set_icon`], and `tapped` is for [`AltTab::on_tap`].
+    pub fn new(owner: HWND, message: u32, tapped: u32) -> Self {
         let (loader, requests) = channel::<IconRequest>();
         let target = owner.0 as isize;
         std::thread::spawn(move || {
@@ -162,6 +183,9 @@ impl AltTab {
             icon_size: Cell::default(),
             loader,
             session: RefCell::default(),
+            tap: RefCell::default(),
+            taps: Cell::default(),
+            tapped,
             leaving: RefCell::default(),
             started: Cell::default(),
             window_key: Cell::default(),
@@ -235,8 +259,7 @@ impl AltTab {
 
     /// Whether what keeps the switcher open is still down.
     fn is_held(&self) -> bool {
-        let down = |key: VIRTUAL_KEY| unsafe { GetAsyncKeyState(key.0 as i32) } < 0;
-        holders().filter(|(bit, _)| self.held.get() & bit != 0).all(|(_, keys)| keys.iter().any(|k| down(*k)))
+        are_down(self.held.get())
     }
 
     /// Whether a key that was released is one of those.
@@ -373,9 +396,16 @@ impl AltTab {
                     Some(s) if windows && s.window.get().is_none() => s.step(false),
                     Some(s) => s.step(forward),
                     None => {
-                        if let Err(e) = self.open(scene, forward, false) {
-                            log!("switcher: {e}");
-                            self.finish(End::Cancel);
+                        let tap = self.tap.take();
+                        match tap {
+                            // Twice without letting go of Alt: the user is choosing.
+                            Some(tap) => {
+                                self.choose(scene, tap.forward);
+                                if let Some(session) = self.session() {
+                                    session.walk(forward);
+                                }
+                            }
+                            None => self.begin_tap(scene, forward),
                         }
                     }
                 }
@@ -384,6 +414,61 @@ impl AltTab {
             _ => return false,
         }
         true
+    }
+
+    /// Gets everything ready to go to the previous application as soon as Alt is released. Nothing else changes until then, not
+    /// even who has the keyboard.
+    fn begin_tap(&self, scene: &Rc<app::Scene>, forward: bool) {
+        let before = unsafe { GetForegroundWindow() };
+        if is_out_of_reach(before) {
+            return self.open_or_not(scene, forward, false, SHOW_AFTER);
+        }
+        let entries = self.entries(scene);
+        let Some(selected) = chosen_first(&entries, before, forward) else { return };
+        let number = self.taps.get().wrapping_add(1);
+        self.taps.set(number);
+        self.tap.replace(Some(Tap { number, forward, target: target_of(&entries[selected], scene.config.system.alt_tab_all_windows) }));
+        // The release of Alt must not open a menu in the window that has the keyboard.
+        rustwin_keyboard::mask();
+        let (owner, message, held) = (self.owner.0 as isize, self.tapped, self.held.get());
+        std::thread::spawn(move || {
+            let since = Instant::now();
+            while are_down(held) && since.elapsed() < TAP {
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            let holds = LPARAM(are_down(held) as isize);
+            let _ = unsafe { PostMessageW(Some(HWND(owner as *mut _)), message, WPARAM(number as usize), holds) };
+        });
+    }
+
+    /// Alt has been released, or it has been down for long enough to know that it `holds`.
+    pub fn on_tap(&self, number: u32, holds: bool, scene: &Rc<app::Scene>) {
+        let Some(tap) = self.tap.borrow_mut().take_if(|t| t.number == number) else { return };
+        if holds {
+            return self.choose(scene, tap.forward);
+        }
+        let target: Vec<HWND> = tap.target.into_iter().filter(|h| unsafe { IsWindow(Some(*h)) }.as_bool()).collect();
+        self.go(&target);
+    }
+
+    fn go(&self, target: &[HWND]) {
+        let Some(first) = target.first().map(|h| h.0 as isize) else { return };
+        bring_forward(target);
+        let mut recent = self.recent.borrow_mut();
+        recent.retain(|h| *h != first);
+        recent.insert(0, first);
+    }
+
+    /// Shows the applications to choose from, at once.
+    fn choose(&self, scene: &Rc<app::Scene>, forward: bool) {
+        self.open_or_not(scene, forward, false, 0);
+    }
+
+    fn open_or_not(&self, scene: &Rc<app::Scene>, forward: bool, held: bool, after: u32) {
+        if let Err(e) = self.open(scene, forward, held, after) {
+            log!("switcher: {e}");
+            self.finish(End::Cancel);
+        }
     }
 
     fn press_window_key(&self) {
@@ -399,13 +484,8 @@ impl AltTab {
             let _ = unsafe { KillTimer(Some(self.owner), app::TIMER_WINDOW_KEY) };
             return;
         };
-        if since.elapsed() >= HELD
-            && self.session().is_none()
-            && self.is_held()
-            && let Err(e) = self.open(scene, true, true)
-        {
-            log!("switcher: {e}");
-            self.finish(End::Cancel);
+        if since.elapsed() >= HELD && self.session().is_none() && self.is_held() {
+            self.open_or_not(scene, true, true, 0);
         }
     }
 
@@ -445,8 +525,9 @@ impl AltTab {
         }
     }
 
-    /// `held`: shows the windows of the application in front, or of its set in stage mode, beginning with that one.
-    fn open(&self, scene: &Rc<app::Scene>, forward: bool, held: bool) -> Result<()> {
+    /// `held`: shows the windows of the application in front, or of its set in stage mode, beginning with that one. `after`: the
+    /// milliseconds until it is seen.
+    fn open(&self, scene: &Rc<app::Scene>, forward: bool, held: bool, after: u32) -> Result<()> {
         let before = unsafe { GetForegroundWindow() };
         register_class(CLASS, WNDCLASS_STYLES(0), Some(wndproc));
         let m = scene.monitors.first().map_or(RECT::default(), |m| m.rect);
@@ -470,8 +551,6 @@ impl AltTab {
                 return DestroyWindow(hwnd);
             }
         }
-        // With the desktop in front, the first application is already somewhere to go.
-        let inside = entries[0].windows.iter().any(|h| *h == root || *h == before);
         let (monitor, beside) = places(&scene.monitors, cursor(), scene.config.system.alt_tab_all_monitors);
         let session = Rc::new(Session {
             main: Panel::new(hwnd, monitor),
@@ -480,7 +559,7 @@ impl AltTab {
             gone: Cell::default(),
             before,
             scene: scene.clone(),
-            selected: Cell::new(first(entries.len(), inside && !held, forward || held)),
+            selected: Cell::new(if held { 0 } else { chosen_first(&entries, before, forward).unwrap_or(0) }),
             window: Cell::default(),
             entries: RefCell::new(entries),
             pointer: Cell::new(cursor()),
@@ -497,23 +576,26 @@ impl AltTab {
         self.register(CANCEL, with, VK_ESCAPE);
         self.register(CANCEL_SHIFT, with | MOD_SHIFT, VK_ESCAPE);
         unsafe {
-            SetTimer(Some(hwnd), TIMER_SHOW, if held { 1 } else { SHOW_AFTER }, None);
+            if after > 0 {
+                SetTimer(Some(hwnd), TIMER_SHOW, after, None);
+            }
             SetTimer(Some(hwnd), TIMER_WATCH, 15, None);
         }
-        Ok(())
+        match self.session().filter(|_| after == 0) {
+            Some(session) => session.show(),
+            None => Ok(()),
+        }
     }
 
     fn finish(&self, end: End) {
+        self.tap.take();
         // Taken out first: everything below sends messages that would end it again.
         let Some(session) = self.session.take() else { return };
         self.unregister(&[CANCEL, CANCEL_SHIFT]);
         let target = if end == End::Accept { session.target() } else { Vec::new() };
         // While the panel still has the keyboard, Windows lets it hand it over.
-        if let Some(&first) = target.first() {
-            bring_forward(&target);
-            let mut recent = self.recent.borrow_mut();
-            recent.retain(|h| *h != first.0 as isize);
-            recent.insert(0, first.0 as isize);
+        if !target.is_empty() {
+            self.go(&target);
         } else if end != End::Yield && !session.before.is_invalid() {
             let _ = unsafe { SetForegroundWindow(session.before) };
         }
@@ -585,6 +667,22 @@ fn first(count: usize, inside: bool, forward: bool) -> usize {
         (true, false) => 0,
         (false, _) => count - 1,
     }
+}
+
+/// The application that is selected at first, with the window `before` in use. `None` when there are none.
+fn chosen_first(entries: &[Entry], before: HWND, forward: bool) -> Option<usize> {
+    let root = unsafe { GetAncestor(before, GA_ROOTOWNER) };
+    // With the desktop in front, the first application is already somewhere to go.
+    let inside = entries.first()?.windows.iter().any(|h| *h == root || *h == before);
+    Some(first(entries.len(), inside, forward))
+}
+
+/// The windows of an application that come to the front, the one to focus first.
+fn target_of(entry: &Entry, all: bool) -> Vec<HWND> {
+    if all {
+        return entry.windows.clone();
+    }
+    entry.windows.iter().find(|h| !is_minimized(**h)).or(entry.windows.first()).copied().into_iter().collect()
 }
 
 /// Where it is shown: the monitor where the pointer is, whatever window is in use, and the other ones if it is on `all`.
@@ -699,10 +797,7 @@ impl Session {
         if let Some(window) = self.window.get() {
             return entry.windows.get(window).copied().into_iter().collect();
         }
-        if self.scene.config.system.alt_tab_all_windows {
-            return entry.windows.clone();
-        }
-        entry.windows.iter().find(|h| !is_minimized(**h)).or(entry.windows.first()).copied().into_iter().collect()
+        target_of(entry, self.scene.config.system.alt_tab_all_windows)
     }
 
     fn step(&self, forward: bool) {
@@ -772,7 +867,8 @@ impl Session {
     }
 
     fn hide(&self) {
-        for hwnd in &self.entries.borrow()[self.selected.get()].windows {
+        // Those that wait out of the screen, in stage mode or in another space, are already away.
+        for hwnd in self.entries.borrow()[self.selected.get()].windows.iter().filter(|h| tasks::is_on_screen(**h)) {
             tasks::minimize(*hwnd);
         }
     }

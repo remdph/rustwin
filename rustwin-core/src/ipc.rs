@@ -4,7 +4,7 @@ use std::sync::OnceLock;
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, HWND_BROADCAST, PostMessageW, RegisterWindowMessageW, SMTO_ABORTIFHUNG, SMTO_NORMAL, SendMessageTimeoutW, WM_NULL,
+    ASFW_ANY, AllowSetForegroundWindow, FindWindowW, HWND_BROADCAST, PostMessageW, RegisterWindowMessageW, SMTO_ABORTIFHUNG, SMTO_NORMAL, SendMessageTimeoutW, WM_NULL,
     WM_COPYDATA,
 };
 use windows::core::{PCWSTR, w};
@@ -55,6 +55,9 @@ pub enum SpacesOrder {
     Aside = 18,
     /// In stage mode, take a window to the side. `lParam` is the window.
     PutAway = 19,
+    /// Bring one that was minimized in stage mode, and waits at the side. `lParam` is the window. Whoever sends it knows by
+    /// the answer whether it was one of those.
+    Bring = 20,
     /// Go straight to one of the first spaces.
     To1 = 21,
     To2 = 22,
@@ -69,7 +72,7 @@ impl SpacesOrder {
         let all = [
             Self::Overview, Self::Previous, Self::Next, Self::New, Self::Remove, Self::SendPrevious, Self::SendNext, Self::TileLeft,
             Self::TileRight, Self::TileUp, Self::TileDown, Self::Fill, Self::Restore, Self::To1, Self::To2, Self::To3, Self::To4, Self::To5,
-            Self::To6, Self::Stage, Self::Desktop, Self::Aside, Self::PutAway,
+            Self::To6, Self::Stage, Self::Desktop, Self::Aside, Self::PutAway, Self::Bring,
         ];
         all.into_iter().find(|o| *o as usize == w.0)
     }
@@ -290,6 +293,18 @@ pub fn wake_now(window: HWND) {
             SendMessageTimeoutW(window, WM_NULL, WPARAM(0), LPARAM(0), SMTO_NORMAL, 400, None);
         }
     }
+}
+
+/// Asks RustWin Spaces for a window that is minimized. It returns whether Spaces brings it, because it was waiting at the
+/// side: with anybody else it would be seen in its place before everything else moves.
+pub fn bring(window: HWND) -> bool {
+    let Some(spaces) = find(SPACES_CLASS) else { return false };
+    let mut answer = 0;
+    unsafe {
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
+        SendMessageTimeoutW(spaces, spaces_message(), WPARAM(SpacesOrder::Bring as usize), LPARAM(window.0 as isize), SMTO_ABORTIFHUNG, 200, Some(&mut answer));
+    }
+    answer == 1
 }
 
 /// From the supervisor to Desktop, in `WM_COPYDATA`: the processes that sleep now, which cannot say anything themselves.

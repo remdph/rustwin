@@ -8,6 +8,10 @@
 //!     adopta (p. ej. suelta el Win que pasó y pulsa Ctrl en su lugar).
 //!   * El resto de teclas se atribuyen al teclado de los modificadores que haya
 //!     pulsados o, si no hay ninguno, al último teclado confirmado por Raw Input.
+//!
+//! Si el equipo va cargado, Windows no espera al hook y la tecla le llega sin que
+//! este la haya visto. Su Raw Input llega igual, y sin nadie que lo espere: así se
+//! sabe, y se pone al día lo que haga falta.
 
 use crate::engine::{Engine, Out, Vk, phys_bit, vk};
 use std::collections::VecDeque;
@@ -111,6 +115,8 @@ pub struct Router {
     owner: [Owner; 256],
     /// Lo que cada tecla en manos del motor es para él.
     alias: [Vk; 256],
+    /// Por dónde llega cada tecla en manos del motor: su código de escaneo, y si es extendida.
+    code: [u16; 256],
     /// Modificadores pulsados en otro teclado (bits de `phys_bit`).
     other_mods: u8,
     pending: VecDeque<Pend>,
@@ -125,6 +131,7 @@ impl Router {
             swap: Swap::None,
             owner: [Owner::None; 256],
             alias: std::array::from_fn(|i| i as Vk),
+            code: [0; 256],
             other_mods: 0,
             pending: VecDeque::with_capacity(PEND_MAX),
             fake: Fake::None,
@@ -153,7 +160,8 @@ impl Router {
     fn forget(&mut self) {
         self.owner = [Owner::None; 256];
         self.other_mods = 0;
-        self.pending.clear();
+        // Su Raw Input aún puede llegar, y no es el de una tecla que el gancho no viera.
+        self.pending.iter_mut().for_each(|p| p.decide = false);
         self.fake = Fake::None;
     }
 
@@ -172,7 +180,7 @@ impl Router {
             && let Some(p) = self.pending.pop_front() {
                 self.orphan(p);
             }
-        self.pending.push_back(Pend { vk: v, scan: scan as u8, ext, down, time, decide });
+        self.pending.push_back(Pend { vk: v, scan: scan as u8, ext: ext && !only_in_hook(v), down, time, decide });
     }
 
     /// Nunca llegó el Raw Input de `p`.
@@ -220,6 +228,7 @@ impl Router {
                 self.fake = Fake::Mac;
             }
             self.alias[i] = self.meaning(p.vk);
+            self.code[i] = code(p.scan as u16, p.ext);
             self.engine.adopt_mod(p.vk, self.alias[i], p.time, fake, out);
         } else {
             self.owner[i] = Owner::Other;
@@ -277,6 +286,7 @@ impl Router {
                     Dev::Mac => {
                         self.owner[i] = Owner::Engine;
                         self.alias[i] = self.meaning(v);
+                        self.code[i] = code(scan as u16 & 0xFF, ext && !only_in_hook(v));
                         self.engine.handle(self.alias[i], scan, ext, true, time, out)
                     }
                     Dev::Other => {
@@ -295,25 +305,79 @@ impl Router {
     }
 
     /// Raw Input de un teclado físico (llega justo después del hook de la
-    /// misma tecla, si el hook la dejó pasar).
-    pub fn on_raw(&mut self, dev: Dev, make: u16, e0: bool, brk: bool, out: &mut Vec<Out>) {
+    /// misma tecla, si el hook la dejó pasar). Devuelve `true` si el hook no la vio.
+    pub fn on_raw(&mut self, dev: Dev, make: u16, e0: bool, brk: bool, time: u32, out: &mut Vec<Out>) -> bool {
         self.cur = dev;
         let found = self
             .pending
             .iter()
             .position(|p| p.scan as u16 == make && p.ext == e0 && p.down != brk);
-        let Some(n) = found else { return };
+        let Some(n) = found else { return self.engine.active() && self.unheard(dev, make, e0, brk, time, out) };
         // Los anteriores sin Raw Input se los tragó otro programa.
         for _ in 0..n {
             if let Some(p) = self.pending.pop_front() {
                 self.orphan(p);
             }
         }
-        let Some(p) = self.pending.pop_front() else { return };
-        if p.decide && self.owner[p.vk as usize] == Owner::Pending {
+        if let Some(p) = self.pending.pop_front()
+            && p.decide
+            && self.owner[p.vk as usize] == Owner::Pending
+        {
             self.resolve(p, dev, out);
         }
+        false
     }
+
+    /// Una tecla que llegó a Windows sin pasar por el hook.
+    fn unheard(&mut self, dev: Dev, make: u16, e0: bool, brk: bool, time: u32, out: &mut Vec<Out>) -> bool {
+        let modifier = modifier(make, e0);
+        // Las de relleno con las que algunos teclados rodean a otras no las ve nunca.
+        if modifier.is_none() && matches!((make, e0), (0x2A | 0x36, true) | (0 | 0xFF, _)) {
+            return false;
+        }
+        if brk {
+            // Windows la soltó, pero no lo que se puso en su lugar.
+            let held = (0..256).find(|i| self.owner[*i] == Owner::Engine && self.code[*i] == code(make, e0));
+            if let Some(i) = held {
+                self.owner[i] = Owner::None;
+                self.engine.handle(self.alias[i], make as u32, e0, false, time, out);
+            } else if let Some(v) = modifier {
+                self.owner[v as usize] = Owner::None;
+                self.other_mods &= !phys_bit(v);
+            }
+            return true;
+        }
+        match modifier {
+            // Está pulsado en Windows tal cual, también si era una repetición del que ya se había cambiado.
+            Some(v) => self.resolve(Pend { vk: v, scan: make as u8, ext: e0, down: true, time, decide: true }, dev, out),
+            None => self.engine.foreign_activity(),
+        }
+        true
+    }
+}
+
+/// Teclas que el hook da por extendidas, aunque el teclado y su Raw Input no digan que lo sean.
+fn only_in_hook(v: Vk) -> bool {
+    matches!(v, vk::RSHIFT | vk::NUMLOCK)
+}
+
+fn code(scan: u16, ext: bool) -> u16 {
+    scan | (ext as u16) << 8
+}
+
+/// El modificador que manda un código de escaneo.
+fn modifier(make: u16, e0: bool) -> Option<Vk> {
+    Some(match (make, e0) {
+        (0x1D, false) => vk::LCONTROL,
+        (0x1D, true) => vk::RCONTROL,
+        (0x2A, false) => vk::LSHIFT,
+        (0x36, false) => vk::RSHIFT,
+        (0x38, false) => vk::LMENU,
+        (0x38, true) => vk::RMENU,
+        (0x5B, true) => vk::LWIN,
+        (0x5C, true) => vk::RWIN,
+        _ => return None,
+    })
 }
 
 #[cfg(test)]
@@ -334,6 +398,7 @@ mod tests {
             vk::LCONTROL => (0x1D, false),
             vk::LSHIFT => (0x2A, false),
             vk::RSHIFT => (0x36, false),
+            vk::NUMLOCK => (0x45, false),
             vk::LEFT => (0x4B, true),
             vk::F4 => (0x3E, false),
             vk::F5 => (0x3F, false),
@@ -369,9 +434,9 @@ mod tests {
             self.t += 10;
             let (s, e) = sc(v);
             let mut o = vec![];
-            let sw = self.r.on_key(v, s, e, down, self.t, &mut o);
+            let sw = self.r.on_key(v, s, e || only_in_hook(v), down, self.t, &mut o);
             if !sw {
-                self.r.on_raw(dev, s as u16, e, !down, &mut o);
+                assert!(!self.r.on_raw(dev, s as u16, e, !down, self.t, &mut o));
             }
             (sw, Self::fmt(&o))
         }
@@ -380,6 +445,14 @@ mod tests {
         }
         fn oth(&mut self, v: Vk, down: bool) -> (bool, Vec<String>) {
             self.ev(Dev::Other, v, down)
+        }
+        /// Una pulsación que el hook no llegó a ver: solo su Raw Input.
+        fn unheard(&mut self, v: Vk, down: bool) -> Vec<String> {
+            self.t += 10;
+            let (s, e) = sc(v);
+            let mut o = vec![];
+            assert!(self.r.on_raw(Dev::Mac, s as u16, e, !down, self.t, &mut o));
+            Self::fmt(&o)
         }
         /// Ctrl falso de AltGr (sin Raw Input propio).
         fn fake(&mut self, down: bool) -> bool {
@@ -404,10 +477,23 @@ mod tests {
     }
 
     #[test]
-    fn mac_cmd_tap_still_opens_start() {
+    fn mac_cmd_alone_does_nothing() {
         let mut t = T::new();
         t.mac(vk::LWIN, true);
-        assert_eq!(t.mac(vk::LWIN, false), (true, s(&["-A2", "+5B", "-5B"])));
+        assert_eq!(t.mac(vk::LWIN, false), (true, s(&["-A2"])));
+    }
+
+    #[test]
+    fn option_and_cmd_open_the_applications_on_any_keyboard() {
+        for swap in [Swap::None, Swap::Left, Swap::Both] {
+            for keys in [[vk::LMENU, vk::LWIN], [vk::LWIN, vk::LMENU]] {
+                let mut t = T::new();
+                t.r.swap = swap;
+                keys.iter().for_each(|k| drop(t.mac(*k, true)));
+                let said = keys.map(|k| t.mac(k, false).1).concat();
+                assert_eq!(said.iter().filter(|o| *o == "Apps").count(), 1, "{swap:?} {keys:x?} {said:?}");
+            }
+        }
     }
 
     /// Secuencia exacta del debug.log (líneas 24846 y 25116): el soltar del
@@ -520,6 +606,20 @@ mod tests {
         assert_eq!(t.mac(A, true), NONE);
         t.mac(A, false);
         assert_eq!(t.mac(vk::RSHIFT, false), (true, s(&["-A0"])));
+    }
+
+    /// Con la Mayús derecha, Cmd+Mayús+4 era Cmd+4: iba a otro escritorio.
+    #[test]
+    fn both_shifts_are_the_same_with_cmd() {
+        for shift in [vk::LSHIFT, vk::RSHIFT] {
+            let mut t = T::new();
+            t.mac(shift, true);
+            t.mac(vk::LWIN, true);
+            assert_eq!(t.mac(0x34, true), (true, s(&["CaptureArea"])), "{shift:x}");
+        }
+        // Bloq Num tampoco se da por perdida.
+        let mut t = T::new();
+        assert_eq!([t.mac(vk::NUMLOCK, true), t.mac(vk::NUMLOCK, false)], [NONE, NONE]);
     }
 
     #[test]
@@ -640,6 +740,9 @@ mod tests {
         assert_eq!(t.mac(vk::LWIN, false), (true, s(&["-5B"])));
         assert_eq!(t.mac(vk::LMENU, true), NONE);
         assert_eq!(t.mac(vk::LMENU, false), (true, s(&["-A4"])));
+        // Alt y Win juntas tampoco son nada nuestro.
+        assert_eq!([t.mac(vk::LMENU, true), t.mac(vk::LWIN, true)], [NONE, NONE]);
+        assert_eq!([t.mac(vk::LWIN, false), t.mac(vk::LMENU, false)].map(|r| r.1.contains(&"Apps".to_string())), [false, false]);
         assert_eq!(t.mac(vk::LCONTROL, true), NONE);
         assert_eq!(t.mac(C, true), NONE);
     }
@@ -665,6 +768,67 @@ mod tests {
         t.mac(vk::LWIN, false);
         t.r.adapt(windows(), Swap::Both);
         assert!(!t.r.engine.options.mac);
+    }
+
+    #[test]
+    fn a_modifier_that_the_hook_did_not_see_is_taken_all_the_same() {
+        let mut t = T::new();
+        t.r.swap = Swap::Both;
+        // Alt llegó a Windows tal cual. Sin esto, Alt+C no copiaría.
+        assert_eq!(t.unheard(vk::LMENU, true), s(&["+E8", "-E8", "-A4", "+A2"]));
+        assert_eq!(t.mac(C, true), NONE);
+        assert_eq!(t.mac(C, false), NONE);
+        assert_eq!(t.mac(vk::LMENU, false), (true, s(&["-A2"])));
+    }
+
+    #[test]
+    fn a_modifier_whose_end_the_hook_did_not_see_does_not_stay_held() {
+        let mut t = T::new();
+        t.mac(vk::LWIN, true);
+        t.mac(C, true);
+        t.mac(C, false);
+        assert_eq!(t.unheard(vk::LWIN, false), s(&["-A2"]));
+        assert_eq!(t.mac(C, true), NONE);
+        assert!(!t.r.engine.mods_held());
+    }
+
+    #[test]
+    fn a_repetition_that_the_hook_did_not_see_leaves_nothing_held_in_windows() {
+        let mut t = T::new();
+        t.mac(vk::LWIN, true);
+        // Windows recibió otro Win, además del Ctrl que hay en su lugar.
+        assert_eq!(t.unheard(vk::LWIN, true), s(&["+E8", "-E8", "-5B"]));
+        assert_eq!(t.mac(vk::TAB, true), (true, s(&["-A2", "+A4", "+09"])));
+        t.mac(vk::TAB, false);
+        assert_eq!(t.mac(vk::LWIN, false), (true, s(&["-A4"])));
+    }
+
+    #[test]
+    fn a_key_whose_end_the_hook_did_not_see_is_let_go() {
+        let mut t = T::new();
+        t.mac(vk::LMENU, true);
+        assert_eq!(t.mac(vk::LEFT, true).1.last().unwrap(), "+25");
+        assert_eq!(t.unheard(vk::LEFT, false), s(&["-25"]));
+        t.mac(vk::LMENU, false);
+        // Las que Windows ya tiene como son no necesitan nada.
+        assert_eq!([t.unheard(A, true), t.unheard(A, false)], [NONE.1, NONE.1]);
+        assert_eq!(t.mac(A, true), NONE);
+    }
+
+    #[test]
+    fn what_the_hook_never_sees_is_not_missed() {
+        let mut t = T::new();
+        let mut o = vec![];
+        // Las teclas de relleno de Impr Pant.
+        assert!(!t.r.on_raw(Dev::Mac, 0x2A, true, false, t.t, &mut o));
+        // Una que pasó justo antes de soltarlo todo.
+        assert!(!t.r.on_key(vk::LWIN, 0x5B, true, true, t.t, &mut o));
+        t.r.reset(&mut o);
+        assert!(!t.r.on_raw(Dev::Mac, 0x5B, true, false, t.t, &mut o));
+        // En un juego no se toca nada.
+        t.r.set_excluded(true, &mut o);
+        assert!(!t.r.on_raw(Dev::Mac, 0x5B, true, false, t.t, &mut o));
+        assert!(o.is_empty());
     }
 
     #[test]

@@ -23,12 +23,11 @@ use rustwin_core::fade;
 use rustwin_core::gfx::{self, Bitmap, Canvas, Pixels, RectF, TextLayout, contains, rect};
 use rustwin_core::i18n::{fill, tr};
 use rustwin_core::openers;
-use rustwin_core::theme::Color;
+use rustwin_core::theme::{Color, Corners};
 use rustwin_core::ui::{Align, Event, Ui, id};
 use rustwin_core::win::*;
-use rustwin_core::{frame, ipc, log, preview, process};
+use rustwin_core::{frame, ipc, log, material, preview, process};
 use windows::Win32::Foundation::{HMODULE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
-use windows::Win32::Graphics::Dwm::*;
 use windows::Win32::Graphics::Gdi::{InvalidateRect, ScreenToClient, ValidateRect};
 use windows::Win32::Media::MediaFoundation::*;
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
@@ -163,8 +162,6 @@ impl Look {
         });
         unsafe {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, Rc::into_raw(look.clone()) as isize);
-            let round = DWMWCP_ROUND;
-            let _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, (&raw const round).cast(), 4);
             let _ = SetWindowPos(hwnd, None, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         }
         look.stage.bare.set(true);
@@ -176,11 +173,19 @@ impl Look {
         self.skin.borrow().clone()
     }
 
+    /// The corners that the user wants, and none when it fills the screen.
+    fn bend(&self) {
+        if let Some(skin) = &*self.skin.borrow() {
+            material::round_bare(self.hwnd, if self.full.get().is_some() { Corners::Square } else { skin.theme.window.corners });
+        }
+    }
+
     fn build(&self) -> Result<()> {
         self.skin.replace(None);
         let skin = Skin::new(self.hwnd, self.client())?;
         self.stage.forget_bitmaps(&skin.gfx);
         self.skin.replace(Some(Rc::new(skin)));
+        self.bend();
         self.invalidate();
         Ok(())
     }
@@ -488,9 +493,8 @@ impl Look {
                 self.monitor().rect
             }
         };
-        let square = if self.full.get().is_some() { DWMWCP_DONOTROUND } else { DWMWCP_ROUND };
+        self.bend();
         unsafe {
-            let _ = DwmSetWindowAttribute(self.hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, (&raw const square).cast(), 4);
             let _ = SetWindowPos(self.hwnd, None, to.left, to.top, width(&to), height(&to), SWP_NOZORDER);
         }
         self.invalidate();

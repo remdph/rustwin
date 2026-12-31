@@ -579,8 +579,7 @@ Colours of programs	Colores de los programas	プログラムの色
 Columns	Columnas	列
 Command Prompt	Símbolo del sistema	コマンド プロンプト
 Command and Option with arrows and delete	Cmd y Option con flechas y borrar	Cmd と Option を矢印キーと削除に使用
-Command on its own opens the applications	Cmd por sí sola abre las aplicaciones	Cmd 単独でアプリを開く
-Command+1 to 6, Command+Shift+arrows and Control+arrows change desktop	Cmd+1 a 6, Cmd+Mayús+flechas y Control+flechas cambian de escritorio	Cmd+1 から 6、Cmd+Shift+矢印、Control+矢印でデスクトップを切り替え
+Command+1 to 6 and Control+arrows change desktop	Cmd+1 a 6 y Control+flechas cambian de escritorio	Cmd+1 から 6、Control+矢印でデスクトップを切り替え
 Command+Q, M and H	Cmd+Q, M y H	Cmd+Q、M、H
 Command+Shift+3, 4 and 5	Cmd+Mayús+3, 4 y 5	Cmd+Shift+3、4、5
 Command, or Windows	Cmd, o Windows	Cmd、または Windows
@@ -595,6 +594,7 @@ Copy the path	Copiar la ruta	パスをコピー
 Copy the whole screen	Copiar toda la pantalla	画面全体をコピー
 Corner radius	Radio de las esquinas	角の丸み
 Corner that shows the desktop	Esquina que muestra el escritorio	デスクトップを表示する角
+Corners of all the windows	Esquinas de todas las ventanas	すべてのウィンドウの角
 Count down before starting	Cuenta atrás antes de empezar	開始前にカウントダウン
 Cross	Cruz	十字
 Ctrl+Alt and the arrows	Ctrl+Alt y las flechas	Ctrl+Alt と矢印キー
@@ -801,6 +801,7 @@ Open the monitor	Abrir el monitor	モニターを開く
 Open the terminal	Abrir la terminal	ターミナルを開く
 Opening	Abrir	開く
 Opens in	Se abre en	開く場所
+Option and Command together open the applications	Option y Cmd juntas abren las aplicaciones	Option と Cmd を同時に押すとアプリ一覧を開く
 Option types the symbols of macOS	Option escribe los símbolos de macOS	Option で macOS の記号を入力
 Option under the pointer	Opción bajo el puntero	ポインターの下の項目
 Order inside folders	Orden dentro de las carpetas	フォルダー内の並び順
@@ -848,6 +849,7 @@ Right	Derecha	右
 Right Option of Apple keyboards	Option derecha de los teclados de Apple	Apple キーボードの右 Option
 Rotate to the left	Girar a la izquierda	左に回転
 Rotate to the right	Girar a la derecha	右に回転
+Round	Redondas	丸い
 Row height	Alto de fila	行の高さ
 Rows	Filas	行
 Rule of thirds	Regla de los tercios	三分割法
@@ -904,6 +906,7 @@ Size of the text	Tamaño del texto	テキストのサイズ
 Size of what is typed	Tamaño de lo que se escribe	入力文字のサイズ
 Slide from one to another	Deslizarse de uno a otro	スライドして切り替え
 Slideshow: how long each one lasts	Presentación: lo que dura cada una	スライド ショー: 各画像の表示時間
+Slightly round	Poco redondas	少し丸い
 Small: to send it	Ligera: para enviarlo	軽量: 送信用
 Smallest	Mínima: pesa lo menos posible	最軽量: できるだけ容量を小さく
 Solarized Dark	Solarized Dark	Solarized Dark
@@ -923,6 +926,7 @@ Space per application	Espacio por aplicación	アプリごとの間隔
 Space per icon	Espacio por icono	アイコンごとの間隔
 Space per item	Espacio por elemento	項目ごとの間隔
 Special keys	Teclas especiales	特殊キー
+Square	Cuadradas	四角
 Square	Cuadrado	正方形
 Stage mode: one application in the middle, the others at the side	Modo escena: una aplicación en el centro y las demás a un lado	ステージ モード: 1つのアプリを中央に、他を側面に
 Start RustWin when signing in	Iniciar RustWin al iniciar sesión	サインイン時に RustWin を起動
@@ -1042,6 +1046,7 @@ Writing	Escribir	入力
 Yellow	Amarillo	黄
 macOS	macOS	macOS
 Accent colour	Color de énfasis	アクセント カラー
+Also those of other programs.	También las de otros programas.	ほかのプログラムのウィンドウも対象です。
 As Windows	Como Windows	Windows と同じ
 Colour of text and icons	Color del texto y los iconos	テキストとアイコンの色
 Corners	Esquinas	角
@@ -1154,6 +1159,7 @@ Notification settings	Ajustes de notificaciones	通知の設定
 now	ahora	たった今
 All the windows of an application at once	Todas las ventanas de una aplicación a la vez	アプリのすべてのウィンドウを一度に
 Click to update	Clic para actualizar	クリックして更新
+Clipboard history	Historial del portapapeles	クリップボードの履歴
 Close {}	Cerrar {}	{} を閉じる
 Desktop icons behind the windows	Iconos del escritorio detrás de las ventanas	ウィンドウの背後にあるデスクトップ アイコン
 Desktop {} of {}	Escritorio {} de {}	デスクトップ {} / {}
@@ -1234,6 +1240,13 @@ same time	misma hora	同じ時刻
 week {}	semana {}	{}週
 {} day ago	Hace {} día	{}日前
 {} days ago	Hace {} días	{}日前
+Clear all	Borrar todo	すべてクリア
+Clipboard	Portapapeles	クリップボード
+It is not there any more.	Ya no está ahí.	もうそこにはありません。
+What you copy will be here.	Aquí estará lo que copies.	コピーしたものがここに表示されます。
+line	línea	行
+lines	líneas	行
+{} and {} more	{} y {} más	{} とほか {} 個
 Arrange icons	Organizar iconos	アイコンの整列
 Change wallpaper…	Cambiar el fondo de pantalla…	壁紙の変更…
 Large icons	Iconos grandes	大アイコン
@@ -1283,7 +1296,6 @@ Turn on	Activar	オンにする
 Windows does not answer about it.	Windows no contesta sobre ella.	Windows から応答がありません。
 Windows hides the networks while location is off.	Windows esconde las redes con la ubicación apagada.	位置情報がオフの間、Windows はネットワークを表示しません。
 Without an address	Sin dirección	アドレスなし
-Clear all	Borrar todo	すべてクリア
 Do not disturb: they only arrive here.	No molestar: solo llegan aquí.	通知オフ: ここにのみ届きます。
 Notifications	Notificaciones	通知
 Show all	Ver todas	すべて表示
@@ -1478,6 +1490,7 @@ Back	Atrás	戻る
 Date modified	Fecha de modificación	更新日時
 Folders above	Carpetas de arriba	上位のフォルダー
 Forward	Adelante	進む
+Free space	Espacio libre	空き領域
 Location	Ubicación	場所
 New tab	Pestaña nueva	新しいタブ
 No items match your search.	Ningún elemento coincide con la búsqueda.	検索に一致する項目はありません。
@@ -1512,6 +1525,7 @@ Select all	Seleccionar todo	すべて選択
 Sort	Ordenar	並べ替え
 Sort by	Ordenar por	並べ替え
 Text document	Documento de texto	テキスト ドキュメント
+Tiles	Mosaicos	並べて表示
 Unpin from the sidebar	Desanclar del menú lateral	サイドバーから固定解除
 It closed without answering.	Se cerró sin contestar.	応答せずに終了しました。
 it is not installed.	no está instalado.	インストールされていません。
@@ -2372,8 +2386,6 @@ Use by default	Usar siempre	既定値として使用
 Windows calls it enhance pointer precision. In games it is better off.	Windows lo llama mejorar la precisión del puntero. En juegos es mejor apagarlo.	Windows では「ポインターの精度を高める」と呼ばれます。ゲームではオフにするのがおすすめです。
 document waiting	documento en espera	ドキュメントが待機中
 documents waiting	documentos en espera	ドキュメントが待機中
-line	línea	行
-lines	líneas	行
 Above	Encima	上
 Below	Debajo	下
 Brighter colours in films and games that have them.	Colores más vivos en películas y juegos que los tengan.	対応している映画やゲームで、より鮮やかな色を表示します。

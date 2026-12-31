@@ -3,7 +3,9 @@
 //! The real ones are put in their place behind, at once, so no program has to redraw or keep up.
 
 use crate::arrange::arrange;
+use crate::corners;
 use crate::model::{Id, MOST, Model};
+use crate::resting;
 use crate::sheet::{Card, Look, Pose, Poses, Sheet, Small};
 use crate::side::{Badge, icon_size, icons_at, shadow_of};
 use crate::windows_now::{has_painted, hwnd as window, id, loose, parts_of, rect_of, unpack};
@@ -15,8 +17,9 @@ use rustwin_core::backdrop::{self, Monitor, bounds, monitors};
 use rustwin_core::config::Config;
 use rustwin_core::gfx::{Bitmap, Canvas, Font, Gfx, RectF, Surface, contains, rect};
 use rustwin_core::i18n::tr;
+use rustwin_core::ipc::SpacesOrder;
 use rustwin_core::miniature::{self, ROUND, has_dark_title};
-use rustwin_core::{ipc, log};
+use rustwin_core::{fade, ipc, log};
 use rustwin_core::shadow::{self, Cast};
 use rustwin_core::theme::{self, Color, Theme};
 use rustwin_core::thumbnail::Thumbnail;
@@ -59,6 +62,34 @@ impl Mode {
     /// It ends by itself, with every window in its place.
     pub fn is_passing(self) -> bool {
         matches!(self, Self::Sliding | Self::Leaving | Self::Shifting)
+    }
+
+    /// It moves by itself, and can be asked for something else until the very end.
+    pub fn is_open(self) -> bool {
+        matches!(self, Self::Sliding | Self::Shifting)
+    }
+
+    /// Whether an order has to wait until what is on screen has gone. `ending`: everything is already in its place.
+    pub fn makes_wait(self, order: SpacesOrder, ending: bool) -> bool {
+        use SpacesOrder::*;
+        match order {
+            Overview => self.is_passing(),
+            Desktop | Aside | PutAway | Bring => false,
+            // The movement goes on to another space.
+            _ if self == Self::Sliding && (matches!(order, Previous | Next) || order.space().is_some()) => false,
+            _ => self.is_open() && ending,
+        }
+    }
+
+    /// Sets can change places: nothing moves, or they already do and go on from where they are.
+    pub fn takes_turns(self) -> bool {
+        matches!(self, Self::Hidden | Self::Shifting)
+    }
+
+    /// The user has gone to a window, of this space or not. Whether it can come at once: what moves takes another way if it
+    /// is of the same kind, and if not it ends first.
+    pub fn lets_come(self, from_this_space: bool) -> bool {
+        self.takes_turns() && from_this_space || matches!(self, Self::Hidden | Self::Sliding) && !from_this_space
     }
 }
 
@@ -221,6 +252,15 @@ pub struct Stage {
     free: Cell<RectF>,
     listener: Box<dyn Fn(Choice)>,
     seats: RefCell<Option<AskSeat>>,
+    /// How many times something has begun to move, or has taken another way.
+    turns: Cell<u32>,
+    /// What is behind begins to be seen.
+    fading: Cell<bool>,
+    /// The sides show again what was on its way to them.
+    given: Cell<bool>,
+    /// The pictures of the last change in stage mode. Making them again takes longer than anything else, and the user would
+    /// wait for it each time.
+    rested: RefCell<Vec<Item>>,
 }
 
 impl Stage {
@@ -261,6 +301,10 @@ impl Stage {
             free: Cell::default(),
             listener,
             seats: RefCell::default(),
+            turns: Cell::default(),
+            fading: Cell::default(),
+            given: Cell::default(),
+            rested: RefCell::default(),
         });
         unsafe { SetWindowLongPtrW(glass, GWLP_USERDATA, Rc::as_ptr(&stage) as isize) };
         Ok(stage)
@@ -278,6 +322,7 @@ impl Stage {
     /// Everything that depends on the screen, the theme or the wallpaper is made again the next time.
     pub fn forget_looks(&self) {
         if self.mode.get() == Mode::Hidden {
+            self.rested.replace(Vec::new());
             self.view.replace(None);
         }
     }
@@ -338,6 +383,7 @@ impl Stage {
         let fonts = self.monitors.borrow().iter().map(|m| Fonts::new(&gfx, &theme, m.scale)).collect::<Result<Vec<_>>>()?;
         let (w, h) = (width(&whole) as u32, height(&whole) as u32);
         // The window can only show one tree, so the one before goes first.
+        self.rested.replace(Vec::new());
         self.view.replace(None);
         let mut surface = Surface::detached(&gfx, w, h, true)?;
         let made = Sheet::new(&gfx, self.glass, &surface, false, &self.places(), MOST);
@@ -386,8 +432,8 @@ impl Stage {
     /// Takes a picture of every window of every space. The ones in `before` that are still good stay: Windows takes a
     /// moment to have something in a new one, and what is already on screen would blink.
     ///
-    /// Only of those that are `wanted`, by their handle.
-    fn collect(&self, model: &Model, minis: bool, held: Option<Id>, mut before: Vec<Item>, wanted: impl Fn(Id) -> bool) {
+    /// Only of those that are `wanted`, by their handle. Returns those that were not needed.
+    fn collect(&self, model: &Model, minis: bool, held: Option<Id>, mut before: Vec<Item>, wanted: impl Fn(Id) -> bool) -> Vec<Item> {
         self.items.replace(Vec::new());
         let view = self.view.borrow();
         let sheet = view.as_ref().and_then(|v| v.sheet.as_ref());
@@ -452,7 +498,8 @@ impl Stage {
                 monitor,
                 place,
                 seen: now,
-                resizes: false,
+                // Its picture is of another size once it is not minimized.
+                resizes: resting::is_resting(part),
                 held: is_held,
                 home,
                 shown: home,
@@ -467,7 +514,7 @@ impl Stage {
                 cut,
                 picture,
                 shadow,
-                flat: unsafe { IsZoomed(part) }.as_bool(),
+                flat: resting::is_zoomed(part),
                 small,
             });
         }
@@ -507,6 +554,7 @@ impl Stage {
         }
         self.items.replace(items);
         self.count.set(model.spaces.len());
+        before
     }
 
     /// Puts on top of the others the window that will be in use: the one asked for, or the first of a space.
@@ -548,8 +596,17 @@ impl Stage {
         self.rising.set(false);
     }
 
+    /// While windows change places by themselves the real ones are already there, behind, and the user does not have to wait
+    /// for the end to use them.
+    fn let_through(&self, on: bool) {
+        for hwnd in [self.back, self.glass] {
+            fade::let_through(hwnd, on);
+        }
+    }
+
     /// Covers the screen with a picture of it, so that the real windows can move behind.
     fn cover(&self) {
+        self.let_through(self.mode.get().is_open());
         let shell = unsafe { GetShellWindow() };
         if let Some(sheet) = self.view.borrow_mut().as_mut().and_then(|v| v.sheet.as_mut()) {
             if let Err(e) = sheet.show_desktop(shell, &self.places()) {
@@ -583,6 +640,7 @@ impl Stage {
             self.open.set(0.0);
             self.cover();
         }
+        self.come_back();
         self.goal.set(to as f32);
         self.clock.wake();
         Ok(())
@@ -591,17 +649,24 @@ impl Stage {
     /// In stage mode, sets change places: each window goes from its pose in `from`, or from its place if it has none, to
     /// that in `to`. `front` are those that will be over the others, the first one over all, and `places` those that get
     /// another place. `involved` are those that move, and those that are seen in the middle.
-    pub fn swap(&self, model: &Model, from: &Poses, to: &Poses, front: &[Id], places: &[(Id, RECT)], involved: impl Fn(Id) -> bool) -> Result<()> {
+    ///
+    /// If they were already changing places, each one goes on from where it is and as fast as it was. Returns whether some
+    /// have joined then, whose pictures are not there yet.
+    pub fn swap(&self, model: &Model, from: &Poses, to: &Poses, front: &[Id], places: &[(Id, RECT)], involved: impl Fn(Id) -> bool) -> Result<bool> {
         let begins = self.mode.get() == Mode::Hidden;
         if !begins && self.mode.get() != Mode::Shifting {
-            return Ok(()); // Whatever is on screen ends with every window in its place.
+            return Ok(false); // Whatever is on screen ends with every window in its place.
         }
-        let before = self.items.take();
+        self.come_back();
+        let mut before = self.items.take();
         let kept: Vec<Moving> = before.iter().map(Item::moving).collect();
         if begins {
             self.prepare()?;
         }
-        self.collect(model, false, None, before, |id| involved(id) || kept.iter().any(|k| k.part == window(id)));
+        before.extend(self.rested.take());
+        let again: Vec<HWND> = before.iter().map(|i| i.part).collect();
+        let rest = self.collect(model, false, None, before, |id| involved(id) || kept.iter().any(|k| k.part == window(id)));
+        self.rest_for_later(rest);
         self.at.set(Spring::at(model.current as f32));
         self.goal.set(model.current as f32);
         self.open.set(0.0);
@@ -613,9 +678,16 @@ impl Stage {
             }
         }
         self.rest(to, false);
+        // The sides had them already.
+        let given = self.given.take();
+        let mut joined = given && !begins;
         for item in self.items.borrow_mut().iter_mut() {
-            if let Some(k) = kept.iter().find(|k| k.part == item.part) {
-                (item.shown, item.sides, item.pose, item.used) = (k.shown, k.sides, k.pose, k.used);
+            if let (true, Picture::Card(card)) = (again.contains(&item.part), &item.picture) {
+                card.show(true);
+            }
+            match kept.iter().find(|k| k.part == item.part) {
+                Some(k) => (item.shown, item.sides, item.pose, item.used) = (k.shown, k.sides, k.pose, k.used),
+                None => joined |= !begins,
             }
         }
         front.iter().rev().for_each(|id| self.crown(model.current, Some(*id)));
@@ -624,7 +696,24 @@ impl Stage {
             self.cover();
         }
         self.clock.wake();
-        Ok(())
+        Ok(joined)
+    }
+
+    /// Goes on moving for a moment, until the pictures of those that have just joined are on screen. Who has them somewhere
+    /// else keeps them there meanwhile.
+    pub fn go_on(&self) {
+        for _ in 0..2 {
+            self.step();
+            self.keep_up();
+            self.place_pictures();
+            let _ = unsafe { DwmFlush() };
+        }
+    }
+
+    fn rest_for_later(&self, items: Vec<Item>) {
+        let mut rested = self.rested.borrow_mut();
+        rested.extend(items);
+        rested.retain(|i| unsafe { IsWindow(Some(i.part)) }.as_bool());
     }
 
     /// Where windows are when nothing else moves them: in their place, or at the side in stage mode. It is where they are
@@ -675,6 +764,7 @@ impl Stage {
             }
         }
         sheet.commit();
+        self.given.set(true);
     }
 
     /// How a window is seen now on screen, while sets change places.
@@ -780,6 +870,7 @@ impl Stage {
         self.crown(to, front);
         self.goal.set(to as f32);
         self.mode.set(Mode::Leaving);
+        self.let_through(true);
         self.tell_dock(false);
         self.hover.set(None);
         self.rest(poses, false);
@@ -892,7 +983,7 @@ impl Stage {
         if self.running.replace(true) {
             return;
         }
-        MOVING.set(true);
+        let before = MOVING.replace(true);
         let (start, mut frames) = (Instant::now(), 0);
         #[cfg(debug_assertions)]
         let (mut worst, mut last) = (0u128, Instant::now());
@@ -920,7 +1011,7 @@ impl Stage {
         log!("FRAMES {frames} in {} ms, the longest {worst} ms, {:?}", start.elapsed().as_millis(), self.mode.get());
         miniature::keep_pace(frames, start.elapsed());
         self.running.set(false);
-        MOVING.set(false);
+        MOVING.set(before);
     }
 
     /// For what begins here and not in who owns this. If the user goes to a space before it stops, whoever answers
@@ -949,7 +1040,7 @@ impl Stage {
         let view = self.view.borrow();
         let sheet = view.as_ref().and_then(|v| v.sheet.as_ref());
         for item in self.items.borrow_mut().iter_mut() {
-            let (now, zoomed) = (rect_of(item.part), unsafe { IsZoomed(item.part) }.as_bool());
+            let (now, zoomed) = (rect_of(item.part), resting::is_zoomed(item.part));
             item.resizes |= self.mode.get() == Mode::Shifting && (width(&now), height(&now)) != (width(&item.seen), height(&item.seen));
             // Windows 11 cuts the others always in the same way.
             if is_windows_11() && !item.held && !zoomed && !item.resizes {
@@ -1445,7 +1536,46 @@ impl Stage {
         }
     }
 
+    /// Attends what has come while what moved is already in its place. Returns false if something has moved again since then:
+    /// whoever began it has ended it too, and there is nothing left to do.
+    pub fn attend(&self) -> bool {
+        let before = self.turns.get();
+        pump() && self.turns.get() == before && self.is_shown()
+    }
+
+    /// Something moves, or goes another way. If the stage was already leaving, it is all there again.
+    fn come_back(&self) {
+        self.turns.set(self.turns.get().wrapping_add(1));
+        if self.fading.take() {
+            self.fade(1.0);
+            // The one behind is black.
+            let _ = unsafe { DwmFlush() };
+            self.raise(true);
+        }
+    }
+
+    fn fade(&self, much: f32) {
+        if let Some(sheet) = self.view.borrow().as_ref().and_then(|v| v.sheet.as_ref()) {
+            sheet.fade(much);
+            sheet.commit();
+        }
+    }
+
     pub fn hide(&self) {
+        self.leave_screen(false);
+    }
+
+    /// The same once everything is in its place. The user may already want something else, and does not have to wait.
+    pub fn end(&self) {
+        self.leave_screen(true);
+    }
+
+    fn leave_screen(&self, attends: bool) {
+        // Whether to go on.
+        let wait = || {
+            let _ = unsafe { DwmFlush() };
+            !attends || self.attend()
+        };
         let mode = self.mode.get();
         self.drag.set(None);
         // One that the user is holding goes on moving, and its picture would be left behind.
@@ -1456,35 +1586,44 @@ impl Stage {
             self.keep_up();
             self.place_pictures();
             for _ in 0..2 {
-                let _ = unsafe { DwmFlush() };
+                if !wait() {
+                    return;
+                }
             }
         }
-        self.dropped.set(None);
-        self.mode.set(Mode::Hidden);
-        self.tell_dock(false);
-        if mode.is_passing()
-            && !at_once
-            && let Some(sheet) = self.view.borrow().as_ref().and_then(|v| v.sheet.as_ref())
-        {
+        if !attends {
+            self.mode.set(Mode::Hidden);
+        }
+        if mode.is_passing() && !at_once && self.has_sheet() {
             // The real windows are already behind, in the same place. What little is different, such as a shadow that
             // Windows draws in its own way, comes little by little.
             const STEPS: i32 = 6;
-            unsafe {
-                let _ = ShowWindow(self.back, SW_HIDE);
-                // Until it has really gone: it is black, and the whole screen would be darker for a moment.
-                let _ = DwmFlush();
+            self.fading.set(true);
+            let _ = unsafe { ShowWindow(self.back, SW_HIDE) };
+            // Until it has really gone: it is black, and the whole screen would be darker for a moment.
+            if !wait() {
+                return;
             }
             for step in 1..=STEPS {
-                sheet.fade(1.0 - step as f32 / STEPS as f32);
-                sheet.commit();
-                let _ = unsafe { DwmFlush() };
+                self.fade(1.0 - step as f32 / STEPS as f32);
+                if !wait() {
+                    return;
+                }
             }
+            self.fading.set(false);
         }
+        self.dropped.set(None);
+        self.given.set(false);
+        self.mode.set(Mode::Hidden);
+        self.tell_dock(false);
         unsafe {
             let _ = ShowWindow(self.glass, SW_HIDE);
             let _ = ShowWindow(self.back, SW_HIDE);
         }
-        self.items.replace(Vec::new());
+        let items = self.items.take();
+        if mode == Mode::Shifting && self.has_sheet() {
+            self.rest_for_later(items);
+        }
         self.landed.replace(None);
         self.desktop.replace(Vec::new());
         self.open.set(0.0);
@@ -1730,8 +1869,8 @@ fn badge_at(r: &RectF, scale: f32, much: f32) -> (f32, f32) {
 /// would look like broken ones.
 fn bend(item: &Item, r: &RectF) -> f32 {
     match item.shadow {
-        Some((scale, _)) if is_windows_11() => 8.0 * scale * item.zoom(r).max(0.25) * if item.flat { item.smallness(r) } else { 1.0 },
-        _ => 0.0,
+        Some((scale, _)) => corners::curve() * scale * item.zoom(r).max(0.25) * if item.flat { item.smallness(r) } else { 1.0 },
+        None => 0.0,
     }
 }
 
@@ -1786,11 +1925,17 @@ fn left_out(all: i32, picture: i32, first: i32, last: i32) -> (i32, i32) {
 /// A maximized window is larger than its place, with its border out of it. Windows cuts some of it while it is on
 /// screen, and nothing when it is away, so the picture has to be cut here if `cuts`: that is the second result.
 pub fn pictured(part: HWND, place: &RECT, now: &RECT, size: (i32, i32), cuts: bool) -> (RECT, Option<RECT>) {
-    let frame = visible_frame(part).unwrap_or(*now);
+    let frame = resting::frame_of(part).unwrap_or(*now);
+    if resting::is_resting(part) && size == (width(now), height(now)) && frame != *now {
+        // Windows 10 gives all of it then, with the borders that are not seen.
+        let cut = RECT { left: frame.left - now.left, top: frame.top - now.top, right: frame.right - now.left, bottom: frame.bottom - now.top };
+        let seen = RECT { left: place.left + cut.left, top: place.top + cut.top, right: place.left + cut.right, bottom: place.top + cut.bottom };
+        return if cuts { (seen, Some(cut)) } else { (*place, None) };
+    }
     let (left, right) = left_out(width(now), size.0, frame.left - now.left, now.right - frame.right);
     let (top, bottom) = left_out(height(now), size.1, frame.top - now.top, now.bottom - frame.bottom);
     let whole = RECT { left: place.left + left, top: place.top + top, right: place.right - right, bottom: place.bottom - bottom };
-    if !cuts || !unsafe { IsZoomed(part) }.as_bool() {
+    if !cuts || !resting::is_zoomed(part) {
         return (whole, None);
     }
     let list = monitors();
@@ -1839,8 +1984,8 @@ pub fn sets_the_pace() -> bool {
     MOVING.get()
 }
 
-pub fn set_the_pace(on: bool) {
-    MOVING.set(on);
+pub fn set_the_pace(on: bool) -> bool {
+    MOVING.replace(on)
 }
 
 /// Attends what is waiting. Returns false when the program has to end.
@@ -2017,5 +2162,21 @@ mod tests {
         for (area, size) in [(r(0, 0, 1920, 900), (1920, 1080)), (r(1920, 0, 3840, 1080), (1920, 1080)), (r(0, 32, 1920, 1080), (1900, 1080))] {
             assert_eq!(cut_to(&whole, size, &area), (whole, None));
         }
+    }
+
+    #[test]
+    fn going_to_another_window_does_not_wait_for_the_same_kind_of_movement() {
+        use Mode::*;
+        let of = |here| [Hidden, Shifting, Sliding, Leaving].map(|m| m.lets_come(here));
+        assert_eq!(of(true), [true, true, false, false]);
+        assert_eq!(of(false), [true, false, true, false]);
+        // At the very end the rest waits for the screen to be free, and does not get lost.
+        let waits = |order| [(Hidden, true), (Shifting, false), (Shifting, true), (Sliding, false), (Sliding, true)].map(|(m, ending)| m.makes_wait(order, ending));
+        assert_eq!(waits(SpacesOrder::Overview), [false, true, true, true, true]);
+        assert_eq!(waits(SpacesOrder::Next), [false, false, true, false, false]);
+        assert_eq!(waits(SpacesOrder::TileLeft), [false, false, true, false, true]);
+        assert_eq!(waits(SpacesOrder::Aside), [false; 5]);
+        // Those stay until the user leaves them.
+        assert!([Overview, Beside].iter().all(|m| !m.lets_come(true) && !m.lets_come(false) && !m.takes_turns()));
     }
 }

@@ -94,6 +94,12 @@ pub fn hold(hwnd: HWND, much: f32) {
     set(hwnd, much);
 }
 
+/// For who only shows something over the windows: whether the mouse goes through it, to what is behind.
+pub fn let_through(hwnd: HWND, on: bool) {
+    see_through(hwnd, on);
+    set(hwnd, 1.0);
+}
+
 /// Whether the user has asked Windows for fewer animations.
 pub fn wanted() -> bool {
     let mut on = BOOL(1);

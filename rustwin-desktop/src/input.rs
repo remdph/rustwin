@@ -143,6 +143,8 @@ impl Input {
             Action::Lock => {
                 let _ = unsafe { LockWorkStation() };
             }
+            // In stage mode it goes to the side.
+            Action::Minimize if app::app().is_stage_on() && process::put_away(front) => {}
             Action::Minimize | Action::Hide | Action::HideOthers | Action::Quit => windows_of::perform(action, front),
             Action::ShowDesktop => app::app().show_desktop(),
             Action::Overview if app::app().is_shell() && process::ask_spaces(SpacesOrder::Overview) => {}

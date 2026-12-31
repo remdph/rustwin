@@ -239,15 +239,15 @@ pub const STATUS: &[Block] = &[
             looks("bar-shows", ("What it shows", "Qué muestra"), ("Each thing on its own, in the advanced mode.", "Cada cosa por separado, en el modo avanzado."), &[
                 (("Minimal", "Lo mínimo"), &[
                     (C, "bar.app_name", On(true)), (C, "bar.tray", On(false)), (C, "bar.input", On(false)), (C, "bar.network", On(true)),
-                    (C, "bar.volume", On(true)), (C, "bar.bluetooth", On(false)), (C, "bar.battery", On(true)), (C, "bar.spaces", On(false)),
+                    (C, "bar.volume", On(true)), (C, "bar.bluetooth", On(false)), (C, "bar.clipboard", On(false)), (C, "bar.battery", On(true)), (C, "bar.spaces", On(false)),
                 ]),
                 (("Without other programs", "Sin otros programas"), &[
                     (C, "bar.app_name", On(true)), (C, "bar.tray", On(false)), (C, "bar.input", On(true)), (C, "bar.network", On(true)),
-                    (C, "bar.volume", On(true)), (C, "bar.bluetooth", On(true)), (C, "bar.battery", On(true)), (C, "bar.spaces", On(true)),
+                    (C, "bar.volume", On(true)), (C, "bar.bluetooth", On(true)), (C, "bar.clipboard", On(true)), (C, "bar.battery", On(true)), (C, "bar.spaces", On(true)),
                 ]),
                 (("Everything", "Todo"), &[
                     (C, "bar.app_name", On(true)), (C, "bar.tray", On(true)), (C, "bar.input", On(true)), (C, "bar.network", On(true)),
-                    (C, "bar.volume", On(true)), (C, "bar.bluetooth", On(true)), (C, "bar.battery", On(true)), (C, "bar.spaces", On(true)),
+                    (C, "bar.volume", On(true)), (C, "bar.bluetooth", On(true)), (C, "bar.clipboard", On(true)), (C, "bar.battery", On(true)), (C, "bar.spaces", On(true)),
                 ]),
             ]),
             same("bar.all_monitors"),
@@ -358,6 +358,12 @@ pub const FILES: &[Block] = &[
         items: &[
             size("window-size", ("Size of what is in them", "Tamaño de lo que tienen dentro"), ("Text, lists, icons and the side panel.", "Texto, listas, iconos y panel lateral."), &[WINDOWS], 0.75, 1.8),
             same_theme("window.material"),
+            simple(
+                "window.corners",
+                NOTHING,
+                ("Also those of other programs.", "También las de otros programas."),
+                Way::Same(T, "window.corners"),
+            ),
         ],
     },
     Block { title: ("Files", "Files"), items: &[same("files.default_explorer"), same("files.start"), same("files.hidden")] },

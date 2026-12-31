@@ -119,7 +119,12 @@ pub struct Entry {
 }
 
 impl Entry {
-    fn new(pidl: Pidl, name: String, id: String) -> Self {
+    /// How large it is: a file, or all of a drive.
+    pub fn room(&self) -> Option<u64> {
+        self.space.map_or(self.size, |(_, total)| Some(total))
+    }
+
+    pub fn new(pidl: Pidl, name: String, id: String) -> Self {
         Self {
             sort_name: wide(&name),
             pidl,
@@ -577,6 +582,8 @@ pub enum Column {
     Modified,
     Kind,
     Size,
+    /// What is left of a drive.
+    Free,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -600,7 +607,8 @@ pub fn sort(entries: &mut [Entry], sort: Sort) {
             Column::Place => a.place.cmp(&b.place).then_with(|| by_name(a, b)),
             Column::Modified => a.modified.cmp(&b.modified).then_with(|| by_name(a, b)),
             Column::Kind => a.kind.cmp(&b.kind).then_with(|| by_name(a, b)),
-            Column::Size => a.size.cmp(&b.size).then_with(|| by_name(a, b)),
+            Column::Size => a.room().cmp(&b.room()).then_with(|| by_name(a, b)),
+            Column::Free => a.space.map(|s| s.0).cmp(&b.space.map(|s| s.0)).then_with(|| by_name(a, b)),
         };
         if sort.descending { order.reverse() } else { order }
     });

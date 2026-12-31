@@ -140,12 +140,19 @@ pub fn set_shell_window(hwnd: HWND) -> bool {
     (unsafe { GetShellWindow() } == hwnd) || user32_window_call(s!("SetShellWindow"), hwnd)
 }
 
-/// Receives the Windows key and Ctrl+Esc.
+/// Receives the Windows key and Ctrl+Esc. Without one, Windows 10 does not hide the windows that are minimized, whatever
+/// it is told: they stay on the desktop as small titles.
 ///
-/// On Windows 10 this replaces the shell window instead, and leaves this one as it was. There the shell hook says
-/// the same.
-pub fn set_taskman_window(hwnd: HWND) -> bool {
-    windows_build() >= 22000 && user32_window_call(s!("SetTaskmanWindow"), hwnd)
+/// There this replaces the shell window too, so both have to be the `desktop`.
+pub fn set_taskman_window(hwnd: HWND, desktop: HWND) -> bool {
+    user32_window_call(s!("SetTaskmanWindow"), if windows_build() >= 22000 { hwnd } else { desktop })
+}
+
+/// On Windows 10 it goes with the window of the desktop, which is about to be destroyed.
+pub fn forget_taskman_window() {
+    if windows_build() >= 22000 {
+        user32_window_call(s!("SetTaskmanWindow"), HWND::default());
+    }
 }
 
 /// Starts a second copy of this executable that restores Explorer if this one dies unexpectedly.

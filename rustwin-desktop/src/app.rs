@@ -7,6 +7,8 @@ use crate::audio::Audio;
 use crate::banners::Banners;
 use crate::bar::{self, Bar};
 use crate::desktop::Desktop;
+use crate::clippings::Clippings;
+use crate::clips::Clips;
 use crate::gauge::{self, Gauge, Reading};
 use crate::input::Input;
 use crate::items;
@@ -58,6 +60,8 @@ const MSG_NEWS: u32 = WM_APP + 7;
 const MSG_TOLD: u32 = WM_APP + 8;
 const MSG_XBOX: u32 = WM_APP + 9;
 const MSG_LIGHT: u32 = WM_APP + 10;
+const MSG_CLIPS: u32 = WM_APP + 11;
+const MSG_TAPPED: u32 = WM_APP + 12;
 
 /// How bright the screen is goes in `wParam`, up to this.
 const BRIGHTEST: f32 = 10_000.0;
@@ -162,6 +166,7 @@ pub struct App {
     panel: RefCell<Option<Rc<Panel>>>,
     pub banners: Banners,
     pub gauge: Gauge,
+    pub clips: Clips,
     /// Nobody appears before this time, besides what the options say.
     hush: Cell<i64>,
     /// How many things were told that the user has not looked at.
@@ -267,10 +272,11 @@ pub fn start(preview: Option<Monitor>, first: bool) -> std::result::Result<(), S
         aside: Aside::default(),
         tracker: Tracker::new(),
         recent: Recent::load(),
-        alt_tab: AltTab::new(hwnd, MSG_APP_ICON),
+        alt_tab: AltTab::new(hwnd, MSG_APP_ICON, MSG_TAPPED),
         panel: RefCell::default(),
         banners: Banners::default(),
         gauge: Gauge::default(),
+        clips: Clips::default(),
         hush: Cell::default(),
         unseen: Cell::default(),
         loader: ImageLoader::new(hwnd, MSG_ICON, 1),
@@ -320,6 +326,7 @@ pub fn start(preview: Option<Monitor>, first: bool) -> std::result::Result<(), S
         rustwin_core::power::follow_screen_light(app.light_told());
     }
     app.enter()?;
+    app.clips.follow(app.scene().config.bar.clipboard, hwnd, MSG_CLIPS);
     if first {
         // Once the bar can take their icons.
         unsafe { SetTimer(Some(hwnd), TIMER_STARTUP, 1500, None) };
@@ -463,11 +470,13 @@ impl App {
     /// Takes over everything Explorer sets up for itself when it runs as the shell.
     fn claim_shell(&self) {
         if !self.preview() {
-            let desktop = self.desktop.borrow().clone();
-            if !desktop.is_some_and(|d| takeover::set_shell_window(d.ground.hwnd)) {
+            let desktop = self.desktop.borrow().as_ref().map(|d| d.ground.hwnd);
+            if !desktop.is_some_and(takeover::set_shell_window) {
                 log!("SetShellWindow failed");
             }
-            takeover::set_taskman_window(self.hwnd);
+            if !desktop.is_some_and(|d| takeover::set_taskman_window(self.hwnd, d)) {
+                log!("SetTaskmanWindow failed");
+            }
             hide_minimized_windows();
         }
         self.apply_work_area();
@@ -502,7 +511,7 @@ impl App {
             if !self.preview() {
                 let _ = DeregisterShellHookWindow(self.hwnd);
                 self.user_hotkeys(false);
-                takeover::set_taskman_window(HWND::default());
+                takeover::forget_taskman_window();
             }
         }
         // Taken out first: closing a window can deliver messages that look at these fields.
@@ -763,6 +772,7 @@ impl App {
             theme,
             config,
         })));
+        self.clips.follow(self.scene().config.bar.clipboard, self.hwnd, MSG_CLIPS);
         if self.mode.get() != Mode::RustWin || self.busy.get() {
             if keys && !self.preview() {
                 self.user_hotkeys(false);
@@ -1367,6 +1377,7 @@ impl App {
             panel::Kind::Audio => Box::new(Audio::new(scene.gfx.clone())),
             panel::Kind::Network => Box::new(Net::new()),
             panel::Kind::Bluetooth => Box::new(crate::bluetooth::Devices::new()),
+            panel::Kind::Clipboard => Box::new(Clippings::new(scene.gfx.clone())),
             panel::Kind::Battery => Box::new(crate::battery::Charge::new()),
             panel::Kind::Clock => {
                 self.unseen.set(0);
@@ -1391,10 +1402,18 @@ impl App {
         }
     }
 
+    /// What a panel shows has changed. Returns whether it is open.
+    fn hurry_panel(&self, kind: panel::Kind) -> bool {
+        let panel = self.panel.borrow().clone().filter(|p| p.is_open() && p.kind == kind);
+        panel.is_some_and(|p| {
+            p.hurry();
+            true
+        })
+    }
+
     fn told(&self, told: Told, picture: Option<Pixels>) {
-        let panel = self.panel.borrow().clone().filter(|p| p.is_open() && p.kind == panel::Kind::Clock);
-        if let Some(panel) = panel {
-            return panel.hurry();
+        if self.hurry_panel(panel::Kind::Clock) {
+            return;
         }
         // Explorer shows its own.
         if self.mode.get() != Mode::RustWin {
@@ -1491,6 +1510,12 @@ fn hide_minimized_windows() {
             let _ = SystemParametersInfoW(SPI_SETMINIMIZEDMETRICS, metrics.cbSize, data, none);
         }
     }
+    // Those that are already there do not go on their own.
+    for hwnd in rustwin_core::tasks::app_windows().into_iter().filter(|h| rustwin_core::tasks::is_minimized(*h) && rustwin_core::tasks::is_on_screen(*h)) {
+        const NOWHERE: i32 = -32000;
+        let flags = SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+        let _ = unsafe { SetWindowPos(hwnd, None, NOWHERE, NOWHERE, 0, 0, flags) };
+    }
 }
 
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -1521,6 +1546,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
         MSG_SWITCHER => switcher::on_event(hwnd, l.0 as u32 & 0xFFFF),
         WM_TIMER => app.on_timer(w.0),
         MSG_NEWS => app.repaint_bars(),
+        MSG_CLIPS => drop(app.hurry_panel(panel::Kind::Clipboard)),
         MSG_XBOX => app.on_xbox_button(),
         MSG_LIGHT => app.show_level(Reading {
             kind: gauge::Kind::Light,
@@ -1532,6 +1558,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             let (told, picture) = unsafe { notices::receive(l) };
             app.told(told, picture);
         }
+        MSG_TAPPED => app.alt_tab.on_tap(w.0 as u32, l.0 != 0, &app.scene()),
         MSG_APP_ICON => unsafe { app.alt_tab.set_icon(l, &app.scene().gfx) },
         WM_HOTKEY if app.mode.get() == Mode::RustWin && app.alt_tab.on_hotkey(w.0 as i32, &app.scene()) => {}
         WM_HOTKEY => match w.0 as i32 {

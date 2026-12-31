@@ -50,6 +50,8 @@ enum Zone {
     Network,
     Volume,
     Bluetooth,
+    /// What was copied.
+    Clipboard,
     Battery,
     Spaces,
     /// Turns stage mode on and off.
@@ -332,6 +334,7 @@ impl Bar {
             options.network.then(|| (Zone::Network, app.status.network().glyph(), 1.0)),
             // There is no other sign for it being off.
             bluetooth.map(|b| (Zone::Bluetooth, '\u{E702}', if b.on { 1.0 } else { 0.45 })),
+            options.clipboard.then_some((Zone::Clipboard, '\u{E77F}', 1.0)),
         ];
         for (zone, glyph, strength) in status.into_iter().flatten() {
             let cell = icons.status_spacing * s;
@@ -521,6 +524,7 @@ impl Bar {
             Zone::Network => app.status.network().describe(),
             Zone::Volume => app.status.volume().map(|v| v.describe()).unwrap_or_default(),
             Zone::Bluetooth => app.status.bluetooth().map(|b| crate::bluetooth::describe(&b)).unwrap_or_default(),
+            Zone::Clipboard => tr("Clipboard history", "Historial del portapapeles").to_owned(),
             Zone::Battery => app.status.battery().map(|b| b.describe()).unwrap_or_default(),
             Zone::Clock => long_date(),
             Zone::News => match crate::news::found() {
@@ -574,11 +578,12 @@ impl Bar {
         self.press(None);
         match zone {
             Some(Zone::Tray(i)) => self.tray_click(i, Click::Left),
-            Some(zone @ (Zone::Volume | Zone::Network | Zone::Bluetooth | Zone::Battery | Zone::Clock)) => {
+            Some(zone @ (Zone::Volume | Zone::Network | Zone::Bluetooth | Zone::Clipboard | Zone::Battery | Zone::Clock)) => {
                 let kind = match zone {
                     Zone::Volume => panel::Kind::Audio,
                     Zone::Network => panel::Kind::Network,
                     Zone::Bluetooth => panel::Kind::Bluetooth,
+                    Zone::Clipboard => panel::Kind::Clipboard,
                     Zone::Battery => panel::Kind::Battery,
                     _ => panel::Kind::Clock,
                 };
@@ -708,6 +713,7 @@ impl Bar {
             .hint("Alt+F4");
         let scene = app.scene();
         let command = match menu.show(self.menu_corner(Zone::App), &scene.gfx, &scene.theme, &self.monitor) {
+            Some(MINIMIZE) if app.is_stage_on() && process::put_away(active.hwnd) => return,
             Some(MINIMIZE) => SC_MINIMIZE,
             Some(ZOOM) if zoomed => SC_RESTORE,
             Some(ZOOM) => SC_MAXIMIZE,

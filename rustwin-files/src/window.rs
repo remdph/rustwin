@@ -225,7 +225,8 @@ pub struct Files {
     generation: Cell<u32>,
     pub side: RefCell<Vec<SideItem>>,
     pub side_scroll: Cell<f32>,
-    pub style: Cell<Style>,
+    /// Of each kind of place.
+    styles: Cell<[Style; 4]>,
     pub sort: Cell<Sort>,
     /// Device-independent widths of every column but the name.
     widths: Cell<[f32; 4]>,
@@ -279,7 +280,7 @@ impl Files {
             generation: Cell::new(0),
             side: RefCell::default(),
             side_scroll: Cell::new(0.0),
-            style: Cell::new(settings.style),
+            styles: Cell::new(settings.styles),
             sort: Cell::new(settings.sort),
             widths: Cell::new(settings.widths),
             side_width: Cell::new(settings.side_width),
@@ -466,15 +467,26 @@ impl Files {
         if let Some(tab) = self.tabs.borrow_mut().get_mut(current) {
             let look = self.view.borrow().as_ref().map(|v| v.theme.files.clone());
             let Some(look) = look else { return };
-            tab.relayout(r.right - r.left, s, self.style.get(), &look);
+            tab.relayout(r.right - r.left, s, self.style_of(tab), &look);
             tab.clamp(r.bottom - r.top);
         }
         self.invalidate();
     }
 
+    /// How what is in a tab is seen.
+    pub fn style_of(&self, tab: &Tab) -> Style {
+        self.styles.get()[tab.place() as usize]
+    }
+
+    fn style(&self) -> Style {
+        self.with_tab(|t| self.style_of(t))
+    }
+
     pub fn columns(&self, tab: &Tab, r: &RectF, s: f32) -> Vec<(Column, RectF)> {
         let widths = self.widths.get();
-        let mut shown = vec![(Column::Modified, widths[1]), (Column::Kind, widths[2]), (Column::Size, widths[3])];
+        // Nobody asks when a drive was changed.
+        let second = if tab.is_this_pc() { Column::Free } else { Column::Modified };
+        let mut shown = vec![(second, widths[1]), (Column::Kind, widths[2]), (Column::Size, widths[3])];
         if tab.shows_place() {
             shown.insert(0, (Column::Place, widths[0]));
         }
@@ -482,7 +494,7 @@ impl Files {
             r.right - r.left - 24.0 * s - shown.iter().map(|(_, w)| w * s).sum::<f32>()
         };
         // In a narrow window the name matters most.
-        for least in [Column::Kind, Column::Size, Column::Place, Column::Modified] {
+        for least in [Column::Kind, Column::Size, Column::Place, second] {
             if room(&shown) < 180.0 * s {
                 shown.retain(|(c, _)| *c != least);
             }
@@ -942,7 +954,7 @@ impl Files {
     }
 
     fn view_menu_items(&self) -> Menu {
-        let style = self.style.get();
+        let style = self.style();
         let menu = Menu::new();
         for (i, (option, label)) in STYLES.into_iter().enumerate() {
             menu.check(style == option, ID_VIEW + i as u32, tr(label.0, label.1));
@@ -985,7 +997,9 @@ impl Files {
     }
 
     fn set_style(&self, style: Style) {
-        self.style.set(style);
+        let mut styles = self.styles.get();
+        styles[self.with_tab(|t| t.place()) as usize] = style;
+        self.styles.set(styles);
         self.relayout();
         let focus = self.with_tab(|t| t.focus);
         if let Some(focus) = focus {
@@ -1164,7 +1178,7 @@ impl Files {
             area: RECT { left: from.x, top: from.y, right: to.x, bottom: to.y },
             font: &view.theme.fonts.text,
             px: view.theme.window.font_size * view.scale,
-            centered: rename && matches!(self.style.get(), Style::Icons(_)),
+            centered: rename && matches!(self.style(), Style::Icons(_)),
             border: rename,
             selection,
             background: view.theme.window.control,
@@ -1208,7 +1222,6 @@ impl Files {
     fn begin_rename(&self) {
         let s = frame::scale(self.hwnd);
         let content = self.areas().content;
-        let style = self.style.get();
         let found = self.with_tab(|t| {
             let index = t.entries.iter().position(|e| e.selected)?;
             let r = t.geometry.rect(index)?;
@@ -1235,7 +1248,6 @@ impl Files {
                 RectF { left: at.left + 64.0 * s, right: at.right - 8.0 * s, top: at.top + 12.0 * s, bottom: at.top + 34.0 * s }
             }
         };
-        let _ = style;
         // Like Explorer, leave the extension out of the initial selection.
         let stem = if folder { None } else { name.rfind('.').filter(|&i| i > 0) };
         let end = stem.map_or(-1, |i| name[..i].encode_utf16().count() as i32);
@@ -1616,7 +1628,7 @@ impl Files {
         let distance = -(delta as f32) / WHEEL_DELTA as f32 * 96.0 * s;
         if key_down(VK_CONTROL.0) {
             // Bigger or smaller icons, as in Explorer.
-            let at = STYLES.iter().position(|(style, _)| *style == self.style.get()).unwrap_or(0);
+            let at = STYLES.iter().position(|(style, _)| *style == self.style()).unwrap_or(0);
             let next = if delta > 0 { at.saturating_sub(1) } else { (at + 1).min(STYLES.len() - 1) };
             return self.set_style(STYLES[next].0);
         }
@@ -1904,7 +1916,7 @@ impl Files {
         Settings {
             window: placement.rcNormalPosition,
             maximized: placement.showCmd == SW_SHOWMAXIMIZED.0 as u32,
-            style: self.style.get(),
+            styles: self.styles.get(),
             sort: self.sort.get(),
             widths: self.widths.get(),
             side_width: self.side_width.get(),
@@ -1961,17 +1973,18 @@ fn gap_in(rows: &[(bool, RectF)], y: f32) -> Option<usize> {
     Some(if rows.last().is_none_or(|r| y >= r.1.bottom) { pinned.len() } else { above })
 }
 
-const STYLES: [(Style, (&str, &str)); 4] = [
+const STYLES: [(Style, (&str, &str)); 5] = [
     (Style::Icons(192.0), ("Extra large icons", "Iconos muy grandes")),
     (Style::Icons(96.0), ("Large icons", "Iconos grandes")),
     (Style::Icons(48.0), ("Medium icons", "Iconos medianos")),
+    (Style::Tiles, ("Tiles", "Mosaicos")),
     (Style::Details, ("Details", "Detalles")),
 ];
 
 fn column_index(column: Column) -> usize {
     match column {
         Column::Place => 0,
-        Column::Modified | Column::Name => 1,
+        Column::Modified | Column::Free | Column::Name => 1,
         Column::Kind => 2,
         Column::Size => 3,
     }

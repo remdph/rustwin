@@ -17,8 +17,9 @@ fn siblings(front: HWND) -> (Vec<HWND>, Vec<HWND>) {
     windows.into_iter().filter(|h| !is_minimized(*h)).partition(|h| own.owns(&identifier.identify(*h)))
 }
 
+/// Solo las que se ven: las que esperan fuera de la pantalla, en otro espacio o a un lado, se quedan como están.
 fn minimize(windows: Vec<HWND>) {
-    for hwnd in windows {
+    for hwnd in windows.into_iter().filter(|h| tasks::is_on_screen(*h)) {
         tasks::minimize(hwnd);
     }
 }

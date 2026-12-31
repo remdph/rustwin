@@ -380,7 +380,9 @@ impl Window {
         };
         // Windows 10 leaves the corners of its windows square.
         let shape = if is_windows_11() { Shape::Floating(8.0) } else { Shape::Flat };
-        self.material.apply(theme, &material, shape, scale)
+        let applied = self.material.apply(theme, &material, shape, scale);
+        material::round(self.hwnd, theme.window.corners);
+        applied
     }
 
     fn restyle(&self) {

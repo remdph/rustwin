@@ -267,6 +267,13 @@ pub fn is_minimized(hwnd: HWND) -> bool {
     unsafe { IsIconic(hwnd) }.as_bool()
 }
 
+/// Whether some of a window is on a screen. In stage mode, and with several spaces, many are out of all of them.
+pub fn is_on_screen(hwnd: HWND) -> bool {
+    let mut r = RECT::default();
+    let _ = unsafe { GetWindowRect(hwnd, &mut r) };
+    crate::backdrop::monitors().iter().any(|m| crate::win::overlap(&r, &m.rect))
+}
+
 /// Windows puts a picture in the place of a window that does not answer. This is the window behind it, or the same one.
 pub fn real_window(hwnd: HWND) -> HWND {
     use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
@@ -287,6 +294,9 @@ pub fn real_window(hwnd: HWND) -> HWND {
 /// Gives a window the keyboard, restoring it if it was minimized.
 pub fn focus(hwnd: HWND) {
     let hwnd = real_window(hwnd);
+    if is_minimized(hwnd) && crate::ipc::bring(hwnd) {
+        return;
+    }
     crate::ipc::wake(hwnd);
     unsafe {
         // Programs run as administrator do not take the request, only the switch Windows itself uses.

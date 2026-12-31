@@ -1,12 +1,14 @@
 //! The network panel: wireless networks, cards with their addresses, and private networks.
 
 use rustwin_core::adapters::{self, Adapter, Setup};
+use crate::links::{Ask, Links, News, Seen, aside};
 use crate::panel::{Content, Pass, Sign};
 use rustwin_core::hotspot::{self, Hotspot};
-use rustwin_core::wifi::{Lock, Network, Trouble, Wifi};
-use std::cell::{Cell, RefCell};
+use rustwin_core::wifi::{Lock, Network, Trouble};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::net::Ipv4Addr;
 use std::sync::mpsc::{Receiver, channel};
+use std::time::Duration;
 use rustwin_core::i18n::tr;
 use rustwin_core::process;
 use rustwin_core::ui::{Align, id};
@@ -24,23 +26,21 @@ enum Open {
 }
 
 pub struct Net {
-    wifi: Option<Wifi>,
+    links: Links,
+    /// `None` until Windows answers.
+    seen: RefCell<Option<Seen>>,
+    /// How many things were asked for. Until all are done, the switch says what the user wants.
+    asked: Cell<u64>,
     on: Cell<bool>,
     /// The connection of this computer for others, if it has a wireless card.
-    hotspot: Option<Hotspot>,
+    hotspot: OnceCell<Hotspot>,
     shared: RefCell<Option<hotspot::State>>,
-    networks: RefCell<Result<Vec<Network>, Trouble>>,
-    cards: RefCell<Vec<Adapter>>,
-    tunnels: RefCell<Vec<(String, bool)>>,
     open: RefCell<Open>,
     /// Network being connected to, and what went wrong with the last one.
     trying: RefCell<Option<String>>,
     complaint: RefCell<String>,
     /// What cannot be of what was written for the hotspot.
     wrong: RefCell<String>,
-    /// Bytes received and sent at the last look, and per second.
-    counted: Cell<(u64, u64)>,
-    speed: Cell<(u64, u64)>,
     /// A private network connecting on another thread.
     dialing: RefCell<Option<(String, Receiver<Option<String>>)>>,
     /// Whether the cards without a connection are listed.
@@ -67,76 +67,91 @@ fn rate(bits: u64) -> String {
 
 impl Net {
     pub fn new() -> Self {
-        let wifi = Wifi::open();
-        if let Some(wifi) = &wifi {
-            wifi.scan();
-        }
+        /// The panel opens as it is going to be, if Windows is not busy.
+        const PATIENCE: Duration = Duration::from_millis(150);
         let net = Self {
-            hotspot: wifi.as_ref().map(|_| Hotspot::open()),
+            links: Links::open(),
+            seen: RefCell::default(),
+            asked: Cell::default(),
+            hotspot: OnceCell::new(),
             shared: RefCell::default(),
-            wifi,
             on: Cell::default(),
-            networks: RefCell::new(Err(Trouble::Missing)),
-            cards: RefCell::default(),
-            tunnels: RefCell::new(adapters::tunnels()),
             open: RefCell::new(Open::Nothing),
             trying: RefCell::default(),
             complaint: RefCell::default(),
             wrong: RefCell::default(),
-            counted: Cell::default(),
-            speed: Cell::default(),
             dialing: RefCell::default(),
             idle: Cell::default(),
         };
-        net.read();
-        net.counted.set(net.count());
+        if let Some(news) = net.links.first(PATIENCE) {
+            net.hear(news);
+        }
         net
     }
 
-    fn read(&self) {
-        if let Some(wifi) = &self.wifi {
-            self.on.set(wifi.is_on());
-            let _ = self.networks.replace(if self.on.get() { wifi.networks() } else { Ok(Vec::new()) });
-        }
-        self.cards.replace(adapters::adapters());
+    fn ask(&self, what: Ask) {
+        self.asked.set(self.asked.get() + 1);
+        self.links.ask(what);
     }
 
-    /// Traffic of the card that leads outside.
-    fn count(&self) -> (u64, u64) {
-        self.cards.borrow().iter().find(|c| c.up && c.gateway.is_some()).map_or((0, 0), |c| adapters::traffic(c.index))
+    fn turn(&self, on: bool) {
+        self.on.set(on);
+        self.ask(Ask::Turn(on));
+    }
+
+    fn hear(&self, news: News) {
+        match news {
+            News::Seen(seen) => {
+                if seen.done >= self.asked.get() {
+                    self.on.set(seen.on);
+                }
+                if seen.wireless {
+                    self.hotspot.get_or_init(Hotspot::open);
+                }
+                self.seen.replace(Some(seen));
+            }
+            News::Ended(name, why) if self.trying.borrow().as_ref() == Some(&name) => {
+                self.trying.take();
+                let Some(why) = why else { return drop(self.open.replace(Open::Nothing)) };
+                // What was saved with a wrong password would fail again on its own.
+                let known = self.seen.borrow().as_ref().is_some_and(|s| s.networks.as_ref().is_ok_and(|n| n.iter().any(|n| n.name == name && n.known)));
+                if !known {
+                    self.ask(Ask::Forget(name.clone()));
+                }
+                self.complaint.replace(format!("{name}: {why}"));
+            }
+            News::Ended(..) => {}
+            News::Complaint(why) => {
+                self.trying.take();
+                self.complaint.replace(why);
+            }
+        }
     }
 
     fn connect(&self, network: &Network, password: Option<&str>) {
-        let Some(wifi) = &self.wifi else { return };
         self.complaint.borrow_mut().clear();
-        match wifi.connect(network, password) {
-            Ok(()) => drop(self.trying.replace(Some(network.name.clone()))),
-            Err(e) => drop(self.complaint.replace(e)),
-        }
+        self.trying.replace(Some(network.name.clone()));
+        self.ask(Ask::Connect(network.clone(), password.map(str::to_owned)));
     }
 
-    fn wireless(&self, p: &mut Pass) {
-        let Some(wifi) = &self.wifi else { return };
+    fn wireless(&self, p: &mut Pass, seen: &Seen) {
+        if !seen.wireless {
+            return;
+        }
         if let Some(on) = p.toggle(id("wifi"), "Wi-Fi", "", self.on.get()) {
-            match wifi.turn(on) {
-                Ok(()) => {
-                    self.on.set(on);
-                    wifi.scan();
-                }
-                Err(e) => drop(self.complaint.replace(e)),
-            }
+            self.complaint.borrow_mut().clear();
+            self.turn(on);
         }
         let complaint = self.complaint.borrow().clone();
         if !complaint.is_empty() {
             let r = p.row(26.0);
             p.ui.text(&complaint, &p.ui.fonts.small, r, p.ui.t.colors.danger, Align::Left);
         }
-        self.share(p, wifi);
+        self.share(p);
         if !self.on.get() {
             return;
         }
-        let networks = self.networks.borrow().clone();
-        let networks = match networks {
+        let networks = match &seen.networks {
             Ok(networks) => networks,
             Err(Trouble::Missing) => return p.note(tr("Windows does not answer about it.", "Windows no contesta sobre ella.")),
             Err(Trouble::Location) => {
@@ -172,14 +187,14 @@ impl Net {
                 continue;
             }
             if open {
-                self.network(p, wifi, network);
+                self.network(p, network);
             }
         }
     }
 
     /// The connection of this computer for others.
-    fn share(&self, p: &mut Pass, wifi: &Wifi) {
-        let (Some(hotspot), Some(now)) = (&self.hotspot, self.shared.borrow().clone()) else { return };
+    fn share(&self, p: &mut Pass) {
+        let (Some(hotspot), Some(now)) = (self.hotspot.get(), self.shared.borrow().clone()) else { return };
         let detail = match () {
             _ if now.busy => tr("A moment…", "Un momento…"),
             _ if !now.connected => tr("There is no connection to share.", "No hay ninguna conexión que compartir."),
@@ -190,8 +205,8 @@ impl Net {
             && !now.busy
         {
             // It needs the card, whatever network it is in.
-            if on && !self.on.get() && wifi.turn(true).is_ok() {
-                self.on.set(true);
+            if on && !self.on.get() {
+                self.turn(true);
             }
             self.close_hotspot();
             hotspot.turn(on);
@@ -252,12 +267,12 @@ impl Net {
     }
 
     /// What can be done with a network.
-    fn network(&self, p: &mut Pass, wifi: &Wifi, network: &Network) {
+    fn network(&self, p: &mut Pass, network: &Network) {
         if network.connected {
             let labels = [(tr("Disconnect", "Desconectar"), false), (tr("Forget", "Olvidar"), false)];
             match p.buttons(id("connected"), &labels) {
-                Some(0) => wifi.disconnect(),
-                Some(_) => wifi.forget(&network.name),
+                Some(0) => self.ask(Ask::Disconnect),
+                Some(_) => self.ask(Ask::Forget(network.name.clone())),
                 None => {}
             }
             return;
@@ -266,7 +281,7 @@ impl Net {
             let labels = [(tr("Connect", "Conectar"), true), (tr("Forget", "Olvidar"), false)];
             match p.buttons(id("known"), &labels) {
                 Some(0) => self.connect(network, None),
-                Some(_) => wifi.forget(&network.name),
+                Some(_) => self.ask(Ask::Forget(network.name.clone())),
                 None => {}
             }
             return;
@@ -339,8 +354,14 @@ impl Net {
                 self.complaint.borrow_mut().clear();
                 self.open.replace(Open::Setup(card.index));
             }
-            Some(1) => drop(adapters::renew(card)),
-            Some(_) => drop(adapters::enable(card, !card.up)),
+            Some(1) => {
+                let card = card.clone();
+                aside(move || adapters::renew(&card));
+            }
+            Some(_) => {
+                let card = card.clone();
+                aside(move || adapters::enable(&card, !card.up));
+            }
             None => {}
         }
     }
@@ -367,7 +388,8 @@ impl Net {
                 let texts = ["ip", "mask", "gateway", "dns"].map(|k| p.text_of(id(k)));
                 match read_setup(&texts) {
                     Ok(setup) => {
-                        adapters::apply(card.index, &setup);
+                        let index = card.index;
+                        aside(move || adapters::apply(index, &setup));
                         self.open.replace(Open::Card(card.index));
                     }
                     Err(e) => drop(self.complaint.replace(e.to_owned())),
@@ -377,13 +399,12 @@ impl Net {
         }
     }
 
-    fn private(&self, p: &mut Pass) {
-        let tunnels = self.tunnels.borrow().clone();
+    fn private(&self, p: &mut Pass, tunnels: &[(String, bool)]) {
         if tunnels.is_empty() {
             return;
         }
         p.heading("VPN");
-        for (name, on) in &tunnels {
+        for (name, on) in tunnels {
             let busy = self.dialing.borrow().as_ref().is_some_and(|(n, _)| n == name);
             let detail = match (busy, on) {
                 (true, _) => tr("A moment…", "Un momento…"),
@@ -430,13 +451,16 @@ fn read_setup([address, mask, gateway, dns]: &[String; 4]) -> Result<Setup, &'st
 impl Content for Net {
     fn draw(&self, p: &mut Pass) {
         let r = p.title(tr("Network", "Red"));
-        let (down, up) = self.speed.get();
+        // A copy: a click may change it.
+        let seen = self.seen.borrow().clone();
+        let Some(seen) = seen else { return p.note(tr("A moment…", "Un momento…")) };
+        let (down, up) = seen.speed;
         let text = format!("↓ {}   ↑ {}", amount(down), amount(up));
         p.ui.text(&text, &p.ui.fonts.small, r, p.ui.t.colors.text_secondary, Align::Right);
-        self.wireless(p);
+        self.wireless(p, &seen);
         p.line();
         p.heading(tr("Cards", "Tarjetas"));
-        let cards = self.cards.borrow().clone();
+        let cards = &seen.cards;
         for card in cards.iter().filter(|c| c.up) {
             self.card(p, card);
         }
@@ -453,7 +477,7 @@ impl Content for Net {
                 }
             }
         }
-        self.private(p);
+        self.private(p, &seen.tunnels);
         p.space(6.0);
         if p.buttons(id("all"), &[(tr("All the connections of Windows", "Todas las conexiones de Windows"), false)]).is_some() {
             process::open_folder(process::NETWORK_CONNECTIONS);
@@ -462,54 +486,27 @@ impl Content for Net {
 
     fn tick(&self, count: u32) -> bool {
         let mut changed = false;
-        if let Some(wifi) = &self.wifi {
-            let ended = wifi.outcome.lock().unwrap().take();
-            if let Some((name, why)) = ended
-                && self.trying.borrow().as_ref() == Some(&name)
-            {
-                self.trying.take();
-                match why {
-                    None => drop(self.open.replace(Open::Nothing)),
-                    Some(why) => {
-                        // What was saved with a wrong password would fail again on its own.
-                        let known = self.networks.borrow().as_ref().is_ok_and(|n| n.iter().any(|n| n.name == name && n.known));
-                        if !known {
-                            wifi.forget(&name);
-                        }
-                        self.complaint.replace(format!("{name}: {why}"));
-                    }
-                }
-                changed = true;
-            }
-            if count.is_multiple_of(200) {
-                wifi.scan();
-            }
+        let news: Vec<News> = self.links.news().collect();
+        for one in news {
+            self.hear(one);
+            changed = true;
         }
-        if let Some(hotspot) = &self.hotspot {
+        if let Some(hotspot) = self.hotspot.get() {
             let now = hotspot.state();
+            // What is being done says how it is when it ends.
+            if count.is_multiple_of(40) && !now.as_ref().is_some_and(|n| n.busy) {
+                hotspot.look();
+            }
             if *self.shared.borrow() != now {
                 self.shared.replace(now);
                 changed = true;
-            }
-            if count.is_multiple_of(40) {
-                hotspot.look();
             }
         }
         let answer = self.dialing.borrow().as_ref().and_then(|(_, r)| r.try_recv().ok());
         if let Some(complaint) = answer {
             self.dialing.take();
             self.complaint.replace(complaint.unwrap_or_default());
-            self.tunnels.replace(adapters::tunnels());
-            changed = true;
-        }
-        if count.is_multiple_of(20) {
-            let (was, now) = (self.counted.get(), self.count());
-            self.speed.set((now.0.saturating_sub(was.0), now.1.saturating_sub(was.1)));
-            self.counted.set(now);
-            changed = true;
-        }
-        if count.is_multiple_of(30) {
-            self.read();
+            self.ask(Ask::Tunnels);
             changed = true;
         }
         changed

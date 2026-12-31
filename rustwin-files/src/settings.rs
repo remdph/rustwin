@@ -1,6 +1,6 @@
 //! What the window remembers between runs.
 
-use crate::layout::Style;
+use crate::layout::{Style, USUAL};
 use crate::model::{Column, Sort};
 use crate::tab::default_sort;
 use rustwin_core::log;
@@ -9,19 +9,41 @@ use windows::Win32::Foundation::RECT;
 pub struct Settings {
     pub window: RECT,
     pub maximized: bool,
-    pub style: Style,
+    /// Of each kind of place.
+    pub styles: [Style; 4],
     pub sort: Sort,
     pub widths: [f32; 4],
     pub side_width: f32,
 }
 
-const COLUMNS: [(Column, &str); 5] = [
+const COLUMNS: [(Column, &str); 6] = [
     (Column::Name, "name"),
     (Column::Place, "place"),
     (Column::Modified, "modified"),
     (Column::Kind, "kind"),
     (Column::Size, "size"),
+    (Column::Free, "free"),
 ];
+
+/// The first one has the name of when it was for every place.
+const STYLES: [&str; 4] = ["icons", "icons_computer", "icons_home", "icons_search"];
+
+/// The side of the icons, or something else that is not one.
+fn number(style: Style) -> f32 {
+    match style {
+        Style::Icons(size) => size,
+        Style::Details => 0.0,
+        Style::Tiles => -1.0,
+    }
+}
+
+fn style(number: f32) -> Style {
+    match number {
+        n if n > 0.0 => Style::Icons(n),
+        0.0 => Style::Details,
+        _ => Style::Tiles,
+    }
+}
 
 impl Settings {
     fn path() -> std::path::PathBuf {
@@ -45,7 +67,7 @@ impl Settings {
         let mut out = Self {
             window: Self::default_window(),
             maximized: false,
-            style: Style::Details,
+            styles: USUAL,
             sort: default_sort(),
             widths: [220.0, 150.0, 160.0, 100.0],
             side_width: 210.0,
@@ -67,7 +89,9 @@ impl Settings {
                     }
                 }
                 ("maximized", &[v]) => out.maximized = v != 0.0,
-                ("icons", &[size]) => out.style = if size > 0.0 { Style::Icons(size) } else { Style::Details },
+                (key, &[size]) if STYLES.contains(&key) => {
+                    out.styles.iter_mut().zip(STYLES).filter(|(_, name)| *name == key).for_each(|(s, _)| *s = style(size));
+                }
                 ("widths", &[a, b, c, d]) => out.widths = [a, b, c, d],
                 ("side", &[w]) => out.side_width = w.clamp(120.0, 480.0),
                 ("sort", &[descending]) => {
@@ -83,15 +107,27 @@ impl Settings {
 
     pub fn save(&self) {
         let r = self.window;
-        let icons = if let Style::Icons(size) = self.style { size } else { 0.0 };
+        let icons: String = STYLES.iter().zip(self.styles).map(|(name, s)| format!("{name}\t{}\n", number(s))).collect();
         let column = COLUMNS.iter().find(|(c, _)| *c == self.sort.column).map_or("name", |(_, n)| n);
         let [a, b, c, d] = self.widths;
         let text = format!(
-            "window\t{}\t{}\t{}\t{}\nmaximized\t{}\nicons\t{icons}\nwidths\t{a}\t{b}\t{c}\t{d}\nside\t{}\nsort\t{column}\t{}\n",
+            "window\t{}\t{}\t{}\t{}\nmaximized\t{}\n{icons}widths\t{a}\t{b}\t{c}\t{d}\nside\t{}\nsort\t{column}\t{}\n",
             r.left, r.top, r.right, r.bottom, self.maximized as u8, self.side_width, self.sort.descending as u8
         );
         if let Err(e) = std::fs::write(Self::path(), text) {
             log!("save settings: {e}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_style_survives_being_written() {
+        for one in [Style::Details, Style::Tiles, Style::Icons(48.0), Style::Icons(192.0)] {
+            assert_eq!(style(number(one).to_string().parse().unwrap()), one);
         }
     }
 }

@@ -90,6 +90,15 @@ pub fn pixels_from_memory(wic: &IWICImagingFactory, data: &[u8]) -> Result<Pixel
     }
 }
 
+/// Decodes an image that is in memory, no larger than `limit` on its long side.
+pub fn pixels_from_file(wic: &IWICImagingFactory, data: &[u8], limit: u32) -> Result<Pixels> {
+    unsafe {
+        let stream = wic.CreateStream()?;
+        stream.InitializeFromMemory(data)?;
+        reduced(wic, &wic.CreateDecoderFromStream(&stream, std::ptr::null(), WICDecodeMetadataCacheOnDemand)?, limit)
+    }
+}
+
 /// Decodes a picture, the right way up and no larger than `limit` on its long side.
 pub fn pixels_from_picture(wic: &IWICImagingFactory, picture: &Picture, limit: u32) -> Result<Pixels> {
     unsafe {
@@ -106,6 +115,12 @@ pub fn pixels_from_picture(wic: &IWICImagingFactory, picture: &Picture, limit: u
                 wic.CreateDecoderFromStream(&stream, std::ptr::null(), WICDecodeMetadataCacheOnDemand)?
             }
         };
+        reduced(wic, &decoder, limit)
+    }
+}
+
+unsafe fn reduced(wic: &IWICImagingFactory, decoder: &IWICBitmapDecoder, limit: u32) -> Result<Pixels> {
+    unsafe {
         let frame = decoder.GetFrame(0)?;
         let turn = turn(&frame);
         let mut source: IWICBitmapSource = frame.cast()?;
