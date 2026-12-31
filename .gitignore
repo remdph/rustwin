@@ -1,0 +1,8 @@
+/target
+*.log
+/dist
+# Lo que es solo de cada equipo.
+.credentials
+*.local.*
+# Los originales de los fondos: RustWin lleva su copia en rustwin-core/assets.
+/docs/RustWin-*-4K.png

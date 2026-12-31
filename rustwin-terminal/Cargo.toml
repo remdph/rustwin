@@ -1,0 +1,20 @@
+[package]
+name = "rustwin-terminal"
+description = "RustWin Terminal: a modern terminal, with PowerShell that looks and feels like Linux"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+alacritty_terminal.workspace = true
+serde_json.workspace = true
+rustwin-core.workspace = true
+rustwin-keyboard.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+windows-numerics.workspace = true
+
+[build-dependencies]
+winresource.workspace = true
