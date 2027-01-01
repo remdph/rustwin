@@ -2,6 +2,12 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.9.51 — 2027-01-01
+
+- **Record what goes wrong with a mode.** In Monitor → Tuning, `Record` takes two and a half minutes to write a file with everything that *Performance* or *Ultra Gaming* does: which programs sleep, go first or slower, which services stop, the power plan and the graphics card, and how long the mouse and the keys wait at each moment. Meanwhile it takes the parts of the mode away one by one, to see which one it is. The file stays on the desktop and is not sent to anybody. It does not have the keys that are pressed, titles of windows or names of files.
+- **Turning off a service could leave other programs without opening.** Some cleaners put programs to sleep in such a way that they only open through their own service. Startup says which ones they are before turning it off, and shows what opens instead of a program also when it is only for one folder.
+- The parts of Epic Games that go on in the background were treated as games, and went before the rest in *Performance* and *Ultra Gaming*.
+
 ## 0.9.5 — 2026-12-31
 
 - **The translucency of Windows 11 could be missing** on a computer that goes straight into RustWin when it starts. The status bar, the dock, the menus and the windows of other programs were plain grey until Explorer was opened once, because it is Explorer that lets the compositor of Windows do it. RustWin does it now, before it opens its own windows.

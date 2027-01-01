@@ -7,6 +7,7 @@
 //! It only listens to the window of RustWin: any other program of the user would get through it what Windows denies it.
 
 use crate::engine::{self, Engine, Job, Report};
+use crate::record;
 use crate::starters::{self, Entry, Kind};
 use crate::trust::goes_with;
 use crate::tuning::{Mode, Tuning};
@@ -57,6 +58,8 @@ pub enum Request {
     Report,
     /// The mode to be in, with what each one does. It is kept here, where only an administrator writes.
     Mode { tuning: Tuning },
+    /// Writes down all that a mode does, and how the mouse takes it. Without a mode, it ends the recording there is.
+    Record { tuning: Option<Tuning> },
     /// What starts with Windows, of a kind.
     Starters { kind: Kind },
     Set { id: String, to: String },
@@ -91,6 +94,34 @@ fn change(run: impl FnOnce(&mut Engine) -> Vec<Job>) {
         let outcome = job.run();
         with_engine(|e| e.note(job, outcome));
     }
+}
+
+/// The same, for a recording.
+fn change_for(run: &mut dyn FnMut(&mut Engine) -> Vec<Job>) {
+    change(|e| {
+        let jobs = run(e);
+        keep_looking();
+        jobs
+    });
+}
+
+/// What there is to know before a recording begins.
+fn about(tuning: &Tuning) -> Vec<String> {
+    let options = tuning.options(tuning.mode);
+    let mut lines = vec![
+        format!("supervisor: RustWin {}, permission {}, who sleeps wakes up alone {}", rustwin_core::releases::version(), rustwin_core::win::is_administrator(), crate::pace::wakes_alone()),
+        format!("mode: {:?}; what the user chose: {}", tuning.mode, serde_json::to_string(tuning).unwrap_or_default()),
+        format!("what it does: power plan {}, card {}, frees memory {}, waits for a game {}", options.plan, options.card, options.memory, options.wait),
+        format!("services that it stops: {}", options.services.iter().map(|s| format!("{s}{}", if crate::services::is_running(s) { "" } else { " (it was not running)" })).collect::<Vec<_>>().join(", ")),
+        format!("known to listen to the mouse or the keys: {}", engine::known_listeners()),
+        "programs, and what the mode does with each one:".into(),
+    ];
+    lines.extend(engine::who_is_who(&options));
+    let running = crate::services::all(false).into_iter().filter(|s| s.running).map(|s| s.name).collect::<Vec<_>>().join(", ");
+    lines.push(format!("services running: {running}"));
+    let drivers = crate::services::all(true).into_iter().filter(|s| s.running).map(|s| s.name).collect::<Vec<_>>().join(", ");
+    lines.push(format!("drivers running: {drivers}"));
+    lines
 }
 
 /// What came of looking at whether the mouse and the keys answer with somebody asleep.
@@ -240,7 +271,9 @@ pub fn remove() -> Result<(), String> {
                 std::thread::sleep(Duration::from_millis(100));
             }
         }
-        let _ = std::fs::remove_file(folder.join("supervisor.log"));
+        for name in ["supervisor.log", "supervisor.old.log", "recording.log"] {
+            let _ = std::fs::remove_file(folder.join(name));
+        }
         // That of the keyboard may still be there.
         let _ = std::fs::remove_dir(folder);
     }
@@ -315,6 +348,7 @@ fn remembered() -> Tuning {
 static NEXT: OnceLock<PathBuf> = OnceLock::new();
 
 fn leave() {
+    record::stop();
     change(Engine::end);
     if let Some(hwnd) = WINDOW.get() {
         let _ = unsafe { PostMessageW(Some(HWND(*hwnd as *mut _)), WM_CLOSE, WPARAM(0), LPARAM(0)) };
@@ -326,7 +360,15 @@ fn do_it(request: Request, from: Option<PathBuf>) -> Answer {
     let mut answer = Answer::default();
     match request {
         Request::Report => {}
+        Request::Record { tuning: Some(tuning) } => {
+            if let Err(e) = record::start(tuning.options(tuning.mode), about(&tuning), change_for) {
+                answer.trouble = e;
+            }
+        }
+        Request::Record { tuning: None } => record::stop(),
         Request::Mode { tuning } => {
+            // It would put back the one before.
+            record::stop();
             remember(&tuning);
             // It looks at who comes to the front from now on, and not once the services have stopped.
             change(|e| {
@@ -361,7 +403,7 @@ fn do_it(request: Request, from: Option<PathBuf>) -> Answer {
         }
         Request::Quit => leave(),
     }
-    answer.report = with_engine(|e| e.report());
+    answer.report = with_engine(|e| Report { recording: record::progress(), ..e.report() });
     answer
 }
 

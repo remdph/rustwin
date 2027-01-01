@@ -53,6 +53,23 @@ struct ProcessRecord {
     other: i64,
 }
 
+/// Each process is followed by its threads.
+#[repr(C)]
+struct ThreadRecord {
+    times: [i64; 3],
+    wait: u32,
+    start: usize,
+    pid: usize,
+    id: usize,
+    priority: i32,
+    base: i32,
+    switches: u32,
+    state: u32,
+    reason: u32,
+}
+
+const _: () = assert!(size_of::<ProcessRecord>() == 256 && size_of::<ThreadRecord>() == 80);
+
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 struct ProcessorTimes {
@@ -84,32 +101,37 @@ pub struct Process {
     pub transferred: u64,
 }
 
-pub fn processes() -> Vec<Process> {
-    // In pieces of eight bytes, which is how the records are aligned.
-    let mut buffer: Vec<u64> = vec![0; 1 << 16];
-    loop {
-        let mut needed = 0;
-        let size = (buffer.len() * 8) as u32;
-        let status = unsafe { NtQuerySystemInformation(PROCESSES, buffer.as_mut_ptr().cast(), size, &mut needed) };
-        if status == TOO_SMALL {
-            buffer.resize(needed as usize / 8 + (1 << 13), 0);
-            continue;
-        }
-        if status < 0 {
-            return Vec::new();
-        }
-        break;
-    }
+/// What a process has done, for whoever looks for the one that gets in the way.
+#[derive(Clone, Debug, Default)]
+pub struct Doing {
+    pub pid: u32,
+    pub created: i64,
+    pub name: String,
+    pub time: i64,
+    /// Times that it had to wait for the disk to get its memory.
+    pub hard_faults: u32,
+    /// Each thread, with the times that the processor has gone to it.
+    pub threads: Vec<(u32, u32)>,
+}
+
+pub fn doing() -> Vec<Doing> {
     let mut all = Vec::with_capacity(400);
-    let mut at = buffer.as_ptr() as *const u8;
-    loop {
-        let record = unsafe { *(at as *const ProcessRecord) };
-        let name = if record.name.is_null() {
-            // The time nobody uses has no name.
-            String::new()
-        } else {
-            String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(record.name, record.name_length as usize / 2) })
-        };
+    each(|record, name, threads| {
+        all.push(Doing {
+            pid: record.pid as u32,
+            created: record.created,
+            name,
+            time: record.user_time + record.kernel_time,
+            hard_faults: record.hard_faults,
+            threads: threads.iter().map(|t| (t.id as u32, t.switches)).collect(),
+        })
+    });
+    all
+}
+
+pub fn processes() -> Vec<Process> {
+    let mut all = Vec::with_capacity(400);
+    each(|record, name, _| {
         all.push(Process {
             pid: record.pid as u32,
             parent: record.parent as u32,
@@ -121,12 +143,58 @@ pub fn processes() -> Vec<Process> {
             memory: record.private_working_set.max(0) as u64,
             time: record.user_time + record.kernel_time,
             transferred: (record.read + record.written).max(0) as u64,
-        });
+        })
+    });
+    all
+}
+
+fn each(mut found: impl FnMut(&ProcessRecord, String, &[ThreadRecord])) {
+    // In pieces of eight bytes, which is how the records are aligned.
+    let mut buffer: Vec<u64> = vec![0; 1 << 16];
+    loop {
+        let mut needed = 0;
+        let size = (buffer.len() * 8) as u32;
+        let status = unsafe { NtQuerySystemInformation(PROCESSES, buffer.as_mut_ptr().cast(), size, &mut needed) };
+        if status == TOO_SMALL {
+            buffer.resize(needed as usize / 8 + (1 << 13), 0);
+            continue;
+        }
+        if status < 0 {
+            return;
+        }
+        break;
+    }
+    let mut at = buffer.as_ptr() as *const u8;
+    loop {
+        let record = unsafe { *(at as *const ProcessRecord) };
+        let name = if record.name.is_null() {
+            // The time nobody uses has no name.
+            String::new()
+        } else {
+            String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(record.name, record.name_length as usize / 2) })
+        };
+        // They are right after it, and Windows says how many there are.
+        let threads = unsafe { std::slice::from_raw_parts(at.add(size_of::<ProcessRecord>()).cast::<ThreadRecord>(), record.threads as usize) };
+        found(&record, name, threads);
         if record.next == 0 {
-            return all;
+            return;
         }
         at = unsafe { at.add(record.next as usize) };
     }
+}
+
+/// Time that all the processors have given to the devices: what they left for later, what they could not, and all there was.
+pub fn interruptions() -> [i64; 3] {
+    processor_times().iter().fold([0; 3], |[later, now, all], t| [later + t.dpc, now + t.interrupt, all + t.kernel + t.user])
+}
+
+fn processor_times() -> Vec<ProcessorTimes> {
+    let mut all = vec![ProcessorTimes::default(); 256];
+    let mut got = 0;
+    let size = size_of_val(&all[..]) as u32;
+    let status = unsafe { NtQuerySystemInformation(PROCESSOR_TIMES, all.as_mut_ptr().cast(), size, &mut got) };
+    all.truncate(if status < 0 { 0 } else { got as usize / size_of::<ProcessorTimes>() });
+    all
 }
 
 /// Time each logical processor has worked, and all of it.
@@ -135,15 +203,7 @@ pub struct Times(Vec<(i64, i64)>);
 
 impl Times {
     pub fn now() -> Self {
-        let mut all = vec![ProcessorTimes::default(); 256];
-        let mut got = 0;
-        let size = size_of_val(&all[..]) as u32;
-        let status = unsafe { NtQuerySystemInformation(PROCESSOR_TIMES, all.as_mut_ptr().cast(), size, &mut got) };
-        if status < 0 {
-            return Self::default();
-        }
-        all.truncate(got as usize / size_of::<ProcessorTimes>());
-        Self(all.iter().map(|t| (t.kernel + t.user - t.idle, t.kernel + t.user)).collect())
+        Self(processor_times().iter().map(|t| (t.kernel + t.user - t.idle, t.kernel + t.user)).collect())
     }
 
     /// How busy each one was since an earlier moment, from 0 to 1.

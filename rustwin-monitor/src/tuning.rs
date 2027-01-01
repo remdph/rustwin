@@ -86,9 +86,9 @@ const VOICE: [&str; 6] = ["discord", "vesktop", "ts3client", "teamspeak", "mumbl
 
 /// By the beginning of their name. Those that listen to the keyboard or the mouse would make them stutter if they slept. The
 /// ones that are not here are found out: see `watch.rs`.
-const HELPERS: [&str; 119] = [
+const HELPERS: [&str; 121] = [
     // Stores of games, which the games ask for things.
-    "steam", "epicgameslauncher", "epicwebhelper", "riotclient", "battle.net", "agent.exe", "eadesktop", "eabackground", "ealauncher", "origin", "upc.exe",
+    "steam", "epicgameslauncher", "epicwebhelper", "epiconlineservices", "eosoverlay", "riotclient", "battle.net", "agent.exe", "eadesktop", "eabackground", "ealauncher", "origin", "upc.exe",
     "ubisoft", "uplay", "galaxyclient", "gog", "rockstar", "socialclub", "xboxpcapp", "gamingservices", "gamebar", "playnite", "minecraftlauncher",
     // Against cheats.
     "easyanticheat", "beservice", "vgtray", "vgc", "faceit",
@@ -195,6 +195,8 @@ pub struct Options {
     pub apps: BTreeMap<String, Treatment>,
     /// Those that stop.
     pub services: Vec<String>,
+    /// Nobody is treated like this, to see whether that is what goes wrong.
+    pub without: Option<Treatment>,
 }
 
 impl Options {
@@ -212,6 +214,7 @@ impl Options {
             wait: chosen.wait.unwrap_or(all),
             apps: chosen.apps.clone(),
             services,
+            without: None,
         }
     }
 
@@ -276,6 +279,10 @@ mod tests {
         assert_eq!(of("wallpaper64.exe", r"D:\SteamLibrary\steamapps\common\wallpaper_engine\wallpaper64.exe"), Nature::Other);
         assert_eq!(of("steamwebhelper.exe", r"C:\Program Files (x86)\Steam\bin\cef\steamwebhelper.exe"), Nature::Helper);
         assert_eq!(of("EpicGamesLauncher.exe", r"C:\Program Files (x86)\Epic Games\Launcher\Portal\EpicGamesLauncher.exe"), Nature::Helper);
+        // They are next to the games, and go on when none is open.
+        assert_eq!(of("EpicOnlineServicesUserHelper.exe", r"C:\Program Files (x86)\Epic Games\Epic Online Services\service\EpicOnlineServicesUserHelper.exe"), Nature::Helper);
+        assert_eq!(of("EOSOverlayRenderer-Win64-Shipping.exe", r"C:\Program Files (x86)\Epic Games\Epic Online Services\managedArtifacts\a\EOSOverlayRenderer-Win64-Shipping.exe"), Nature::Helper);
+        assert_eq!(of("FortniteClient-Win64-Shipping.exe", r"C:\Program Files\Epic Games\Fortnite\FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe"), Nature::Game);
         assert_eq!(of("RiotClientServices.exe", r"C:\Riot Games\Riot Client\RiotClientServices.exe"), Nature::Helper);
         assert_eq!(of("dwm.exe", r"C:\Windows\System32\dwm.exe"), Nature::Needed);
         assert_eq!(of("rustwin-dock.exe", r"C:\Users\a\AppData\Local\Programs\RustWin\rustwin-dock.exe"), Nature::Needed);

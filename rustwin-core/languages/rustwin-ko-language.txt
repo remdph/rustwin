@@ -1240,7 +1240,7 @@ same time	misma hora	같은 시간
 week {}	semana {}	{}주
 {} day ago	Hace {} día	{}일 전
 {} days ago	Hace {} días	{}일 전
-Clear all	Borrar todo	모두 지우기
+Clear	Limpiar	지우기
 Clipboard	Portapapeles	클립보드
 It is not there any more.	Ya no está ahí.	더 이상 그곳에 없습니다.
 What you copy will be here.	Aquí estará lo que copies.	복사한 내용이 여기에 표시됩니다.
@@ -1296,6 +1296,7 @@ Turn on	Activar	켜기
 Windows does not answer about it.	Windows no contesta sobre ella.	Windows는 이에 대해 응답하지 않습니다.
 Windows hides the networks while location is off.	Windows esconde las redes con la ubicación apagada.	위치 서비스가 꺼져 있으면 Windows가 네트워크를 숨깁니다.
 Without an address	Sin dirección	주소 없음
+Clear all	Borrar todo	모두 지우기
 Do not disturb: they only arrive here.	No molestar: solo llegan aquí.	방해 금지: 여기에만 표시됩니다.
 Notifications	Notificaciones	알림
 Show all	Ver todas	모두 보기
@@ -1644,20 +1645,28 @@ Windows shares the computer out on its own.	Windows reparte el equipo a su maner
 AMD at maximum performance	AMD al máximo rendimiento	AMD 최대 성능
 Asleep	Dormida	절전 중
 Defaults	Como viene	기본값
+Does something go wrong with this mode?	¿Algo va mal con este modo?	이 모드에 문제가 있나요?
 Free the memory of what sleeps	Liberar la memoria de lo que duerme	절전 중인 항목의 메모리 비우기
 Game	Juego	게임
+Go back to the game and keep moving the mouse	Vuelve al juego y no dejes de mover el ratón	게임으로 돌아가서 계속 마우스를 움직이세요
 It comes back when each one wakes up.	Vuelve cuando cada uno despierta.	각 항목이 깨어나면 메모리가 돌아옵니다.
 It helps the games or the devices	Ayuda a los juegos o a los dispositivos	게임이나 장치를 도와줍니다
 It is not open	No está abierta	열려 있지 않음
+It records what the mode does in a file that you can send.	Graba lo que hace el modo en un archivo que puedes enviar.	모드가 하는 일을 보낼 수 있는 파일에 기록합니다.
 NVIDIA at maximum performance	NVIDIA al máximo rendimiento	NVIDIA 최대 성능
 Only sleep while there is a game	Dormir solo mientras haya un juego	게임이 있는 동안에만 절전
 Power plan without savings	Plan de energía sin ahorro	절약 없는 전원 계획
+Recording · {} left	Grabando · quedan {}	기록 중 · {} 남음
 Running	En marcha	실행 중
+Saving the recording…	Guardando la grabación…	기록을 저장하는 중…
+Show it	Mostrarla	보기
+Stop	Parar	중지
 Stopped	Parado	중지됨
 Stopped by this mode	Parado por este modo	이 모드로 중지됨
 The fastest preset of its driver, while this mode is in use.	El ajuste más rápido de su controlador, mientras dure el modo.	이 모드를 사용하는 동안 드라이버의 가장 빠른 사전 설정입니다.
 The modes need the permission of an administrator. Windows asks once: from then on RustWin looks after them on its own.	Los modos necesitan permiso de administrador. Windows lo pide una sola vez: a partir de ahí se encarga RustWin.	모드에는 관리자 권한이 필요합니다. Windows가 한 번만 묻습니다. 그 뒤로는 RustWin이 자동으로 관리합니다.
 The processor does not slow down to save.	El procesador no baja el ritmo para ahorrar.	프로세서가 절약하려고 속도를 낮추지 않습니다.
+The recording is on the desktop	La grabación está en el escritorio	기록 파일이 바탕 화면에 있습니다
 The same as in its control panel, while this mode is in use.	Lo mismo que en su panel de control, mientras dure el modo.	이 모드를 사용하는 동안 제어판의 설정과 같습니다.
 Those that are on stop with this mode, and start again when it ends.	Los que estén encendidos se paran con este modo, y vuelven cuando acaba.	켜져 있는 항목은 이 모드에서 중지되고, 끝나면 다시 시작됩니다.
 Use it	Usar	사용
@@ -1666,6 +1675,13 @@ Waiting for a game	Esperando un juego	게임 대기 중
 What Windows and the desktop need is not here: nothing touches it. Whatever you use wakes up at once.	Lo que Windows y el escritorio necesitan no sale aquí: no se toca. Lo que uses despierta al momento.	Windows와 바탕 화면에 필요한 것은 여기에 없습니다. 건드리지 않습니다. 사용하는 것은 즉시 깨어납니다.
 What {} does	Qué hace {}	{} 기능
 When you close it, everything wakes up.	Al cerrarlo, todo despierta.	닫으면 모든 것이 깨어납니다.
+With the services running	Con los servicios en marcha	서비스를 실행한 상태로
+With the whole mode	Con el modo completo	모드 전체 사용
+Without giving priority to anything	Sin dar prioridad a nada	어떤 프로그램에도 우선순위를 주지 않고
+Without its power plan	Sin su plan de energía	전원 계획 없이
+Without putting anything to sleep	Sin dormir nada	어떤 것도 절전시키지 않고
+Without the mode, to compare	Sin el modo, para comparar	비교를 위해 모드 없이
+Without touching the graphics card	Sin tocar la gráfica	그래픽 카드를 건드리지 않고
 {} asleep · {} freed	{} dormidos · {} liberados	{} 절전 · {} 확보
 Continue	Continuar	계속
 Copy its details	Copiar sus datos	세부 정보 복사
@@ -1677,12 +1693,18 @@ Force it	Forzar cierre	강제 종료
 Force it and all it started	Forzar el cierre de todo lo que abrió	시작한 모든 항목 강제 종료
 Force to close	Forzar cierre	강제 종료
 Force {} to close?	¿Forzar el cierre de {}?	{}을(를) 강제로 닫을까요?
+It has put other programs to sleep, and they only open through it: {}. Wake them up in it first, or they will not open.	Ha dormido otros programas, y solo se abren a través de él: {}. Despiértalos antes desde él, o no abrirán.	다른 프로그램을 절전 상태로 두었으며, 이 프로그램을 통해서만 열립니다: {}. 먼저 여기서 깨우세요. 그렇지 않으면 열리지 않습니다.
 It is {} process.	Es {} proceso.	{} 프로세스입니다.
 It is {} processes.	Son {} procesos.	{} 프로세스입니다.
 Monitor	Monitor	모니터
 Monitor needs the permission of an administrator	El Monitor necesita permiso de administrador	모니터에 관리자 권한이 필요합니다
 Open file location	Abrir la ubicación del archivo	파일 위치 열기
+Open the game first. Then press Start, go back to it and keep moving the mouse until this ends, in about two and a half minutes: RustWin takes the parts of the mode away one by one, to see which one it is. Do not close Monitor.\n\nThe file says which programs and services there are, what the mode does with each one and how long the mouse takes. It does not have the keys you press, titles of windows or names of files. It is not sent to anybody: you decide who gets it.	Abre antes el juego. Después pulsa Empezar, vuelve a él y no dejes de mover el ratón hasta que termine, en unos dos minutos y medio: RustWin va quitando las partes del modo una a una para ver cuál es. No cierres el Monitor.\n\nEl archivo dice qué programas y servicios hay, qué hace el modo con cada uno y cuánto tarda el ratón. No lleva las teclas que pulsas, títulos de ventanas ni nombres de archivos. No se envía a nadie: tú decides a quién se lo das.	먼저 게임을 여세요. 그런 다음 「시작」을 누르고, 게임으로 돌아가 끝날 때까지(약 2분 반) 계속 마우스를 움직이세요. RustWin이 모드의 부분들을 하나씩 제거하여 원인을 찾습니다. 모니터를 닫지 마세요.\n\n파일에는 어떤 프로그램과 서비스가 있는지, 모드가 각각에 무엇을 하는지, 마우스 이동에 걸린 시간이 적혀 있습니다. 누르는 키, 창 제목, 파일 이름은 포함되지 않습니다. 누구에게도 전송되지 않으며, 누구에게 줄지는 직접 정하세요.
+Other programs need this service	Otros programas necesitan este servicio	다른 프로그램이 이 서비스를 필요로 함
 Performance modes	Modos de rendimiento	성능 모드
+Record what goes wrong	Grabar lo que va mal	문제가 생긴 상황 기록
+Start	Empezar	시작
+Turn off anyway	Desactivar igualmente	그래도 끄기
 What is not saved will be lost.	Se perderá lo que no esté guardado.	저장하지 않은 내용은 사라집니다.
 What opens on its own	Lo que se abre solo	스스로 열리는 것
 Windows can close it as an administrator, once you allow it.	Windows puede cerrarlo como administrador, si se lo permites.	허용하면 Windows가 관리자 권한으로 닫을 수 있습니다.
@@ -2695,7 +2717,6 @@ There is no connection to the store.	No hay conexión con la tienda.	스토어�
 Travel	Viajes	여행
 Words	Palabras	단어
 Bigger text	Texto más grande	텍스트 크게
-Clear	Limpiar	지우기
 Close the tab	Cerrar la pestaña	탭 닫기
 Close this pane	Cerrar este panel	이 패널 닫기
 Colours	Colores	색

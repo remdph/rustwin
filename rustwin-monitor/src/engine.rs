@@ -1,6 +1,6 @@
 //! Carries out a mode: looks at who is in front, who is playing and who has just arrived, and gives each process its pace.
 
-use crate::boost;
+use crate::{boost, note};
 use crate::pace::{self, Held};
 use crate::system::{self, Process};
 use crate::tuning::{self, Mode, Nature, Options, Treatment, may_be_game};
@@ -53,6 +53,13 @@ pub enum Outcome {
 impl Job {
     /// It may take seconds.
     pub fn run(&self) -> Outcome {
+        let begun = Instant::now();
+        let outcome = self.do_it();
+        note!("  service {self:?}: {outcome:?}, {:.1} s", begun.elapsed().as_secs_f32());
+        outcome
+    }
+
+    fn do_it(&self) -> Outcome {
         match self {
             Self::Start(name) => {
                 if let Err(e) = crate::services::start(name) {
@@ -90,6 +97,8 @@ pub struct Report {
     pub services: Vec<String>,
     pub plan: bool,
     pub card: bool,
+    /// How the recording of a problem goes, if there is one.
+    pub recording: Option<crate::record::Progress>,
 }
 
 /// What has to be undone, kept in case the computer goes off in the middle.
@@ -258,6 +267,14 @@ impl Engine {
         self.report.clone()
     }
 
+    pub fn options(&self) -> Options {
+        self.options.clone()
+    }
+
+    pub fn is_playing(&self) -> bool {
+        !self.games.is_empty()
+    }
+
     /// Whether it has to look at the processes from time to time.
     pub fn is_busy(&self) -> bool {
         !self.waiting && self.options.looks_after_processes()
@@ -300,6 +317,8 @@ impl Engine {
             (false, None) => {}
         }
         if self.undo != before {
+            note!("  power plan: {:?} -> {:?}", before.plan, self.undo.plan);
+            note!("  graphics card: {:?} -> {:?}", before.cards, self.undo.cards);
             self.undo.save();
         }
         self.report.plan = self.options.plan;
@@ -331,6 +350,7 @@ impl Engine {
         match self.leader(window_pid(tasks::real_window(unsafe { GetForegroundWindow() }))) {
             Some(key) if key != self.front => {
                 let before = std::mem::replace(&mut self.front, key.clone());
+                note!("  in front: {key}, before {before}");
                 self.stay(before, self.after_use());
                 self.rouse(&key);
             }
@@ -368,6 +388,7 @@ impl Engine {
             }
         }
         if woken {
+            note!("  wakes up at once: {key}");
             self.tell_desktop();
         }
         woken
@@ -395,8 +416,10 @@ impl Engine {
             self.rouse(key);
         }
         log!("the mouse or the keys waited for somebody: {} applications wake up", wake.len());
+        note!("  the mouse or the keys waited for somebody: {} wake up", wake.join(", "));
         if let Some(key) = found {
             log!("{key} listens to them: it does not sleep any more");
+            note!("  {key} listens to them: it does not sleep any more");
             self.listeners.extend(own);
             self.listeners.insert(key);
             remember(&self.listeners);
@@ -427,6 +450,7 @@ impl Engine {
             let is_new = self.since.entry(id).or_insert_with(|| Some(Instant::now())).is_some();
             // Opened by the user, or by another: those of the same application may have to answer.
             if is_new {
+                note!("  starts: {key} [{}]", process.pid);
                 self.stay(key.clone(), AFTER_START);
             }
             self.about.insert(id, About { key, path, nature });
@@ -445,7 +469,9 @@ impl Engine {
         let all = system::processes();
         let me = std::process::id();
         let session = *self.session.get_or_insert_with(|| all.iter().find(|p| p.pid == me).map_or(0, |p| p.session));
-        let mine: Vec<&Process> = all.iter().filter(|p| p.session == session && p.pid != me && p.pid > 4).collect();
+        // To try a mode out without touching what the user has open.
+        let only = std::env::var("RUSTWIN_ONLY").ok().filter(|_| cfg!(debug_assertions)).unwrap_or_default();
+        let mine: Vec<&Process> = all.iter().filter(|p| p.session == session && p.pid != me && p.pid > 4 && p.name.starts_with(&only)).collect();
         self.learn(&mine);
         let windows = tasks::app_windows();
         let with_window: HashSet<u32> = windows.iter().map(|h| window_pid(*h)).collect();
@@ -477,8 +503,9 @@ impl Engine {
             // One that no store has put there is known by filling the screen.
             let fills = process.pid == front_pid && about.nature == Nature::Other && may_be_game(&about.key) && !tasks::is_minimized(front) && fullscreen(front).is_some();
             let told = about.nature == Nature::Other && with_window.contains(&process.pid) && self.options.apps.get(&about.key) == Some(&Treatment::First);
-            if known || fills || told {
-                self.games.insert(id);
+            if (known || fills || told) && self.games.insert(id) {
+                let why = if known { "its folder" } else if fills { "it fills the screen" } else { "the user says so" };
+                note!("  a game: {} [{}], by {why}", about.key, process.pid);
             }
         }
         let playing = !self.games.is_empty();
@@ -512,6 +539,7 @@ impl Engine {
             let to = match to {
                 Treatment::Sleeps | Treatment::Slow if self.listeners.contains(&lead.key) || self.listeners.contains(&about.key) => if playing { Treatment::First } else { Treatment::Runs },
                 Treatment::Sleeps if !sleeps && !self.doubt.allows(&lead.key) => Treatment::Runs,
+                to if self.options.without == Some(to) => Treatment::Runs,
                 to => to,
             };
             if self.held.get(&id).map_or(Treatment::Runs, |h| h.now) != to && !self.refused.contains(&id) {
@@ -524,7 +552,15 @@ impl Engine {
                 self.slept_with.insert(id, memory);
             }
             let mut held = self.held.remove(&id).or_else(|| Held::new(id.0));
-            if held.as_mut().is_some_and(|h| h.go(to, most, self.options.memory)) {
+            let (from, begun) = (held.as_ref().map(|h| h.now), Instant::now());
+            let done = held.as_mut().is_some_and(|h| h.go(to, most, self.options.memory));
+            if crate::record::is_on() {
+                let (key, lead) = (&self.about[&id].key, self.leaders.get(&id));
+                let of = lead.filter(|l| *l != key).map(|l| format!(" of {l}")).unwrap_or_default();
+                let result = if done { "" } else { ", Windows does not let it" };
+                crate::record::write(&format!("  {key} [{}]{of}: {:?} -> {to:?}{}{result}, {} MB, {:.1} ms", id.0, from.unwrap_or(Treatment::Runs), if most { " before everybody" } else { "" }, memory >> 20, begun.elapsed().as_secs_f32() * 1000.0));
+            }
+            if done {
                 self.held.extend(held.map(|h| (id, h)));
                 if to == Treatment::Sleeps {
                     self.doubt.falls_asleep(self.leaders.get(&id).unwrap_or(&self.about[&id].key));
@@ -533,6 +569,9 @@ impl Engine {
             } else {
                 self.refused.insert(id);
             }
+        }
+        if crate::record::is_on() {
+            self.held.iter().filter(|(_, h)| h.now == Treatment::Runs).filter_map(|(id, _)| self.about.get(id)).for_each(|a| note!("  {}: as always again", a.key));
         }
         self.held.retain(|_, h| h.now != Treatment::Runs);
         match self.tell {
@@ -609,6 +648,32 @@ impl Engine {
         self.look();
         jobs
     }
+}
+
+/// Everything that runs here and what a mode would do with it, for a recording. Without folders, which say who the user is.
+pub fn who_is_who(options: &Options) -> Vec<String> {
+    let windows: HashSet<u32> = tasks::app_windows().iter().map(|h| window_pid(*h)).collect();
+    let mut all: std::collections::BTreeMap<String, (usize, u64, bool, String)> = Default::default();
+    let (processes, me) = (system::processes(), std::process::id());
+    let session = processes.iter().find(|p| p.pid == me).map_or(0, |p| p.session);
+    for process in processes.iter().filter(|p| p.pid > 4) {
+        let path = process_path(process.pid).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+        let (key, mine) = (tuning::key(&process.name), process.session == session);
+        let has_window = windows.contains(&process.pid);
+        let one = all.entry(key.clone()).or_insert_with(|| {
+            let nature = tuning::nature(&key, &path);
+            let what = if mine { format!("{nature:?} -> {:?}", options.treatment(&key, nature, has_window)) } else { "of Windows or a service: it is not touched".into() };
+            let said = [file_description(Path::new(&path)), rustwin_core::win::file_maker(Path::new(&path))].into_iter().flatten().collect::<Vec<_>>().join(", ");
+            (0, 0, false, format!("{what} | {said}"))
+        });
+        (one.0, one.1, one.2) = (one.0 + 1, one.1 + process.memory, one.2 || has_window);
+    }
+    all.into_iter().map(|(key, (many, memory, window, what))| format!("    {key} x{many}, {} MB{} | {what}", memory >> 20, if window { ", with a window" } else { "" })).collect()
+}
+
+/// Those that were found before to listen to the mouse or to the keys.
+pub fn known_listeners() -> String {
+    listeners().into_iter().collect::<Vec<_>>().join(", ")
 }
 
 /// Whether this program has the permission that all of it needs.

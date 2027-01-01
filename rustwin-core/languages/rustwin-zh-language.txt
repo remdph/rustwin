@@ -1240,7 +1240,7 @@ same time	misma hora	同一时间
 week {}	semana {}	第 {} 周
 {} day ago	Hace {} día	{} 天前
 {} days ago	Hace {} días	{} 天前
-Clear all	Borrar todo	全部清除
+Clear	Limpiar	清除
 Clipboard	Portapapeles	剪贴板
 It is not there any more.	Ya no está ahí.	它已不在那里。
 What you copy will be here.	Aquí estará lo que copies.	你复制的内容会显示在这里。
@@ -1296,6 +1296,7 @@ Turn on	Activar	开启
 Windows does not answer about it.	Windows no contesta sobre ella.	Windows 未提供相关信息。
 Windows hides the networks while location is off.	Windows esconde las redes con la ubicación apagada.	位置关闭时，Windows 会隐藏网络。
 Without an address	Sin dirección	无地址
+Clear all	Borrar todo	全部清除
 Do not disturb: they only arrive here.	No molestar: solo llegan aquí.	勿扰：通知仅显示在这里。
 Notifications	Notificaciones	通知
 Show all	Ver todas	全部显示
@@ -1644,20 +1645,28 @@ Windows shares the computer out on its own.	Windows reparte el equipo a su maner
 AMD at maximum performance	AMD al máximo rendimiento	AMD 最高性能
 Asleep	Dormida	已休眠
 Defaults	Como viene	默认值
+Does something go wrong with this mode?	¿Algo va mal con este modo?	这个模式有问题吗？
 Free the memory of what sleeps	Liberar la memoria de lo que duerme	释放休眠程序的内存
 Game	Juego	游戏
+Go back to the game and keep moving the mouse	Vuelve al juego y no dejes de mover el ratón	回到游戏，并持续移动鼠标
 It comes back when each one wakes up.	Vuelve cuando cada uno despierta.	每个程序唤醒时内存会恢复。
 It helps the games or the devices	Ayuda a los juegos o a los dispositivos	为游戏或设备提供帮助
 It is not open	No está abierta	未打开
+It records what the mode does in a file that you can send.	Graba lo que hace el modo en un archivo que puedes enviar.	它会把模式的运行情况记录到一个可以发送的文件中。
 NVIDIA at maximum performance	NVIDIA al máximo rendimiento	NVIDIA 最高性能
 Only sleep while there is a game	Dormir solo mientras haya un juego	仅在有游戏时休眠
 Power plan without savings	Plan de energía sin ahorro	不节能的电源计划
+Recording · {} left	Grabando · quedan {}	记录中 · 剩余 {}
 Running	En marcha	运行中
+Saving the recording…	Guardando la grabación…	正在保存记录…
+Show it	Mostrarla	显示
+Stop	Parar	停止
 Stopped	Parado	已停止
 Stopped by this mode	Parado por este modo	已被此模式停止
 The fastest preset of its driver, while this mode is in use.	El ajuste más rápido de su controlador, mientras dure el modo.	使用此模式期间，其驱动程序的最快预设。
 The modes need the permission of an administrator. Windows asks once: from then on RustWin looks after them on its own.	Los modos necesitan permiso de administrador. Windows lo pide una sola vez: a partir de ahí se encarga RustWin.	这些模式需要管理员权限。Windows 只询问一次：此后由 RustWin 自行管理。
 The processor does not slow down to save.	El procesador no baja el ritmo para ahorrar.	处理器不会为省电而降速。
+The recording is on the desktop	La grabación está en el escritorio	记录文件在桌面上
 The same as in its control panel, while this mode is in use.	Lo mismo que en su panel de control, mientras dure el modo.	与其控制面板中的设置相同，使用此模式期间生效。
 Those that are on stop with this mode, and start again when it ends.	Los que estén encendidos se paran con este modo, y vuelven cuando acaba.	已开启的项目会随此模式停止，模式结束后再启动。
 Use it	Usar	使用
@@ -1666,6 +1675,13 @@ Waiting for a game	Esperando un juego	等待游戏
 What Windows and the desktop need is not here: nothing touches it. Whatever you use wakes up at once.	Lo que Windows y el escritorio necesitan no sale aquí: no se toca. Lo que uses despierta al momento.	Windows 和桌面所需的内容不在此列：不会被触碰。你使用的程序会立即唤醒。
 What {} does	Qué hace {}	{} 的作用
 When you close it, everything wakes up.	Al cerrarlo, todo despierta.	关闭后，一切都会唤醒。
+With the services running	Con los servicios en marcha	保持服务运行
+With the whole mode	Con el modo completo	启用整个模式
+Without giving priority to anything	Sin dar prioridad a nada	不提高任何程序的优先级
+Without its power plan	Sin su plan de energía	不使用其电源计划
+Without putting anything to sleep	Sin dormir nada	不让任何程序休眠
+Without the mode, to compare	Sin el modo, para comparar	不启用该模式，用于对比
+Without touching the graphics card	Sin tocar la gráfica	不改动显卡
 {} asleep · {} freed	{} dormidos · {} liberados	{} 个休眠 · 已释放 {}
 Continue	Continuar	继续
 Copy its details	Copiar sus datos	复制详细信息
@@ -1677,12 +1693,18 @@ Force it	Forzar cierre	强制关闭
 Force it and all it started	Forzar el cierre de todo lo que abrió	强制关闭它及其启动的所有进程
 Force to close	Forzar cierre	强制关闭
 Force {} to close?	¿Forzar el cierre de {}?	强制关闭 {}？
+It has put other programs to sleep, and they only open through it: {}. Wake them up in it first, or they will not open.	Ha dormido otros programas, y solo se abren a través de él: {}. Despiértalos antes desde él, o no abrirán.	它已让其他程序休眠，这些程序只能通过它打开：{}。请先在其中唤醒它们，否则它们无法打开。
 It is {} process.	Es {} proceso.	这是 {} 个进程。
 It is {} processes.	Son {} procesos.	这是 {} 个进程。
 Monitor	Monitor	监视器
 Monitor needs the permission of an administrator	El Monitor necesita permiso de administrador	监视器需要管理员权限
 Open file location	Abrir la ubicación del archivo	打开文件位置
+Open the game first. Then press Start, go back to it and keep moving the mouse until this ends, in about two and a half minutes: RustWin takes the parts of the mode away one by one, to see which one it is. Do not close Monitor.\n\nThe file says which programs and services there are, what the mode does with each one and how long the mouse takes. It does not have the keys you press, titles of windows or names of files. It is not sent to anybody: you decide who gets it.	Abre antes el juego. Después pulsa Empezar, vuelve a él y no dejes de mover el ratón hasta que termine, en unos dos minutos y medio: RustWin va quitando las partes del modo una a una para ver cuál es. No cierres el Monitor.\n\nEl archivo dice qué programas y servicios hay, qué hace el modo con cada uno y cuánto tarda el ratón. No lleva las teclas que pulsas, títulos de ventanas ni nombres de archivos. No se envía a nadie: tú decides a quién se lo das.	请先打开游戏。然后点击“开始”，回到游戏并持续移动鼠标，直到结束（约两分半钟）：RustWin 会逐一关闭模式的各个部分，以找出问题所在。请勿关闭监视器。\n\n该文件会列出有哪些程序和服务、模式对每一项做了什么，以及鼠标移动所花的时间。它不包含你按下的按键、窗口标题或文件名。不会发送给任何人：由你决定发给谁。
+Other programs need this service	Otros programas necesitan este servicio	其他程序需要此服务
 Performance modes	Modos de rendimiento	性能模式
+Record what goes wrong	Grabar lo que va mal	记录出错的情况
+Start	Empezar	开始
+Turn off anyway	Desactivar igualmente	仍然关闭
 What is not saved will be lost.	Se perderá lo que no esté guardado.	未保存的内容将会丢失。
 What opens on its own	Lo que se abre solo	自动打开的内容
 Windows can close it as an administrator, once you allow it.	Windows puede cerrarlo como administrador, si se lo permites.	若你允许，Windows 可以以管理员身份关闭它。
@@ -2695,7 +2717,6 @@ There is no connection to the store.	No hay conexión con la tienda.	无法连�
 Travel	Viajes	旅行
 Words	Palabras	文字
 Bigger text	Texto más grande	放大文字
-Clear	Limpiar	清除
 Close the tab	Cerrar la pestaña	关闭标签页
 Close this pane	Cerrar este panel	关闭此窗格
 Colours	Colores	颜色

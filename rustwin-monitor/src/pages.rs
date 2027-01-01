@@ -124,6 +124,11 @@ pub enum Action {
     Stop(Mode, String, bool),
     OfServices(bool),
     Restore(Mode),
+    /// Writes down what a mode does, or stops doing it.
+    Record(Mode),
+    StopRecording,
+    /// Shows the file that came of it.
+    ShowRecording,
     Tab(Kind),
     OthersOnly(bool),
     /// How something starts with Windows from now on.

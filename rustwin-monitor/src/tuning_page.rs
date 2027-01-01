@@ -4,6 +4,7 @@ use crate::boost::Maker;
 use crate::engine::Report;
 use crate::pages::{Action, Builder};
 use crate::processes::Row;
+use crate::record::Part as Tried;
 use crate::tuning::{self, Chosen, Mode, Nature, Options, PATIENT, Treatment, Tuning};
 use crate::words::bytes;
 use rustwin_core::gfx::{RectF, rect};
@@ -57,6 +58,10 @@ pub struct TuningView {
     /// Something was asked for, and it is on its way.
     pub busy: bool,
     pub trouble: String,
+    /// Where the last recording was left.
+    pub recorded: Option<std::path::PathBuf>,
+    /// It has ended, and it is being written.
+    pub saving: bool,
 }
 
 /// The applications of the user that a mode can do something with, and those of which something was said.
@@ -163,6 +168,7 @@ impl Builder<'_, '_> {
         }
         self.y += 40.0 * s;
         self.parts(&options);
+        self.recording(mode);
         self.y += 8.0 * s;
         self.who(&options);
     }
@@ -199,6 +205,58 @@ impl Builder<'_, '_> {
             }
         }
         self.y = top + Mode::ALL.len().div_ceil(columns) as f32 * (tall + gap);
+    }
+
+    /// For when something goes wrong with a mode: a file with all that it does, for whoever can find out why.
+    fn recording(&mut self, mode: Mode) {
+        let s = self.s();
+        let view = self.d.tuning;
+        let going = view.report.recording.as_ref().filter(|r| !r.done);
+        if !view.allowed || mode == Mode::Normal && going.is_none() && view.recorded.is_none() {
+            return;
+        }
+        let (title, detail, label, action) = match (going, &view.recorded) {
+            _ if view.saving => (tr("Saving the recording…", "Guardando la grabación…").to_owned(), String::new(), None, Action::ShowRecording),
+            (Some(now), _) => {
+                let left = format!("{}:{:02}", now.left / 60, now.left % 60);
+                let what = match now.part {
+                    Tried::Ready => tr("Go back to the game and keep moving the mouse", "Vuelve al juego y no dejes de mover el ratón"),
+                    Tried::Nothing => tr("Without the mode, to compare", "Sin el modo, para comparar"),
+                    Tried::Whole => tr("With the whole mode", "Con el modo completo"),
+                    Tried::Awake => tr("Without putting anything to sleep", "Sin dormir nada"),
+                    Tried::Even => tr("Without giving priority to anything", "Sin dar prioridad a nada"),
+                    Tried::Plan => tr("Without its power plan", "Sin su plan de energía"),
+                    Tried::Card => tr("Without touching the graphics card", "Sin tocar la gráfica"),
+                    Tried::Services => tr("With the services running", "Con los servicios en marcha"),
+                };
+                (fill(tr("Recording · {} left", "Grabando · quedan {}"), &[&left]), what.to_owned(), Some(tr("Stop", "Parar")), Action::StopRecording)
+            }
+            (None, Some(path)) => (
+                tr("The recording is on the desktop", "La grabación está en el escritorio").to_owned(),
+                path.file_name().unwrap_or_default().to_string_lossy().into_owned(),
+                Some(tr("Show it", "Mostrarla")),
+                Action::ShowRecording,
+            ),
+            (None, None) => (
+                tr("Does something go wrong with this mode?", "¿Algo va mal con este modo?").to_owned(),
+                tr("It records what the mode does in a file that you can send.", "Graba lo que hace el modo en un archivo que puedes enviar.").to_owned(),
+                Some(tr("Record", "Grabar")),
+                Action::Record(mode),
+            ),
+        };
+        let r = self.card(52.0);
+        let colors = self.ui.t.colors.clone();
+        self.ui.glyph('\u{EBE8}', rect(r.left + 12.0 * s, r.top, 28.0 * s, height(&r)), if going.is_some() { colors.accent } else { colors.text_secondary });
+        let wide = label.map_or(0.0, |l| self.ui.button_width(l).max(88.0 * s));
+        let button = rect(r.right - wide - 12.0 * s, r.top + 11.0 * s, wide, 30.0 * s);
+        let text = RectF { left: r.left + 50.0 * s, right: button.left - 12.0 * s, ..r };
+        self.ui.text(&title, &self.ui.fonts.text, RectF { top: r.top + 6.0 * s, bottom: r.top + 28.0 * s, ..text }, colors.text, Align::Left);
+        self.ui.text(&detail, &self.ui.fonts.small, RectF { top: r.top + 26.0 * s, bottom: r.top + 46.0 * s, ..text }, colors.text_secondary, Align::Left);
+        if let Some(label) = label
+            && self.ui.button(id("recording"), label, button, false)
+        {
+            self.actions.push(action);
+        }
     }
 
     fn parts(&mut self, options: &Options) {

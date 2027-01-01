@@ -1240,7 +1240,7 @@ same time	misma hora	同じ時刻
 week {}	semana {}	{}週
 {} day ago	Hace {} día	{}日前
 {} days ago	Hace {} días	{}日前
-Clear all	Borrar todo	すべてクリア
+Clear	Limpiar	クリア
 Clipboard	Portapapeles	クリップボード
 It is not there any more.	Ya no está ahí.	もうそこにはありません。
 What you copy will be here.	Aquí estará lo que copies.	コピーしたものがここに表示されます。
@@ -1296,6 +1296,7 @@ Turn on	Activar	オンにする
 Windows does not answer about it.	Windows no contesta sobre ella.	Windows から応答がありません。
 Windows hides the networks while location is off.	Windows esconde las redes con la ubicación apagada.	位置情報がオフの間、Windows はネットワークを表示しません。
 Without an address	Sin dirección	アドレスなし
+Clear all	Borrar todo	すべてクリア
 Do not disturb: they only arrive here.	No molestar: solo llegan aquí.	通知オフ: ここにのみ届きます。
 Notifications	Notificaciones	通知
 Show all	Ver todas	すべて表示
@@ -1644,20 +1645,28 @@ Windows shares the computer out on its own.	Windows reparte el equipo a su maner
 AMD at maximum performance	AMD al máximo rendimiento	AMD を最大パフォーマンスに
 Asleep	Dormida	スリープ中
 Defaults	Como viene	既定値
+Does something go wrong with this mode?	¿Algo va mal con este modo?	このモードで何か問題が起きていますか?
 Free the memory of what sleeps	Liberar la memoria de lo que duerme	スリープ中のもののメモリを解放
 Game	Juego	ゲーム
+Go back to the game and keep moving the mouse	Vuelve al juego y no dejes de mover el ratón	ゲームに戻り、マウスを動かし続けてください
 It comes back when each one wakes up.	Vuelve cuando cada uno despierta.	各アプリが起きたときに戻ります。
 It helps the games or the devices	Ayuda a los juegos o a los dispositivos	ゲームやデバイスを補助します
 It is not open	No está abierta	開いていません
+It records what the mode does in a file that you can send.	Graba lo que hace el modo en un archivo que puedes enviar.	モードの動作を、送信できるファイルに記録します。
 NVIDIA at maximum performance	NVIDIA al máximo rendimiento	NVIDIA を最大パフォーマンスに
 Only sleep while there is a game	Dormir solo mientras haya un juego	ゲームがある間だけスリープ
 Power plan without savings	Plan de energía sin ahorro	省電力なしの電源プラン
+Recording · {} left	Grabando · quedan {}	記録中 · 残り {}
 Running	En marcha	実行中
+Saving the recording…	Guardando la grabación…	記録を保存しています…
+Show it	Mostrarla	表示
+Stop	Parar	停止
 Stopped	Parado	停止
 Stopped by this mode	Parado por este modo	このモードにより停止
 The fastest preset of its driver, while this mode is in use.	El ajuste más rápido de su controlador, mientras dure el modo.	ドライバーの最速プリセット（このモードの使用中）。
 The modes need the permission of an administrator. Windows asks once: from then on RustWin looks after them on its own.	Los modos necesitan permiso de administrador. Windows lo pide una sola vez: a partir de ahí se encarga RustWin.	モードには管理者の許可が必要です。Windows は一度だけ確認します。以後は RustWin が自動で管理します。
 The processor does not slow down to save.	El procesador no baja el ritmo para ahorrar.	プロセッサーは省電力のために速度を落としません。
+The recording is on the desktop	La grabación está en el escritorio	記録はデスクトップにあります
 The same as in its control panel, while this mode is in use.	Lo mismo que en su panel de control, mientras dure el modo.	コントロールパネルの設定と同じ（このモードの使用中）。
 Those that are on stop with this mode, and start again when it ends.	Los que estén encendidos se paran con este modo, y vuelven cuando acaba.	実行中のものはこのモードで停止し、終了時に再開します。
 Use it	Usar	使う
@@ -1666,6 +1675,13 @@ Waiting for a game	Esperando un juego	ゲームを待機中
 What Windows and the desktop need is not here: nothing touches it. Whatever you use wakes up at once.	Lo que Windows y el escritorio necesitan no sale aquí: no se toca. Lo que uses despierta al momento.	Windows とデスクトップに必要なものはここには表示されず、触れられません。使っているものはすぐに起きます。
 What {} does	Qué hace {}	{} の機能
 When you close it, everything wakes up.	Al cerrarlo, todo despierta.	閉じると、すべてが起きます。
+With the services running	Con los servicios en marcha	サービスを実行したまま
+With the whole mode	Con el modo completo	モード全体を適用
+Without giving priority to anything	Sin dar prioridad a nada	何も優先しない状態
+Without its power plan	Sin su plan de energía	電源プランなし
+Without putting anything to sleep	Sin dormir nada	何もスリープさせない状態
+Without the mode, to compare	Sin el modo, para comparar	モードなし (比較用)
+Without touching the graphics card	Sin tocar la gráfica	グラフィックス カードに触れずに
 {} asleep · {} freed	{} dormidos · {} liberados	{} 件スリープ · {} 解放
 Continue	Continuar	続行
 Copy its details	Copiar sus datos	詳細をコピー
@@ -1677,12 +1693,18 @@ Force it	Forzar cierre	強制終了
 Force it and all it started	Forzar el cierre de todo lo que abrió	起動したものすべてを強制終了
 Force to close	Forzar cierre	強制終了
 Force {} to close?	¿Forzar el cierre de {}?	{} を強制終了しますか?
+It has put other programs to sleep, and they only open through it: {}. Wake them up in it first, or they will not open.	Ha dormido otros programas, y solo se abren a través de él: {}. Despiértalos antes desde él, o no abrirán.	他のプログラムをスリープさせており、それらはこれを通してのみ開けます: {}。先にここから復帰させてください。さもないと開けません。
 It is {} process.	Es {} proceso.	{} 件のプロセスです。
 It is {} processes.	Son {} procesos.	{} 件のプロセスです。
 Monitor	Monitor	モニター
 Monitor needs the permission of an administrator	El Monitor necesita permiso de administrador	モニターには管理者の許可が必要です
 Open file location	Abrir la ubicación del archivo	ファイルの場所を開く
+Open the game first. Then press Start, go back to it and keep moving the mouse until this ends, in about two and a half minutes: RustWin takes the parts of the mode away one by one, to see which one it is. Do not close Monitor.\n\nThe file says which programs and services there are, what the mode does with each one and how long the mouse takes. It does not have the keys you press, titles of windows or names of files. It is not sent to anybody: you decide who gets it.	Abre antes el juego. Después pulsa Empezar, vuelve a él y no dejes de mover el ratón hasta que termine, en unos dos minutos y medio: RustWin va quitando las partes del modo una a una para ver cuál es. No cierres el Monitor.\n\nEl archivo dice qué programas y servicios hay, qué hace el modo con cada uno y cuánto tarda el ratón. No lleva las teclas que pulsas, títulos de ventanas ni nombres de archivos. No se envía a nadie: tú decides a quién se lo das.	先にゲームを開いてください。次に「開始」を押し、ゲームに戻ってマウスを動かし続けてください。約2分半で終了します。RustWin がモードの各部分を1つずつ外して、原因を探します。モニターは閉じないでください。\n\nファイルには、存在するプログラムとサービス、モードが各々に行うこと、マウスの操作にかかった時間が記録されています。押したキー、ウィンドウのタイトル、ファイル名は含まれません。誰にも送信されません。誰に渡すかはあなたが決めます。
+Other programs need this service	Otros programas necesitan este servicio	他のプログラムがこのサービスを必要としています
 Performance modes	Modos de rendimiento	パフォーマンスモード
+Record what goes wrong	Grabar lo que va mal	問題を記録
+Start	Empezar	開始
+Turn off anyway	Desactivar igualmente	それでも無効にする
 What is not saved will be lost.	Se perderá lo que no esté guardado.	保存されていない内容は失われます。
 What opens on its own	Lo que se abre solo	自動で開くもの
 Windows can close it as an administrator, once you allow it.	Windows puede cerrarlo como administrador, si se lo permites.	許可すると、Windows は管理者として閉じることができます。
@@ -2695,7 +2717,6 @@ There is no connection to the store.	No hay conexión con la tienda.	ストア�
 Travel	Viajes	旅行
 Words	Palabras	言葉
 Bigger text	Texto más grande	文字を大きく
-Clear	Limpiar	クリア
 Close the tab	Cerrar la pestaña	タブを閉じる
 Close this pane	Cerrar este panel	このペインを閉じる
 Colours	Colores	色

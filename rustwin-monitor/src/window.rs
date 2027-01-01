@@ -8,6 +8,7 @@ use crate::engine::Report;
 use crate::sample::{self, Computer, Pace, Sample};
 use crate::starters::{self, Entry, Kind};
 use crate::starters_page::StartersView;
+use crate::probe::Probe;
 use crate::supervisor::{self, Request};
 use crate::tuning::{Mode, PATIENT, Tuning};
 use crate::tuning_page::{self, Part, TuningView, Waiting};
@@ -67,6 +68,10 @@ enum News {
     Allowed(bool),
     /// The processes that nobody could end.
     Refused(Vec<u32>),
+    /// A recording has begun, or not.
+    Recording(std::result::Result<Report, String>),
+    /// Where it has been left.
+    Recorded(std::result::Result<std::path::PathBuf, String>),
 }
 
 struct View {
@@ -121,6 +126,8 @@ pub struct Window {
     starters: RefCell<StartersView>,
     /// It was asked how it goes, and has not answered.
     waiting: Cell<bool>,
+    /// What this half of a recording measures, while there is one.
+    probe: RefCell<Option<Probe>>,
 }
 
 /// Hands something to the window from another thread.
@@ -174,6 +181,7 @@ impl Window {
             tuning: RefCell::default(),
             starters: RefCell::default(),
             waiting: Cell::default(),
+            probe: RefCell::default(),
         });
         window.look_at_permission();
         unsafe {
@@ -362,6 +370,32 @@ impl Window {
         self.arrange();
     }
 
+    /// Explains it first: for two minutes the mode comes and goes.
+    fn record(&self, mode: Mode) {
+        let text = tr(
+            "Open the game first. Then press Start, go back to it and keep moving the mouse until this ends, in about two and a half minutes: RustWin takes the parts of the mode away one by one, to see which one it is. Do not close Monitor.\n\nThe file says which programs and services there are, what the mode does with each one and how long the mouse takes. It does not have the keys you press, titles of windows or names of files. It is not sent to anybody: you decide who gets it.",
+            "Abre antes el juego. Después pulsa Empezar, vuelve a él y no dejes de mover el ratón hasta que termine, en unos dos minutos y medio: RustWin va quitando las partes del modo una a una para ver cuál es. No cierres el Monitor.\n\nEl archivo dice qué programas y servicios hay, qué hace el modo con cada uno y cuánto tarda el ratón. No lleva las teclas que pulsas, títulos de ventanas ni nombres de archivos. No se envía a nadie: tú decides a quién se lo das.",
+        );
+        if !self.ask_kindly('\u{EBE8}', tr("Record what goes wrong", "Grabar lo que va mal"), text, tr("Start", "Empezar")) {
+            return;
+        }
+        let mut view = self.tuning.borrow_mut();
+        view.busy = true;
+        view.recorded = None;
+        view.trouble.clear();
+        let tuning = Tuning { mode, ..view.tuning.clone() };
+        drop(view);
+        self.in_background(move || News::Recording(supervisor::ask(&Request::Record { tuning: Some(tuning) }).map(|a| a.report.unwrap_or_default())));
+    }
+
+    /// The supervisor has ended its half, or is not there any more.
+    fn end_recording(&self) {
+        let Some(probe) = self.probe.take() else { return };
+        self.set_pace();
+        self.tuning.borrow_mut().saving = true;
+        self.in_background(move || News::Recorded(probe.finish()));
+    }
+
     fn look_at_starters(&self, kind: Kind) {
         let allowed = self.starters.borrow().allowed;
         self.in_background(move || {
@@ -372,6 +406,20 @@ impl Window {
     }
 
     fn start_with_windows(&self, id: String, to: &'static str) {
+        let path = self.starters.borrow().known.values().flatten().find(|e| e.id == id && e.kind == Kind::Services).map(|e| e.path.clone());
+        let others = path.filter(|_| to == "off").map(|p| starters::open_through(&p)).unwrap_or_default();
+        if !others.is_empty() {
+            let text = fill(
+                tr(
+                    "It has put other programs to sleep, and they only open through it: {}. Wake them up in it first, or they will not open.",
+                    "Ha dormido otros programas, y solo se abren a través de él: {}. Despiértalos antes desde él, o no abrirán.",
+                ),
+                &[&others.join(", ")],
+            );
+            if !self.ask('\u{E7BA}', tr("Other programs need this service", "Otros programas necesitan este servicio"), &text, tr("Turn off anyway", "Desactivar igualmente")) {
+                return self.invalidate();
+            }
+        }
         let kind = {
             let mut view = self.starters.borrow_mut();
             view.trouble.clear();
@@ -428,14 +476,43 @@ impl Window {
                 } else if view.busy {
                     return;
                 }
+                let mut goes_on = false;
                 match answer {
                     Ok(report) => {
                         view.trouble.clear();
-                        if std::mem::take(&mut view.fresh) {
+                        goes_on = report.recording.as_ref().is_some_and(|r| !r.done);
+                        // While it records, the mode comes and goes.
+                        if !goes_on && std::mem::take(&mut view.fresh) {
                             view.editing = report.mode;
                         }
                         view.report = report;
                     }
+                    Err(e) => view.trouble = e,
+                }
+                drop(view);
+                if !goes_on {
+                    self.end_recording();
+                }
+            }
+            News::Recording(begun) => {
+                let mut view = self.tuning.borrow_mut();
+                view.busy = false;
+                match begun {
+                    Ok(report) => {
+                        view.report = report;
+                        drop(view);
+                        self.probe.replace(Some(Probe::start(&self.computer.borrow())));
+                        // Each second counts, however often the user wants to look.
+                        self.pace.set(1000);
+                    }
+                    Err(e) => view.trouble = e,
+                }
+            }
+            News::Recorded(done) => {
+                let mut view = self.tuning.borrow_mut();
+                view.saving = false;
+                match done {
+                    Ok(path) => view.recorded = Some(path),
                     Err(e) => view.trouble = e,
                 }
             }
@@ -498,6 +575,9 @@ impl Window {
     fn received(&self, sample: Sample) {
         let memory: Vec<u64> = self.computer.borrow().cards.iter().map(|c| c.1).collect();
         self.history.borrow_mut().push(&sample, &memory);
+        if let Some(probe) = self.probe.borrow().as_ref() {
+            probe.sample(&sample);
+        }
         self.sample.replace(sample);
         self.arrange();
         self.ask_how_it_goes();
@@ -782,6 +862,15 @@ impl Window {
             Action::Treat(mode, key, treatment) => self.choose(mode, |c| _ = c.apps.insert(key, treatment)),
             Action::Stop(mode, name, stops) => self.choose(mode, |c| _ = c.services.insert(name, stops)),
             Action::Restore(mode) => self.choose(mode, |c| *c = Default::default()),
+            Action::Record(mode) => self.record(mode),
+            Action::StopRecording => {
+                self.in_background(|| News::Report(supervisor::ask(&Request::Record { tuning: None }).map(|a| a.report.unwrap_or_default()), false));
+            }
+            Action::ShowRecording => {
+                if let Some(path) = &self.tuning.borrow().recorded {
+                    process::reveal(&path.to_string_lossy());
+                }
+            }
             Action::OfServices(on) => {
                 self.tuning.borrow_mut().of_services = on;
                 self.filter.borrow_mut().clear();

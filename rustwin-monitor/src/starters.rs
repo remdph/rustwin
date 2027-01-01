@@ -88,6 +88,39 @@ const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Star
 const ASIDE: &str = "RustWinDisabled";
 const BEFORE: &str = r"SOFTWARE\RustWin\Starters";
 
+/// Where Windows keeps what opens instead of a program, and that program. It may be for all those with that name, or only for
+/// the one of a folder, in a key inside.
+fn instead() -> Vec<(String, String)> {
+    const BASES: [&str; 2] = [r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options", r"SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options"];
+    let mut found = Vec::new();
+    for base in BASES {
+        for program in reg::keys(HKLM, base) {
+            let key = format!(r"{base}\{program}");
+            found.extend(reg::keys(HKLM, &key).into_iter().filter(|k| k != ASIDE).map(|k| (format!(r"{key}\{k}"), program.clone())));
+            found.push((key, program));
+        }
+    }
+    found
+}
+
+/// The programs that only open through the one of a service, or through another that comes with it. Some cleaners put others
+/// to sleep like this: without the service they do not open at all, and nothing says why.
+pub fn open_through(path: &str) -> Vec<String> {
+    through(path, instead().into_iter().filter_map(|(key, program)| Some((program, reg::string(HKLM, &key, "Debugger")?))))
+}
+
+fn through(path: &str, all: impl Iterator<Item = (String, String)>) -> Vec<String> {
+    let folder = |path: &str| Path::new(path).parent().map(|p| p.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let (mine, windows) = (folder(path), std::env::var("SystemRoot").unwrap_or_default().to_lowercase());
+    if mine.is_empty() || mine.starts_with(&windows) {
+        return Vec::new();
+    }
+    let mut all: Vec<String> = all.filter(|(_, command)| folder(&rustwin_core::process::split(command).0) == mine).map(|(program, _)| program.trim_end_matches(".exe").to_owned()).collect();
+    all.sort();
+    all.dedup();
+    all
+}
+
 struct Found {
     entry: Entry,
     how: How,
@@ -436,11 +469,8 @@ impl Look {
                 }
             }
         }
-        for base in [r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options", r"SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options"] {
-            for program in reg::keys(HKLM, base) {
-                let title = fill(tr("Instead of {}", "En lugar de {}"), &[&program]);
-                self.value(HKLM, &format!(r"{base}\{program}"), "Debugger", &title, &fill(tr("When {} opens", "Al abrirse {}"), &[&program]));
-            }
+        for (key, program) in instead() {
+            self.value(HKLM, &key, "Debugger", &fill(tr("Instead of {}", "En lugar de {}"), &[&program]), &fill(tr("When {} opens", "Al abrirse {}"), &[&program]));
         }
         const ENDS: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SilentProcessExit";
         for program in reg::keys(HKLM, ENDS) {
@@ -603,6 +633,17 @@ mod tests {
         ] {
             assert_eq!(program(command), path, "{command}");
         }
+    }
+
+    #[test]
+    fn who_opens_through_a_service_is_known() {
+        let cleaner = r#""C:\Program Files\Cleaner\Wakes.exe""#;
+        let all = || [("game launcher.exe", cleaner), ("editor.exe", r"C:\Tools\debugger.exe -p"), ("another.exe", cleaner), ("another.exe", cleaner)].map(|(a, b)| (a.to_owned(), b.to_owned())).into_iter();
+        assert_eq!(through(r"c:\program files\cleaner\service.exe", all()), ["another", "game launcher"]);
+        // Everything that Windows brings is in the same folder.
+        let windows = std::env::var("SystemRoot").unwrap();
+        assert!(through(r"C:\Other\service.exe", all()).is_empty() && through("", all()).is_empty());
+        assert!(through(&format!(r"{windows}\System32\svchost.exe"), [("a.exe".to_owned(), format!(r"{windows}\System32\b.exe"))].into_iter()).is_empty());
     }
 
     #[test]

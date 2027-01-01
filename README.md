@@ -11,7 +11,7 @@
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-2d8cf0.svg)](LICENSE)
 [![Platform: Windows 10 & 11](https://img.shields.io/badge/Windows-10%20%26%2011-0078d6.svg)](#install)
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust%20100%25-dea584.svg)](#build-from-source)
-[![Version 0.9.5](https://img.shields.io/badge/version-0.9.5-22a56b.svg)](https://github.com/remdph/rustwin/releases)
+[![Version 0.9.51](https://img.shields.io/badge/version-0.9.51-22a56b.svg)](https://github.com/remdph/rustwin/releases)
 [![11 languages](https://img.shields.io/badge/languages-11-8a63d2.svg)](#languages)
 
 **🌐 [rustwin.dev](https://rustwin.dev)**
@@ -36,7 +36,7 @@ RustWin is a complete graphical shell for Windows. It shuts down the Windows des
 
 Nothing here is a web view or an Electron wrapper. Every pixel is drawn in Rust with Direct2D, and on Windows 11 every window uses the real acrylic material. Everything that stays running — desktop, Dock, spaces, search, keyboard and agents — takes about 150 MB of private memory in total (measured on one Windows 11 PC with a 4K screen). You keep Windows' colours, fonts and translucency; you gain the Dock, the spaces, the keyboard model and the polish of a Mac.
 
-> **Status: 0.9.5, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
+> **Status: 0.9.51, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
 
 <div align="center">
 
@@ -256,7 +256,7 @@ Screenshots with the toolset of Flameshot — pen, arrows, shapes, text, numbere
 
 A live view of CPU, GPU, memory, disk and network with graphs and temperatures, and one page per resource. The process list shows **your** processes, grouped by app; *All* adds the system's. Sort by any column, search as you type, and close a process with the row's `×` (polite) or `Del` (forced, with confirmation). The CPU temperature needs HWiNFO or Core Temp open, because Windows doesn't expose it otherwise.
 
-**Tuning** has three modes for the whole computer: *Normal*, *Performance* and *Ultra Gaming*, which puts the game and the voice chat first and, while you play, puts everything else to sleep. You decide, for each mode, what goes first, what runs, what goes slowly and what sleeps. **Startup** lists everything that starts with Windows, by each of its ways, services and drivers included, and turns it off and on. Both need an administrator's permission, which is asked for once.
+**Tuning** has three modes for the whole computer: *Normal*, *Performance* and *Ultra Gaming*, which puts the game and the voice chat first and, while you play, puts everything else to sleep. You decide, for each mode, what goes first, what runs, what goes slowly and what sleeps. If something goes wrong with a mode, `Record` writes a file with everything that it does, for whoever can find out why. **Startup** lists everything that starts with Windows, by each of its ways, services and drivers included, and turns it off and on. Both need an administrator's permission, which is asked for once.
 
 Some programs listen to the mouse or to the keys, and one of those asleep would slow them down. If that happens, RustWin notices, wakes it up and leaves it awake from then on.
 

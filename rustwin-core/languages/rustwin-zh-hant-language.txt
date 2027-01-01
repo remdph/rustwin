@@ -1240,7 +1240,7 @@ same time	misma hora	時間相同
 week {}	semana {}	第 {} 週
 {} day ago	Hace {} día	{} 天前
 {} days ago	Hace {} días	{} 天前
-Clear all	Borrar todo	全部清除
+Clear	Limpiar	清除
 Clipboard	Portapapeles	剪貼簿
 It is not there any more.	Ya no está ahí.	它已不在那裡。
 What you copy will be here.	Aquí estará lo que copies.	您複製的內容會顯示在這裡。
@@ -1296,6 +1296,7 @@ Turn on	Activar	啟用
 Windows does not answer about it.	Windows no contesta sobre ella.	Windows 沒有提供此資訊。
 Windows hides the networks while location is off.	Windows esconde las redes con la ubicación apagada.	位置功能關閉時，Windows 會隱藏網路。
 Without an address	Sin dirección	沒有位址
+Clear all	Borrar todo	全部清除
 Do not disturb: they only arrive here.	No molestar: solo llegan aquí.	勿擾模式：通知只會出現在這裡。
 Notifications	Notificaciones	通知
 Show all	Ver todas	顯示全部
@@ -1644,20 +1645,28 @@ Windows shares the computer out on its own.	Windows reparte el equipo a su maner
 AMD at maximum performance	AMD al máximo rendimiento	AMD 最高效能
 Asleep	Dormida	休眠中
 Defaults	Como viene	預設值
+Does something go wrong with this mode?	¿Algo va mal con este modo?	這個模式有問題嗎？
 Free the memory of what sleeps	Liberar la memoria de lo que duerme	釋放休眠項目的記憶體
 Game	Juego	遊戲
+Go back to the game and keep moving the mouse	Vuelve al juego y no dejes de mover el ratón	回到遊戲，並持續移動滑鼠
 It comes back when each one wakes up.	Vuelve cuando cada uno despierta.	各項目喚醒時會再恢復。
 It helps the games or the devices	Ayuda a los juegos o a los dispositivos	協助遊戲或裝置
 It is not open	No está abierta	未開啟
+It records what the mode does in a file that you can send.	Graba lo que hace el modo en un archivo que puedes enviar.	它會把模式的運作情形記錄到一個可以傳送的檔案中。
 NVIDIA at maximum performance	NVIDIA al máximo rendimiento	NVIDIA 最高效能
 Only sleep while there is a game	Dormir solo mientras haya un juego	僅在有遊戲時休眠
 Power plan without savings	Plan de energía sin ahorro	不節能的電源計畫
+Recording · {} left	Grabando · quedan {}	記錄中 · 剩餘 {}
 Running	En marcha	執行中
+Saving the recording…	Guardando la grabación…	正在儲存記錄…
+Show it	Mostrarla	顯示
+Stop	Parar	停止
 Stopped	Parado	已停止
 Stopped by this mode	Parado por este modo	已被此模式停止
 The fastest preset of its driver, while this mode is in use.	El ajuste más rápido de su controlador, mientras dure el modo.	其驅動程式最快的預設設定，模式使用期間生效。
 The modes need the permission of an administrator. Windows asks once: from then on RustWin looks after them on its own.	Los modos necesitan permiso de administrador. Windows lo pide una sola vez: a partir de ahí se encarga RustWin.	效能模式需要系統管理員權限。Windows 只會詢問一次：之後由 RustWin 自動管理。
 The processor does not slow down to save.	El procesador no baja el ritmo para ahorrar.	處理器不會為了省電而降速。
+The recording is on the desktop	La grabación está en el escritorio	記錄檔案在桌面上
 The same as in its control panel, while this mode is in use.	Lo mismo que en su panel de control, mientras dure el modo.	與其控制台設定相同，模式使用期間生效。
 Those that are on stop with this mode, and start again when it ends.	Los que estén encendidos se paran con este modo, y vuelven cuando acaba.	開啟中的項目會隨此模式停止，模式結束後再恢復。
 Use it	Usar	使用
@@ -1666,6 +1675,13 @@ Waiting for a game	Esperando un juego	等待遊戲
 What Windows and the desktop need is not here: nothing touches it. Whatever you use wakes up at once.	Lo que Windows y el escritorio necesitan no sale aquí: no se toca. Lo que uses despierta al momento.	Windows 與桌面所需的項目不會顯示在這裡，也不會被變更。您正在使用的項目會立即喚醒。
 What {} does	Qué hace {}	{} 的功能
 When you close it, everything wakes up.	Al cerrarlo, todo despierta.	關閉時，所有項目都會喚醒。
+With the services running	Con los servicios en marcha	保持服務執行
+With the whole mode	Con el modo completo	啟用整個模式
+Without giving priority to anything	Sin dar prioridad a nada	不提高任何程式的優先順序
+Without its power plan	Sin su plan de energía	不使用其電源計畫
+Without putting anything to sleep	Sin dormir nada	不讓任何程式休眠
+Without the mode, to compare	Sin el modo, para comparar	不啟用該模式，用於比較
+Without touching the graphics card	Sin tocar la gráfica	不改動顯示卡
 {} asleep · {} freed	{} dormidos · {} liberados	{} 個休眠 · 已釋放 {}
 Continue	Continuar	繼續
 Copy its details	Copiar sus datos	複製其詳細資料
@@ -1677,12 +1693,18 @@ Force it	Forzar cierre	強制關閉
 Force it and all it started	Forzar el cierre de todo lo que abrió	強制關閉它及其啟動的所有項目
 Force to close	Forzar cierre	強制關閉
 Force {} to close?	¿Forzar el cierre de {}?	要強制關閉 {} 嗎？
+It has put other programs to sleep, and they only open through it: {}. Wake them up in it first, or they will not open.	Ha dormido otros programas, y solo se abren a través de él: {}. Despiértalos antes desde él, o no abrirán.	它已讓其他程式休眠，這些程式只能透過它開啟：{}。請先在其中喚醒它們，否則它們無法開啟。
 It is {} process.	Es {} proceso.	這是 {} 個處理程序。
 It is {} processes.	Son {} procesos.	這是 {} 個處理程序。
 Monitor	Monitor	監視器
 Monitor needs the permission of an administrator	El Monitor necesita permiso de administrador	監控程式需要系統管理員權限
 Open file location	Abrir la ubicación del archivo	開啟檔案位置
+Open the game first. Then press Start, go back to it and keep moving the mouse until this ends, in about two and a half minutes: RustWin takes the parts of the mode away one by one, to see which one it is. Do not close Monitor.\n\nThe file says which programs and services there are, what the mode does with each one and how long the mouse takes. It does not have the keys you press, titles of windows or names of files. It is not sent to anybody: you decide who gets it.	Abre antes el juego. Después pulsa Empezar, vuelve a él y no dejes de mover el ratón hasta que termine, en unos dos minutos y medio: RustWin va quitando las partes del modo una a una para ver cuál es. No cierres el Monitor.\n\nEl archivo dice qué programas y servicios hay, qué hace el modo con cada uno y cuánto tarda el ratón. No lleva las teclas que pulsas, títulos de ventanas ni nombres de archivos. No se envía a nadie: tú decides a quién se lo das.	請先開啟遊戲。然後按下「開始」，回到遊戲並持續移動滑鼠，直到結束（約兩分半鐘）：RustWin 會逐一停用模式的各個部分，以找出問題所在。請勿關閉監視器。\n\n該檔案會列出有哪些程式和服務、模式對每一項做了什麼，以及滑鼠移動所花的時間。它不包含你按下的按鍵、視窗標題或檔案名稱。不會傳送給任何人：由你決定要給誰。
+Other programs need this service	Otros programas necesitan este servicio	其他程式需要此服務
 Performance modes	Modos de rendimiento	效能模式
+Record what goes wrong	Grabar lo que va mal	記錄出錯的情況
+Start	Empezar	開始
+Turn off anyway	Desactivar igualmente	仍然停用
 What is not saved will be lost.	Se perderá lo que no esté guardado.	未儲存的內容將會遺失。
 What opens on its own	Lo que se abre solo	自動開啟的項目
 Windows can close it as an administrator, once you allow it.	Windows puede cerrarlo como administrador, si se lo permites.	允許後，Windows 可以用系統管理員身分將其關閉。
@@ -2695,7 +2717,6 @@ There is no connection to the store.	No hay conexión con la tienda.	無法連�
 Travel	Viajes	旅遊
 Words	Palabras	文字
 Bigger text	Texto más grande	放大文字
-Clear	Limpiar	清除
 Close the tab	Cerrar la pestaña	關閉索引標籤
 Close this pane	Cerrar este panel	關閉此窗格
 Colours	Colores	顏色
