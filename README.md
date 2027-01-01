@@ -16,13 +16,17 @@
 
 **🌐 [rustwin.dev](https://rustwin.dev)**
 
-![Stage mode: turning it on, going from one app to another, and putting two together](docs/images/stage.webp)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/stage-dark.webp"><img src="docs/images/stage-light.webp" alt="Stage mode: turning it on, going from one app to another, and putting two together"></picture>
 
 **[Stage mode](#stage-mode)** — one app in the middle, the others waiting at the side
 
-![Dragging a window into another desktop in the overview](docs/images/spaces.webp)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/spaces-dark.webp"><img src="docs/images/spaces-light.webp" alt="The overview: every window at once, and one of them dragged into another desktop"></picture>
 
 **[The overview](#spaces--windows)** — every window and every desktop, one drag away
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/dock-dark.webp"><img src="docs/images/dock-light.webp" alt="Dragging two applications from the launcher to the Dock, which opens a gap for each one"></picture>
+
+**[The launcher and the Dock](#search--ai)** — take an app and leave it where you want it
 
 </div>
 
@@ -86,7 +90,7 @@ RustWin installs into your own user folder (`%LOCALAPPDATA%\Programs\RustWin`). 
 
 <div align="center">
 
-![The four-page welcome tour, starting with the theme picker](docs/images/intro.webp)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/intro-dark.webp"><img src="docs/images/intro-light.webp" alt="The four-page welcome tour, starting with the theme picker"></picture>
 
 </div>
 
@@ -140,11 +144,13 @@ The system menu mirrors the macOS Apple menu: *About This PC, System Settings, S
 
 ### Files, with your own right-click menu
 
-Tabs, thumbnails, list and icon views, search as you type, and the spacebar for Quick Look. Everything is in a single line: the arrows, a short path that turns into a box when you click on it, the actions and the search. Drag a folder between two others in the sidebar to pin it there, or use *Pin to the sidebar* in its menu. The right-click menu is drawn by RustWin but filled by Windows: the entries your programs add are there too, in the same style as the rest of the desktop.
+Tabs, thumbnails, list and icon views, search as you type, and the spacebar for Quick Look. Each place keeps its own view, and `Ctrl` with the wheel changes the size. Everything is in a single line: the arrows, a short path that turns into a box when you click on it, the actions and the search. Drag a folder between two others in the sidebar to pin it there, or use *Pin to the sidebar* in its menu. The right-click menu is drawn by RustWin but filled by Windows: the entries your programs add are there too, in the same style as the rest of the desktop.
 
 <div align="center">
 
-![The right-click menu in RustWin Files, with the entries of the installed programs](docs/images/context-menu.webp)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/files-dark.webp"><img src="docs/images/files-light.webp" alt="Files: from a list to large pictures, and a look at one with the spacebar"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/context-menu-dark.webp"><img src="docs/images/context-menu-light.webp" alt="The right-click menu in RustWin Files, with the entries of the installed programs"></picture>
 
 </div>
 
@@ -156,8 +162,7 @@ Tabs, thumbnails, list and icon views, search as you type, and the spacebar for 
 
 **To keep an app in the Dock, drag its icon there** from the launcher or from the results of a search: the Dock opens a gap where it will go.
 
-![The launcher with RustWin's apps, and Spotlight-style search](docs/images/launcher.webp)
-![Searching files and apps at once](docs/images/search.webp)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/search-dark.webp"><img src="docs/images/search-light.webp" alt="Searching files and settings, a percentage and a conversion of units in the same box"></picture>
 
 </div>
 
@@ -169,7 +174,7 @@ A minimalist terminal with no menus and no status bar: **PowerShell underneath, 
 
 <div align="center">
 
-![RustWin Terminal with split panes and the Linux-style prompt](docs/images/terminal.webp)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/terminal-dark.webp"><img src="docs/images/terminal-light.webp" alt="RustWin Terminal: Linux commands and the window split in three"></picture>
 
 </div>
 
@@ -199,7 +204,9 @@ Drag a window to a side (half), a corner (quarter), the bottom (a third) or the 
 
 <div align="center">
 
-![The thumbnails of the windows of an app, over its Dock icon](docs/images/dock-peek.webp)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/peek-dark.webp"><img src="docs/images/peek-light.webp" alt="The thumbnails of the windows of an app, over its Dock icon"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/switcher-dark.webp"><img src="docs/images/switcher-light.webp" alt="Going from one application to another with Alt+Tab"></picture>
 
 </div>
 
@@ -241,7 +248,7 @@ Screenshots with the toolset of Flameshot — pen, arrows, shapes, text, numbere
 
 <div align="center">
 
-![Annotating a screenshot with the Capture toolbar](docs/images/capture.webp)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/capture-dark.webp"><img src="docs/images/capture-light.webp" alt="Taking a part of the screen, and a box, an arrow and a text over it"></picture>
 
 </div>
 
@@ -251,13 +258,21 @@ A live view of CPU, GPU, memory, disk and network with graphs and temperatures, 
 
 **Tuning** has three modes for the whole computer: *Normal*, *Performance* and *Ultra Gaming*, which puts the game and the voice chat first and, while you play, puts everything else to sleep. You decide, for each mode, what goes first, what runs, what goes slowly and what sleeps. **Startup** lists everything that starts with Windows, by each of its ways, services and drivers included, and turns it off and on. Both need an administrator's permission, which is asked for once.
 
+Some programs listen to the mouse or to the keys, and one of those asleep would slow them down. If that happens, RustWin notices, wakes it up and leaves it awake from then on.
+
+<div align="center">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/monitor-dark.webp"><img src="docs/images/monitor-light.webp" alt="Monitor: the live graphs, the three modes of Tuning, and what starts with Windows"></picture>
+
+</div>
+
 ## Preview
 
 PDFs and images that open the way macOS Preview does: thumbnails, outline, search, loupe, and annotation — highlight, draw, add text and shapes, and **sign a PDF**. Insert, rotate, extract and reorder pages. Quick Look any file by selecting it and pressing the spacebar.
 
 <div align="center">
 
-![Preview showing a PDF with its page thumbnails](docs/images/preview.webp)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/preview-dark.webp"><img src="docs/images/preview-light.webp" alt="Preview showing a PDF with its page thumbnails"></picture>
 
 </div>
 
@@ -300,8 +315,12 @@ When there is a **new version of RustWin**, a coloured arrow appears next to the
 
 <div align="center">
 
-![The clock panel with calendar and notifications](docs/images/clock.webp)
-![The network panel](docs/images/panel-network.webp)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/clock-dark.webp"><img src="docs/images/clock-light.webp" alt="The clock panel with calendar and notifications"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/clipboard-dark.webp"><img src="docs/images/clipboard-light.webp" alt="The clipboard panel: what was copied before, and a click to have it back"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/network-dark.webp"><img src="docs/images/network-light.webp" alt="The network panel: turning the mobile hotspot on and joining another network"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/level-dark.webp"><img src="docs/images/level-light.webp" alt="The volume and the brightness, with their percentage"></picture>
 
 </div>
 
@@ -315,7 +334,7 @@ The pages about how RustWin looks open in **Simple** mode: *Size of the Dock*, *
 
 <div align="center">
 
-![The themes page in RustWin Settings](docs/images/settings-themes.webp)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.webp"><img src="docs/images/settings-light.webp" alt="Settings: the size of the Dock, the accent colour and the theme, with everything changing at once"></picture>
 
 </div>
 
