@@ -372,6 +372,11 @@ fn windows_flag(name: &str, default: u32) -> bool {
     reg::dword(HKCU, PERSONALIZE, name).unwrap_or(default) != 0
 }
 
+/// Whether the user lets windows be translucent, in the settings of Windows.
+pub fn windows_is_translucent() -> bool {
+    windows_flag("EnableTransparency", 1)
+}
+
 /// Whether Windows is in dark mode for a kind of surface.
 pub fn windows_is_dark(surface: Surface) -> bool {
     // `--theme=light` and `--theme=dark` show the other mode without changing Windows settings.
@@ -642,7 +647,7 @@ impl Theme {
         }
         theme.id = id.to_owned();
         theme.dark = dark;
-        theme.transparency = windows_flag("EnableTransparency", 1);
+        theme.transparency = windows_is_translucent();
         theme.problems = problems;
         theme
     }

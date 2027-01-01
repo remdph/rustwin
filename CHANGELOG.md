@@ -2,6 +2,11 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.9.5 — 2026-12-31
+
+- **The translucency of Windows 11 could be missing** on a computer that goes straight into RustWin when it starts. The status bar, the dock, the menus and the windows of other programs were plain grey until Explorer was opened once, because it is Explorer that lets the compositor of Windows do it. RustWin does it now, before it opens its own windows.
+- It follows the same settings as Explorer: not with the transparency effects of Windows off, in high contrast, or while Windows saves energy. When that ends, the bar and the dock get it back.
+
 ## 0.9.4 — 2026-12-31
 
 - **Ultra Gaming could make the mouse or the keys slow.** Some programs listen to them, such as those that come with a mouse, and Windows waits a third of a second for one that sleeps, with each movement. RustWin knew the best known ones by their name. Now it notices on its own: it wakes them up at once, finds out which one it is among all that sleep, and never puts it to sleep again.

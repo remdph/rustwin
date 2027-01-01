@@ -16,7 +16,7 @@ use windows::Graphics::Effects::{
 };
 use windows::System::DispatcherQueueController;
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
-use windows::UI::Composition::{CompositionClip, CompositionEffectSourceParameter, Compositor, SpriteVisual};
+use windows::UI::Composition::{CompositionCapabilities, CompositionClip, CompositionEffectSourceParameter, Compositor, SpriteVisual};
 use windows::Win32::Foundation::{E_BOUNDS, E_NOTIMPL, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::Graphics::Direct2D::Common::{D2D1_BLEND_MODE, D2D1_BLEND_MODE_COLOR, D2D1_BLEND_MODE_LUMINOSITY};
 use windows::Win32::Graphics::Direct2D::{CLSID_D2D1Blend, CLSID_D2D1Flood};
@@ -168,6 +168,12 @@ fn effect(style: &MaterialStyle) -> Result<IGraphicsEffect> {
 thread_local! {
     /// The compositor needs a dispatcher queue on its thread, alive for as long as it is.
     static COMPOSITOR: OnceCell<Option<(DispatcherQueueController, Compositor)>> = const { OnceCell::new() };
+}
+
+/// Whether this computer paints effects with the graphics card, and not with the processor.
+pub fn effects_are_fast() -> Option<bool> {
+    compositor()?; // It needs the queue too.
+    CompositionCapabilities::GetForCurrentView().and_then(|c| c.AreEffectsFast()).inspect_err(|e| log!("effects: {e}")).ok()
 }
 
 fn compositor() -> Option<Compositor> {

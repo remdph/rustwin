@@ -46,6 +46,12 @@ pub fn battery() -> Option<Battery> {
     Some(read(&status, &state))
 }
 
+/// Whether Windows is saving energy, which it does on its own when there is little left.
+pub fn is_saving() -> bool {
+    let mut status = SYSTEM_POWER_STATUS::default();
+    unsafe { GetSystemPowerStatus(&mut status) }.is_ok() && status.SystemStatusFlag == 1
+}
+
 fn read(status: &SYSTEM_POWER_STATUS, state: &SYSTEM_BATTERY_STATE) -> Battery {
     // It is negative while it goes down.
     let rate = Some(state.Rate as i32).filter(|r| *r != 0 && *r != i32::MIN).map(i32::unsigned_abs);

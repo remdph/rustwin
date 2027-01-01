@@ -30,7 +30,7 @@ use std::time::{Duration, Instant};
 use rustwin_core::backdrop::{self, Monitor};
 use rustwin_core::gfx::{Bitmap, Gfx, Pixels};
 use rustwin_core::ipc::{self, CaptureOrder, Command, Recording, Room};
-use rustwin_core::log;
+use rustwin_core::{glass, log};
 use rustwin_core::menu;
 use rustwin_core::shortcuts::{self, Chord};
 use rustwin_core::{process, reports, tasks};
@@ -176,6 +176,8 @@ pub struct App {
     reserved: Cell<(HWND, Room)>,
     /// Seconds without the dock, the search box, the keyboard layer and the spaces, and times each was started again.
     absent: [(Cell<u32>, Cell<u32>); 4],
+    /// The windows were made while Windows did not let them be translucent.
+    plain: Cell<bool>,
     /// The space on screen, and how many there are.
     spaces: Cell<(usize, usize)>,
     /// What RustWin Spaces says of stage mode.
@@ -282,6 +284,7 @@ pub fn start(preview: Option<Monitor>, first: bool) -> std::result::Result<(), S
         loader: ImageLoader::new(hwnd, MSG_ICON, 1),
         reserved: Cell::default(),
         absent: Default::default(),
+        plain: Cell::new(false),
         spaces: Cell::new((0, 1)),
         stage: Cell::default(),
         recording: Cell::default(),
@@ -427,6 +430,8 @@ impl App {
             self.user_hotkeys(true);
         }
         self.mode.set(Mode::RustWin);
+        // Before any window that lets see what is behind.
+        self.plain.set(!self.preview() && !glass::allow());
         self.claim_shell();
         self.build_bars().map_err(text)?;
         if !self.preview() {
@@ -681,11 +686,28 @@ impl App {
         Ok(())
     }
 
+    /// Whether windows may be translucent changes with the settings of Windows, and while it saves energy.
+    fn follow_glass(&self) {
+        if self.preview() || self.mode.get() != Mode::RustWin || self.busy.get() || !glass::allow() || !self.plain.replace(false) {
+            return;
+        }
+        if let Err(e) = self.build_bars() {
+            log!("bars: {e}");
+        }
+        self.active_changed();
+        // The housekeeping starts them again.
+        for (i, class) in [ipc::DOCK_CLASS, ipc::SEARCH_CLASS].into_iter().enumerate() {
+            ipc::send(class, Command::Quit);
+            self.absent[i].1.set(0);
+        }
+    }
+
     /// Reacts to display, wallpaper, theme or GPU changes.
     fn rebuild(&self) {
         if self.mode.get() != Mode::RustWin || self.busy.get() {
             return;
         }
+        self.follow_glass();
         let before = self.scene();
         let new_device = self.needs_device.replace(false);
         let desktop = self.desktop.borrow().clone();
@@ -1095,6 +1117,10 @@ impl App {
         self.defend_shell();
         self.check_active();
         self.watch.look();
+        // Nobody tells when Windows stops saving energy, or when the graphics card is ready.
+        if self.plain.get() {
+            self.follow_glass();
+        }
         // Nobody tells when a wallpaper of another program leaves.
         let desktop = self.desktop.borrow().clone();
         if let Some(desktop) = desktop {
@@ -1592,6 +1618,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
         }
         WM_DISPLAYCHANGE | WM_DPICHANGED | WM_THEMECHANGED => app.rebuild_in(300),
         WM_POWERBROADCAST => {
+            app.follow_glass();
             app.status.refresh_battery();
             app.status.refresh_network();
             app.status.refresh_bluetooth();
