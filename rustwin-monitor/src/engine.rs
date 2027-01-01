@@ -4,12 +4,13 @@ use crate::boost;
 use crate::pace::{self, Held};
 use crate::system::{self, Process};
 use crate::tuning::{self, Mode, Nature, Options, Treatment, may_be_game};
+use crate::watch::{self, Doubt, Tell};
 use rustwin_core::reg::{self, HKCU, HKEY, HKLM};
 use rustwin_core::backdrop::monitors;
 use rustwin_core::win::{cursor, file_description, fullscreen, is_administrator, overlap, process_path, visible_frame, window_pid};
 use rustwin_core::{ipc, log, tasks};
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
@@ -107,6 +108,20 @@ pub fn notes() -> (HKEY, &'static str) {
     if cfg!(debug_assertions) { (HKCU, r"SOFTWARE\RustWin Dev\Supervisor") } else { (HKLM, r"SOFTWARE\RustWin\Supervisor") }
 }
 
+/// Applications that were found listening to the mouse or to the keys, by their key. It is known for ever: to find out, the
+/// mouse has to stop for a moment.
+fn listeners() -> BTreeSet<String> {
+    let (root, key) = notes();
+    reg::string(root, key, "Listeners").and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+}
+
+fn remember(listeners: &BTreeSet<String>) {
+    let (root, key) = notes();
+    if let Err(e) = reg::set_string(root, key, "Listeners", &serde_json::to_string(listeners).unwrap_or_default()) {
+        log!("who listens: {e}");
+    }
+}
+
 impl Undo {
     fn load() -> Self {
         let (root, key) = notes();
@@ -144,6 +159,12 @@ pub struct Engine {
     /// The memory each one had when it fell asleep.
     slept_with: HashMap<(u32, i64), u64>,
     awake: HashMap<String, Instant>,
+    /// Those that listen to the mouse or to the keys: with one of them asleep, Windows waits for it with each movement.
+    listeners: BTreeSet<String>,
+    doubt: Doubt,
+    /// Who is told what came of looking, and the last time that it began.
+    tell: Option<Tell>,
+    watched: u64,
     /// Services that do not let themselves be stopped. They are asked once.
     stubborn: HashSet<String>,
     /// Windows is closing: nobody sleeps.
@@ -219,7 +240,8 @@ fn owners(all: &[&Process], about: &HashMap<(u32, i64), About>, with_window: &Ha
 
 impl Engine {
     /// Wakes up who another one left asleep. [`Engine::settle`] undoes the rest.
-    pub fn recover() -> Self {
+    pub fn recover(tell: Tell) -> Self {
+        let fresh = Self { listeners: listeners(), tell: Some(tell), ..Self::default() };
         let left = Undo::load();
         if left != Undo::default() {
             log!("undoing what was left halfway: {left:?}");
@@ -227,9 +249,9 @@ impl Engine {
             left.asleep.iter().filter(|p| there.contains(p)).for_each(|p| pace::wake(p.0));
             let undo = Undo { asleep: Vec::new(), ..left };
             undo.save();
-            return Self { undo, ..Self::default() };
+            return Self { undo, ..fresh };
         }
-        Self::default()
+        fresh
     }
 
     pub fn report(&self) -> Report {
@@ -250,6 +272,7 @@ impl Engine {
             // Everybody begins again.
             self.held.clear();
             self.games.clear();
+            self.doubt = Doubt::default();
         }
         if self.since.is_empty() {
             self.since = system::processes().iter().map(|p| ((p.pid, p.created), None)).collect();
@@ -350,6 +373,36 @@ impl Engine {
         woken
     }
 
+    /// The mouse and the keys have been seen with somebody asleep, and whether they were kept waiting.
+    pub fn answered(&mut self, time: u64, late: bool) {
+        if !late {
+            if time == self.watched {
+                self.doubt.fine();
+            }
+            return;
+        }
+        let (mut wake, mut found) = self.doubt.late();
+        if wake.is_empty() {
+            // One that had been asleep for a while, then.
+            let asleep = self.held.iter().filter(|(_, h)| h.now == Treatment::Sleeps).filter_map(|(id, _)| self.leaders.get(id));
+            asleep.for_each(|key| self.doubt.falls_asleep(key));
+            (wake, found) = self.doubt.late();
+        }
+        // Of an application with a single program, the program itself: another time it may be opened by another one.
+        let own: BTreeSet<&String> = self.leaders.iter().filter(|(_, lead)| found.as_ref() == Some(lead)).filter_map(|(id, _)| self.about.get(id)).map(|a| &a.key).collect();
+        let own = if own.len() == 1 { own.first().map(|k| k.to_string()) } else { None };
+        for key in &wake {
+            self.rouse(key);
+        }
+        log!("the mouse or the keys waited for somebody: {} applications wake up", wake.len());
+        if let Some(key) = found {
+            log!("{key} listens to them: it does not sleep any more");
+            self.listeners.extend(own);
+            self.listeners.insert(key);
+            remember(&self.listeners);
+        }
+    }
+
     /// Who plays needs the computer soon. Otherwise the user goes from one to another, and waking up takes a moment.
     fn after_use(&self) -> Duration {
         if self.games.is_empty() { AFTER_USE_WORKING } else { AFTER_USE }
@@ -384,6 +437,7 @@ impl Engine {
     pub fn look(&mut self) {
         if !self.is_busy() {
             self.held.clear();
+            self.doubt = Doubt::default();
             self.report = Report { mode: self.report.mode, plan: self.report.plan, card: self.report.card, services: std::mem::take(&mut self.report.services), ..Report::default() };
             self.tell_desktop();
             return self.write_down();
@@ -450,30 +504,47 @@ impl Engine {
                 // The keys, the bar and the windows have to answer however much the game asks for.
                 _ if piece => (Treatment::First, true),
                 _ if hosted && !around.plays => (Treatment::Runs, false),
-                _ => (decide(&self.options, &what.key, what.nature, around), around.plays),
+                // Not before everything, as the desktop: who listens to the mouse would be left without a turn, and the
+                // pointer would wait for it.
+                _ => (decide(&self.options, &what.key, what.nature, around), false),
+            };
+            let sleeps = self.held.get(&id).is_some_and(|h| h.now == Treatment::Sleeps);
+            let to = match to {
+                Treatment::Sleeps | Treatment::Slow if self.listeners.contains(&lead.key) || self.listeners.contains(&about.key) => if playing { Treatment::First } else { Treatment::Runs },
+                Treatment::Sleeps if !sleeps && !self.doubt.allows(&lead.key) => Treatment::Runs,
+                to => to,
             };
             if self.held.get(&id).map_or(Treatment::Runs, |h| h.now) != to && !self.refused.contains(&id) {
                 fresh.push((id, to, most, process.memory));
             }
         }
-        for (id, to, plays, memory) in fresh {
+        let mut fell = false;
+        for (id, to, most, memory) in fresh {
             if to == Treatment::Sleeps {
                 self.slept_with.insert(id, memory);
             }
             let mut held = self.held.remove(&id).or_else(|| Held::new(id.0));
-            if held.as_mut().is_some_and(|h| h.go(to, plays, self.options.memory)) {
+            if held.as_mut().is_some_and(|h| h.go(to, most, self.options.memory)) {
                 self.held.extend(held.map(|h| (id, h)));
+                if to == Treatment::Sleeps {
+                    self.doubt.falls_asleep(self.leaders.get(&id).unwrap_or(&self.about[&id].key));
+                    fell = true;
+                }
             } else {
                 self.refused.insert(id);
             }
         }
         self.held.retain(|_, h| h.now != Treatment::Runs);
-        self.tell(&mine);
+        match self.tell {
+            Some(tell) if fell => self.watched = watch::begin(self.doubt.is_about_one(), tell),
+            _ => self.doubt.skip(),
+        }
+        self.sum_up(&mine);
         self.tell_desktop();
         self.write_down();
     }
 
-    fn tell(&mut self, all: &[&Process]) {
+    fn sum_up(&mut self, all: &[&Process]) {
         let asleep: Vec<&&Process> = all.iter().filter(|p| self.held.get(&(p.pid, p.created)).is_some_and(|h| h.now == Treatment::Sleeps)).collect();
         let mut keys: Vec<String> = asleep.iter().filter_map(|p| self.about.get(&(p.pid, p.created))).map(|a| a.key.clone()).collect();
         keys.sort();

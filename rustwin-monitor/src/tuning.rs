@@ -84,8 +84,9 @@ pub enum Nature {
 /// By the beginning of their name.
 const VOICE: [&str; 6] = ["discord", "vesktop", "ts3client", "teamspeak", "mumble", "guilded"];
 
-/// By the beginning of their name. Those that listen to the keyboard or the mouse would make them stutter if they slept.
-const HELPERS: [&str; 71] = [
+/// By the beginning of their name. Those that listen to the keyboard or the mouse would make them stutter if they slept. The
+/// ones that are not here are found out: see `watch.rs`.
+const HELPERS: [&str; 119] = [
     // Stores of games, which the games ask for things.
     "steam", "epicgameslauncher", "epicwebhelper", "riotclient", "battle.net", "agent.exe", "eadesktop", "eabackground", "ealauncher", "origin", "upc.exe",
     "ubisoft", "uplay", "galaxyclient", "gog", "rockstar", "socialclub", "xboxpcapp", "gamingservices", "gamebar", "playnite", "minecraftlauncher",
@@ -93,6 +94,10 @@ const HELPERS: [&str; 71] = [
     "easyanticheat", "beservice", "vgtray", "vgc", "faceit",
     // Keyboards, mice and controllers.
     "lghub", "logi", "razer", "rzsd", "synapse", "steelseries", "icue", "corsair", "autohotkey", "powertoys", "wooting", "ds4windows", "x360ce", "joytokey", "hyperx", "magickey",
+    "setpoint", "khal", "lcore", "xmousebutton", "mousewithoutborders", "glorious", "redragon", "bloody", "armoury", "asus_frame", "msi.centralserver", "dragoncenter", "alienware", "awcc", "nzxt", "roccat",
+    "swarm", "turtlebeach", "coolermaster", "masterplus", "ngenuity", "pulsar", "viaapp", "vial", "wacom", "wtablet", "huion", "xppen", "pentablet", "opentabletdriver", "rewasd", "kanata",
+    // They wait for a key, or for the mouse, to do something.
+    "ditto", "sharex", "lightshot", "greenshot", "snagit", "flameshot", "espanso", "textexpander", "raycast", "flow.launcher", "listary", "wgestures", "strokesplus", "displayfusion", "actualwindow", "komorebi",
     // Sound, graphics cards and what looks after the temperature.
     "nvcontainer", "nvidia", "radeon", "amdrs", "amdow", "voicemeeter", "nahimic", "sonar", "equalizerapo", "msiafterburner", "rtss", "hwinfo", "fancontrol",
     // Recording the game, and private networks.

@@ -2,6 +2,11 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.9.4 — 2026-12-31
+
+- **Ultra Gaming could make the mouse or the keys slow.** Some programs listen to them, such as those that come with a mouse, and Windows waits a third of a second for one that sleeps, with each movement. RustWin knew the best known ones by their name. Now it notices on its own: it wakes them up at once, finds out which one it is among all that sleep, and never puts it to sleep again.
+- In *Performance* and *Ultra Gaming* the game goes before the rest, but no longer before what moves the pointer.
+
 ## 0.9.3 — 2026-12-31
 
 - **Drag applications from the launcher to the dock.** The icon follows the pointer, the dock opens a gap where it would go, and when it is let go it flies to its place. Let go anywhere else, or with `Esc`, it goes back to where it was. One that is already in the dock moves to the new place. It also works with the results of a search.

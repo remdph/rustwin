@@ -93,6 +93,11 @@ fn change(run: impl FnOnce(&mut Engine) -> Vec<Job>) {
     }
 }
 
+/// What came of looking at whether the mouse and the keys answer with somebody asleep.
+fn answered(time: u64, late: bool) {
+    with_engine(|e| e.answered(time, late));
+}
+
 fn with_engine<R>(run: impl FnOnce(&mut Engine) -> R) -> Option<R> {
     ENGINE.lock().unwrap_or_else(|e| e.into_inner()).as_mut().map(run)
 }
@@ -216,7 +221,7 @@ pub fn install() -> Result<(), String> {
 /// so that Windows asks only once. Only works as administrator.
 pub fn remove() -> Result<(), String> {
     dismiss();
-    *ENGINE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Engine::recover());
+    *ENGINE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Engine::recover(answered));
     change(Engine::settle);
     if everywhere::is_installed() {
         let _ = everywhere::remove();
@@ -510,7 +515,7 @@ pub fn run() {
     };
     // Before all the others when Windows closes: they have to be awake to be asked.
     let _ = unsafe { SetProcessShutdownParameters(0x3FF, 0) };
-    let engine = Engine::recover();
+    let engine = Engine::recover(answered);
     *ENGINE.lock().unwrap() = Some(engine);
     register_class(CLASS, WNDCLASS_STYLES(0), Some(wndproc));
     let hwnd = match create_window(CLASS, "RustWin Supervisor", WS_EX_TOOLWINDOW, WS_POPUP, RECT::default(), None) {

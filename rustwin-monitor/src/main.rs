@@ -21,6 +21,7 @@ mod system;
 mod trust;
 mod tuning;
 mod tuning_page;
+mod watch;
 mod window;
 mod words;
 
