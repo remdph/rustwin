@@ -2,6 +2,7 @@
 
 use crate::apps::{self, App, Category, Habits};
 use crate::files::{self, Files, Found, Kind};
+use crate::hand::{Hand, LIFTED, Pose};
 use crate::installed;
 use crate::keys;
 use crate::page::{self, Act, Filter, Metrics, Page, Picture, Row};
@@ -17,6 +18,7 @@ use rustwin_core::shortcuts::now;
 use rustwin_core::anim::{Clock, Glide};
 use rustwin_core::fade;
 use rustwin_core::backdrop::{self, Monitor};
+use rustwin_core::carry::{self, Step};
 use rustwin_core::config::Config;
 use rustwin_core::dialog::{self, Question};
 use rustwin_core::field::{Field, Look};
@@ -35,6 +37,7 @@ use windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_RANGE;
 use windows::Win32::Graphics::Gdi::{ClientToScreen, InvalidateRect, ScreenToClient, ValidateRect};
 use windows::Win32::System::SystemServices::MK_LBUTTON;
 use windows::Win32::UI::Controls::WM_MOUSELEAVE;
+use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::Result;
@@ -42,11 +45,15 @@ use windows::core::Result;
 const MSG_IMAGE: u32 = WM_APP + 1;
 const MSG_APPS: u32 = WM_APP + 2;
 const MSG_FILES: u32 = WM_APP + 3;
+const MSG_ARRIVED: u32 = WM_APP + 4;
 
 const TIMER_CARET: usize = 1;
 const TIMER_WATCH: usize = 2;
 const TIMER_REBUILD: usize = 3;
 const TIMER_SPIN: usize = 4;
+
+/// How much is seen of an icon in its place while it is in the hand of the user.
+const TAKEN: f32 = 0.28;
 
 /// Modes with a button, from left to right.
 const MODES: [(SearchMode, char); 3] =
@@ -107,6 +114,26 @@ enum Zone {
 /// The application, or none for a file; the name and size of its picture; and whether only the icon will do.
 type Missing = (Option<usize>, (String, u32), bool);
 
+/// An application that the user has taken from the list.
+struct Carried {
+    hand: Rc<Hand>,
+    app: App,
+    /// The size of its icon in the list, and in the dock.
+    side: f32,
+    small: f32,
+    /// The dock would take it where it is now.
+    over: bool,
+    way: Way,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Way {
+    /// Still in the hand.
+    Held,
+    Dock,
+    Back,
+}
+
 pub struct Window {
     pub hwnd: HWND,
     /// Started by RustWin, and closes with it.
@@ -144,6 +171,12 @@ pub struct Window {
     hover: Cell<Option<Zone>>,
     pointer: Cell<POINT>,
     pressed: Cell<Option<Zone>>,
+    pressed_at: Cell<POINT>,
+    carried: RefCell<Option<Carried>>,
+    /// The application whose icon is not whole in the list, and how much of it is seen.
+    faint: RefCell<Option<String>>,
+    seen: Cell<f32>,
+    fading: Glide,
     scroll: Cell<f32>,
     goal: Cell<f32>,
     glide: Glide,
@@ -211,6 +244,11 @@ impl Window {
             hover: Cell::default(),
             pointer: Cell::default(),
             pressed: Cell::default(),
+            pressed_at: Cell::default(),
+            carried: RefCell::default(),
+            faint: RefCell::default(),
+            seen: Cell::new(1.0),
+            fading: Glide::default(),
             scroll: Cell::default(),
             goal: Cell::default(),
             glide: Glide::default(),
@@ -360,6 +398,7 @@ impl Window {
         if !self.open.replace(false) {
             return;
         }
+        self.drop_carried();
         let text = self.field.borrow().text().trim().to_owned();
         if !text.is_empty() {
             let mut history = self.history.borrow_mut();
@@ -1052,6 +1091,10 @@ impl Window {
         let mode = self.mode.get();
         let grid = mode == SearchMode::Apps && self.selected.get().is_some();
         let empty = self.field.borrow().is_empty();
+        if key == VK_ESCAPE && self.is_carrying() {
+            self.let_go(false);
+            return true;
+        }
         let talking = self.talk.borrow().is_some();
         let chosen = self.selected.get().filter(|_| !talking).and_then(|i| self.row(i));
         if talking && self.talk_key(key, control, shift, empty) {
@@ -1193,7 +1236,170 @@ impl Window {
         self.zones.borrow().iter().find(|(r, _)| contains(r, x, y)).map(|(_, z)| *z)
     }
 
+    // Taking an application to the dock.
+
+    fn is_carrying(&self) -> bool {
+        self.carried.borrow().as_ref().is_some_and(|c| c.way == Way::Held)
+    }
+
+    /// Where an application is in the list, in the window: its row, whether it is in a grid, and what is there.
+    fn place_of(&self, v: &View, key: &str) -> Option<(RectF, bool, Row)> {
+        let (page, apps) = (self.page.borrow(), self.apps.borrow());
+        let is_it = |row: &Row| matches!(&row.act, Act::App(i) if apps.get(*i).is_some_and(|a| a.key() == key));
+        let (r, section, row) = page.placed.iter().find_map(|(r, s, i)| {
+            let section = page.sections.get(*s)?;
+            section.rows.get(*i).filter(|row| is_it(row)).map(|row| (*r, section, row.clone()))
+        })?;
+        let down = self.top(v) - self.scroll.get().round();
+        Some((RectF { top: r.top + down, bottom: r.bottom + down, ..r }, section.grid, row))
+    }
+
+    /// The same for its icon, as it is seen on screen. Nothing if it is out of what is seen of the list.
+    fn icon_of(&self, v: &View, key: &str) -> Option<Pose> {
+        let (r, grid, row) = self.place_of(v, key)?;
+        let icon = if grid { self.icon_in_cell(v, r) } else { self.icon_in_line(v, r, &row) };
+        let (x, y) = ((icon.left + icon.right) / 2.0, (icon.top + icon.bottom) / 2.0);
+        if self.talk.borrow().is_some() || y < self.top(v) || y > v.size.get().1 as f32 {
+            return None;
+        }
+        let mut corner = POINT::default();
+        let _ = unsafe { ClientToScreen(self.hwnd, &mut corner) };
+        Some(Pose { x: x + corner.x as f32, y: y + corner.y as f32, side: icon.right - icon.left })
+    }
+
+    /// The user has moved the pointer with the button down on a row. If it is an application that the dock can keep, from
+    /// now on it is in their hand.
+    fn take(&self, index: usize) {
+        let Some(Row { act: Act::App(i), picture, .. }) = self.row(index) else { return };
+        let Some(app) = self.apps.borrow().get(i).cloned() else { return };
+        // What is part of this box has its button there already.
+        if app.own().is_some_and(|c| c.mode.is_some()) {
+            return;
+        }
+        let Some(dock) = ipc::find(ipc::DOCK_CLASS) else { return };
+        let taken = {
+            let view = self.view.borrow();
+            let Some(v) = view.as_ref() else { return };
+            let Some(from) = self.icon_of(v, &app.key()) else { return };
+            // Without its picture there is nothing to take yet.
+            let Some(bitmap) = self.image(&picture, from.side) else { return };
+            let scale = unsafe { GetDpiForWindow(dock) }.max(96) as f32 / 96.0;
+            let small = (v.theme.dock.icon_size * scale).round();
+            Hand::take(&v.gfx, &bitmap, from, self.pressed_at.get(), self.hwnd, MSG_ARRIVED).map(|hand| (hand, from.side, small))
+        };
+        let (hand, side, small) = match taken {
+            Ok(taken) => taken,
+            Err(e) => return log!("take: {e}"),
+        };
+        hand.resize(side * LIFTED);
+        // The one before may still be on its way.
+        if let Some(before) = self.carried.take() {
+            self.settle(&before);
+        }
+        Step::Begins(hand.window()).tell();
+        self.faint.replace(Some(app.key()));
+        self.carried.replace(Some(Carried { hand, app, side, small, over: false, way: Way::Held }));
+        self.pressed.set(None);
+        self.hover.set(None);
+        self.carry();
+        self.clock.wake();
+        self.invalidate();
+    }
+
+    /// It is wherever the pointer is.
+    fn carry(&self) {
+        let p = cursor();
+        let Some((hand, over, side, small)) = self.carried.borrow().as_ref().map(|c| (c.hand.clone(), c.over, c.side, c.small)) else { return };
+        let mut dock = RECT::default();
+        let near = ipc::find(ipc::DOCK_CLASS).is_some_and(|d| unsafe { GetWindowRect(d, &mut dock) }.is_ok()) && carry::reaches(&dock, p);
+        if near || over {
+            Step::Moves(p).tell();
+        }
+        if over != near {
+            self.carried.borrow_mut().iter_mut().for_each(|c| c.over = near);
+            // Almost as it will be there, but still in the hand.
+            hand.resize(if near { small } else { side } * LIFTED);
+            hand.come_first();
+        }
+    }
+
+    /// The button is up. Over the dock it stays there, and anywhere else, or if the user has changed their mind, it goes
+    /// back to its place.
+    fn let_go(&self, here: bool) {
+        // Taken out, because while the dock answers this window may be asked for other things.
+        let Some(mut carried) = self.carried.borrow_mut().take_if(|c| c.way == Way::Held) else { return };
+        let app = &carried.app;
+        let slot = if here && carried.over { ipc::pin_at(&app.name, app.pin(), &app.target, cursor()) } else { None };
+        let home = self.view.borrow().as_ref().and_then(|v| self.icon_of(v, &app.key()));
+        let to = match slot {
+            Some(slot) => {
+                carried.way = Way::Dock;
+                Some(Pose { x: slot.x as f32, y: slot.y as f32, side: slot.side as f32 })
+            }
+            None => {
+                carried.way = Way::Back;
+                Step::Ends.tell();
+                home.filter(|_| self.open.get())
+            }
+        };
+        match to {
+            Some(to) => {
+                carried.hand.fly(to);
+                self.carried.replace(Some(carried));
+            }
+            None => {
+                carried.hand.leave();
+                self.settle(&carried);
+            }
+        }
+        // What went to the dock is also still here.
+        self.clock.wake();
+        self.invalidate();
+    }
+
+    /// It is in its place, where what is there takes over from what was in the hand.
+    fn settle(&self, carried: &Carried) {
+        match carried.way {
+            Way::Dock => {
+                Step::Lands.tell();
+            }
+            _ => self.seen.set(1.0),
+        }
+        self.clock.wake();
+        self.invalidate();
+    }
+
+    fn on_arrived(&self, hand: HWND) {
+        // An older one may arrive when there is already another in the hand.
+        let carried = self.carried.borrow_mut().take_if(|c| c.hand.window() == hand);
+        if let Some(carried) = carried {
+            self.settle(&carried);
+        }
+    }
+
+    /// This window goes. What is on its way to the dock gets there on its own.
+    fn drop_carried(&self) {
+        let Some(carried) = self.carried.borrow_mut().take_if(|c| c.way != Way::Dock) else { return };
+        carried.hand.leave();
+        if carried.way == Way::Held {
+            Step::Ends.tell();
+            let _ = unsafe { ReleaseCapture() };
+        }
+        self.settle(&carried);
+    }
+
     fn on_move(&self, p: POINT, held: bool) {
+        if self.is_carrying() {
+            return if held { self.carry() } else { self.let_go(true) };
+        }
+        if held && let Some(Zone::Row(i)) = self.pressed.get() {
+            let (from, now) = (self.pressed_at.get(), cursor());
+            let far = 5.0 * self.view.borrow().as_ref().map_or(1.0, |v| v.monitor.scale);
+            if ((now.x - from.x) as f32).hypot((now.y - from.y) as f32) > far {
+                self.take(i);
+            }
+            return;
+        }
         if held && self.pressed.get() == Some(Zone::Field) {
             return self.click_field(p, true);
         }
@@ -1260,6 +1466,7 @@ impl Window {
     fn on_press(&self, p: POINT) {
         let zone = self.zone_at(p);
         self.pressed.set(zone);
+        self.pressed_at.set(cursor());
         match zone {
             Some(Zone::Field) => {
                 unsafe { SetCapture(self.hwnd) };
@@ -1269,11 +1476,21 @@ impl Window {
                 unsafe { SetCapture(self.hwnd) };
                 self.drag_scroll(p);
             }
+            // It may go out of the window with it.
+            Some(Zone::Row(_)) => {
+                unsafe { SetCapture(self.hwnd) };
+            }
             _ => {}
         }
     }
 
     fn on_release(&self, p: POINT) {
+        if self.is_carrying() {
+            self.carry();
+            self.let_go(true);
+            let _ = unsafe { ReleaseCapture() };
+            return;
+        }
         let _ = unsafe { ReleaseCapture() };
         let zone = self.zone_at(p);
         if self.pressed.take() != zone {
@@ -1357,8 +1574,16 @@ impl Window {
     fn paint(&self) {
         let view = self.view.borrow();
         let Some(v) = view.as_ref() else { return };
-        self.scroll.set(self.glide.go(self.scroll.get(), self.goal.get(), self.clock.frame(), 30.0, 0.5));
-        let moving = self.scroll.get() != self.goal.get();
+        let elapsed = self.clock.frame();
+        self.scroll.set(self.glide.go(self.scroll.get(), self.goal.get(), elapsed, 30.0, 0.5));
+        // The one that comes back is whole when what is in the hand gets here, and not before.
+        let taken = self.carried.borrow().as_ref().is_some_and(|c| c.way != Way::Dock);
+        let much = if taken { TAKEN } else { 1.0 };
+        self.seen.set(self.fading.go(self.seen.get(), much, elapsed, 24.0, 0.01));
+        if self.seen.get() == 1.0 && !taken {
+            self.faint.take();
+        }
+        let moving = self.scroll.get() != self.goal.get() || self.seen.get() != much;
         self.clock.keep(moving);
         let mut zones = Vec::new();
         let drawn = v.surface.draw(|c| self.draw(c, v, &mut zones));
@@ -1614,9 +1839,26 @@ impl Window {
             let (w, h) = bitmap_size(&bitmap);
             let fit = (side / w.max(h)).min(1.0);
             let (w, h) = ((w * fit).round(), (h * fit).round());
-            c.image(&bitmap, rect((r.left + (side - w) / 2.0).round(), (r.top + (side - h) / 2.0).round(), w, h), 1.0);
+            let is_taken = |key: &String| matches!(&row.act, Act::App(i) if self.apps.borrow().get(*i).is_some_and(|a| a.key() == *key));
+            let much = if self.faint.borrow().as_ref().is_some_and(is_taken) { self.seen.get() } else { 1.0 };
+            c.image(&bitmap, rect((r.left + (side - w) / 2.0).round(), (r.top + (side - h) / 2.0).round(), w, h), much);
         }
         Ok(())
+    }
+
+    /// Where the icon goes in a cell of the grid, and in a line of the list.
+    fn icon_in_cell(&self, v: &View, r: RectF) -> RectF {
+        let s = v.monitor.scale;
+        let side = (v.theme.launcher.icon_size * s).round();
+        rect(((r.left + r.right - side) / 2.0).round(), r.top + (12.0 * s).round(), side, side)
+    }
+
+    fn icon_in_line(&self, v: &View, r: RectF, row: &Row) -> RectF {
+        let (look, s) = (&v.theme.search, v.monitor.scale);
+        let side = ((if row.big { look.icon_size + 12.0 } else { look.icon_size }) * s).round();
+        // Pictures of both sizes share their centre.
+        let middle = r.left + (12.0 + (look.icon_size + 12.0) / 2.0) * s;
+        rect((middle - side / 2.0).round(), (r.top + (r.bottom - r.top - side) / 2.0).round(), side, side)
     }
 
     fn mark(&self, c: &Canvas, v: &View, r: RectF) {
@@ -1631,13 +1873,12 @@ impl Window {
         if on {
             self.mark(c, v, r);
         }
-        let side = (t.launcher.icon_size * s).round();
-        let top = r.top + (12.0 * s).round();
-        self.picture(c, v, rect(((r.left + r.right - side) / 2.0).round(), top, side, side), row)?;
+        let icon = self.icon_in_cell(v, r);
+        self.picture(c, v, icon, row)?;
         let pad = 6.0 * s;
         let height = (t.launcher.text_size * 2.8 * s).round();
         let text = v.gfx.layout(&row.title, &v.fonts.label, r.right - r.left - 2.0 * pad, height)?;
-        c.text(&text, r.left + pad, top + side + (6.0 * s).round(), t.colors.text);
+        c.text(&text, r.left + pad, icon.bottom + (6.0 * s).round(), t.colors.text);
         Ok(())
     }
 
@@ -1647,10 +1888,8 @@ impl Window {
             self.mark(c, v, r);
         }
         let h = r.bottom - r.top;
-        let side = ((if row.big { t.search.icon_size + 12.0 } else { t.search.icon_size }) * s).round();
-        // Pictures of both sizes share their centre.
+        self.picture(c, v, self.icon_in_line(v, r, row), row)?;
         let middle = r.left + (12.0 + (t.search.icon_size + 12.0) / 2.0) * s;
-        self.picture(c, v, rect((middle - side / 2.0).round(), (r.top + (h - side) / 2.0).round(), side, side), row)?;
         let left = middle + ((t.search.icon_size + 12.0) / 2.0 + 12.0) * s;
         let mut right = r.right - 14.0 * s;
         if let Act::Task(task) = &row.act {
@@ -1803,6 +2042,10 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
                 }
             }
             WM_LBUTTONUP => window.on_release(point_from(l)),
+            // Something else has taken the mouse.
+            WM_CAPTURECHANGED if window.is_carrying() => window.let_go(false),
+            MSG_ARRIVED => window.on_arrived(HWND(w.0 as *mut _)),
+            WM_RBUTTONUP if window.is_carrying() => {}
             WM_RBUTTONUP => {
                 if let Some(Zone::Row(i)) = window.zone_at(point_from(l)) {
                     window.row_menu(i, cursor());

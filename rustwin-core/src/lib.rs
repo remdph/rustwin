@@ -4,6 +4,7 @@ pub mod adapters;
 pub mod agents;
 pub mod anim;
 pub mod backdrop;
+pub mod carry;
 pub mod clipboard;
 pub mod bluetooth;
 pub mod components;

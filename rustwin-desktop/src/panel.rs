@@ -346,6 +346,27 @@ impl Pass<'_, '_> {
         r
     }
 
+    /// The same, but it stays in sight when the rest moves up. Leaves its room, and returns also what is left for the
+    /// rest: see [`Self::under`].
+    pub fn fixed_title(&mut self, text: &str) -> (RectF, RectF) {
+        let top = (12.0 * self.s()).round();
+        let (goes_on, whole) = (self.y + (40.0 * self.s()).round(), self.ui.clip);
+        self.y = top;
+        let r = self.title(text);
+        self.y = goes_on;
+        (r, RectF { top: r.bottom + (2.0 * self.s()).round(), ..whole })
+    }
+
+    /// Draws something that is only seen, and only listens to the mouse, inside a part of the panel.
+    pub fn under(&mut self, part: RectF, draw: impl FnOnce(&mut Self)) {
+        let whole = std::mem::replace(&mut self.ui.clip, part);
+        match self.ui.canvas {
+            Some(c) => c.clipped(part, || draw(self)),
+            None => draw(self),
+        }
+        self.ui.clip = whole;
+    }
+
     pub fn heading(&mut self, text: &str) {
         self.space(8.0);
         let r = self.row(28.0);

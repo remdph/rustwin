@@ -2,6 +2,14 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.9.3 — 2026-12-31
+
+- **Drag applications from the launcher to the dock.** The icon follows the pointer, the dock opens a gap where it would go, and when it is let go it flies to its place. Let go anywhere else, or with `Esc`, it goes back to where it was. One that is already in the dock moves to the new place. It also works with the results of a search.
+- The dock gets wider and narrower little by little, also when an application opens or closes.
+- **Clipboard:** `Clear` is a button that can be seen as one, and it stays in sight when the list moves.
+- A shortcut kept in the dock from the menu of the launcher could be forgotten when RustWin started again.
+- A program dropped on the dock that was already there, more to the left, went one place too far.
+
 ## 0.9.2 — 2026-12-31
 
 - **Clipboard history:** a new icon in the bar shows the last thing that was copied and twenty more before it — text, pictures and files — and a click puts one back, with its format. It is only in memory, and what a program marks as private, as password managers do, is left out. *Settings → Status bar* turns it off.

@@ -1,7 +1,8 @@
 //! Window messages RustWin components use to talk to each other.
 
+use crate::carry::Slot;
 use std::sync::OnceLock;
-use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::UI::WindowsAndMessaging::{
     ASFW_ANY, AllowSetForegroundWindow, FindWindowW, HWND_BROADCAST, PostMessageW, RegisterWindowMessageW, SMTO_ABORTIFHUNG, SMTO_NORMAL, SendMessageTimeoutW, WM_NULL,
@@ -439,27 +440,52 @@ pub fn announce_config() {
 
 /// Asks the dock to keep an application. The parts travel separated by tabs, which none of them can contain.
 pub fn pin_to_dock(name: &str, id: &str, program: &str) -> bool {
-    let text = format!("{name}\t{id}\t{program}");
+    pin(name, id, program, "") != 0
+}
+
+/// The same, for one that has been let go over the dock. Returns where its icon goes, if it is somewhere.
+pub fn pin_at(name: &str, id: &str, program: &str, p: POINT) -> Option<Slot> {
+    Slot::unpack(pin(name, id, program, &format!("{} {}", p.x, p.y)))
+}
+
+fn pin(name: &str, id: &str, program: &str, place: &str) -> usize {
+    let text = format!("{name}\t{id}\t{program}\t{place}");
     let data = COPYDATASTRUCT { dwData: PIN, cbData: text.len() as u32, lpData: text.as_ptr() as *mut _ };
     let l = LPARAM(&raw const data as isize);
-    let send = |dock| unsafe { SendMessageTimeoutW(dock, WM_COPYDATA, WPARAM(0), l, SMTO_ABORTIFHUNG, 1000, None) };
-    find(DOCK_CLASS).is_some_and(|dock| send(dock).0 != 0)
+    let mut answer = 0;
+    let send = |dock| unsafe { SendMessageTimeoutW(dock, WM_COPYDATA, WPARAM(0), l, SMTO_ABORTIFHUNG, 1000, Some(&mut answer)) };
+    if find(DOCK_CLASS).map(send).is_some_and(|sent| sent.0 != 0) { answer } else { 0 }
 }
 
 const PIN: usize = 1;
 
-/// Reads what [`pin_to_dock`] sent: name, identity and program.
+/// An application for the dock to keep.
+pub struct Pin {
+    pub name: String,
+    pub id: String,
+    pub program: String,
+    /// Where it was let go, on screen.
+    pub at: Option<POINT>,
+}
+
+/// Reads what [`pin_to_dock`] or [`pin_at`] sent.
 ///
 /// # Safety
 /// `l` must be the `lParam` of a `WM_COPYDATA`.
-pub unsafe fn pinned(l: LPARAM) -> Option<[String; 3]> {
+pub unsafe fn pinned(l: LPARAM) -> Option<Pin> {
     let data = unsafe { &*(l.0 as *const COPYDATASTRUCT) };
     if data.dwData != PIN {
         return None;
     }
     let bytes = unsafe { std::slice::from_raw_parts(data.lpData as *const u8, data.cbData as usize) };
-    let parts: Vec<String> = std::str::from_utf8(bytes).ok()?.split('\t').map(str::to_owned).collect();
-    parts.try_into().ok()
+    let mut parts = std::str::from_utf8(bytes).ok()?.split('\t');
+    let mut next = || parts.next().map(str::to_owned);
+    let (name, id, program) = (next()?, next()?, next()?);
+    let at = next().and_then(|place| {
+        let (x, y) = place.split_once(' ')?;
+        Some(POINT { x: x.parse().ok()?, y: y.parse().ok()? })
+    });
+    Some(Pin { name, id, program, at })
 }
 
 pub fn find(class: PCWSTR) -> Option<HWND> {

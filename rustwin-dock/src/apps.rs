@@ -7,7 +7,7 @@ use rustwin_core::reg::{self, HKCU};
 use rustwin_core::i18n::tr;
 use rustwin_core::tasks::{FILES, Identifier, Identity, app_windows, apps_folder, real_program, string_property};
 use rustwin_core::win::from_wide;
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{E_INVALIDARG, HWND};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, IPersistFile, STGM_READ};
 use windows::Win32::UI::Shell::{FOLDERID_Downloads, IShellLinkW, ShellLink};
 use windows::core::{HSTRING, Interface, Result};
@@ -226,27 +226,30 @@ impl Apps {
         }
     }
 
-    /// Keeps an application chosen in RustWin Search.
-    pub fn pin_app(&mut self, name: &str, id: &str, program: &str) {
+    /// Keeps an application chosen in RustWin Search, before the one that is now at `gap` or after all that are kept.
+    /// Returns which one it is.
+    pub fn pin_app(&mut self, name: &str, id: &str, program: &str, gap: Option<usize>) -> Option<u32> {
         // One that has just been installed comes with its shortcut.
         if id.to_lowercase().ends_with(".lnk") && Path::new(id).is_file() {
             let last = self.list.iter().filter(|a| a.pinned).count();
-            if let Err(e) = self.pin_file(Path::new(id), last) {
-                log!("pin {id}: {e}");
-            }
-            return;
+            let pinned = self.pin_file(Path::new(id), gap.unwrap_or(last)).inspect_err(|e| log!("pin {id}: {e}")).ok()?;
+            self.save();
+            return Some(pinned);
         }
         // Windows does not know the programs of RustWin.
         let own = components::find(id).is_some();
         let aumid = if own { String::new() } else { id.to_owned() };
         let identity = Identity { aumid, exe: program.to_owned(), listed: !own };
-        if let Some(app) = self.list.iter().find(|a| a.identity.owns(&identity)) {
-            return self.set_pinned(app.id, true);
+        let known = self.list.iter().find(|a| a.identity.owns(&identity)).map(|a| a.id);
+        let app = known.unwrap_or_else(|| {
+            let launch = if own { program.to_owned() } else { apps_folder(id) };
+            self.push(name.to_owned(), identity, launch, String::new(), true)
+        });
+        if let Some(gap) = gap {
+            self.move_before(app, gap);
         }
-        let launch = if own { program.to_owned() } else { apps_folder(id) };
-        self.push(name.to_owned(), identity, launch, String::new(), true);
-        self.list.sort_by_key(|a| !a.pinned);
-        self.save();
+        self.set_pinned(app, true);
+        Some(app)
     }
 
     pub fn save(&self) {
@@ -270,10 +273,11 @@ impl Apps {
         }
     }
 
-    fn push(&mut self, name: String, identity: Identity, launch: String, arguments: String, pinned: bool) {
+    fn push(&mut self, name: String, identity: Identity, launch: String, arguments: String, pinned: bool) -> u32 {
         let id = self.next_id;
         self.next_id += 1;
         self.list.push(App { id, name, identity, launch, arguments, pinned, windows: Vec::new() });
+        id
     }
 
     fn push_folder(&mut self, name: String, path: String) {
@@ -302,8 +306,8 @@ impl Apps {
         self.folders.iter().find(|f| f.id == id)
     }
 
-    /// Pins a program or shortcut at `index`.
-    pub fn pin_file(&mut self, path: &Path, index: usize) -> Result<()> {
+    /// Pins a program or shortcut before the one that is now at `index`. Returns which one it is.
+    pub fn pin_file(&mut self, path: &Path, index: usize) -> Result<u32> {
         let is = |ext: &str| path.extension().is_some_and(|e| e.eq_ignore_ascii_case(ext));
         let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
         let file = path.to_string_lossy().into_owned();
@@ -327,22 +331,20 @@ impl Apps {
                 identity.listed = self.names.is_listed(&identity.aumid);
             }
         } else {
-            return Ok(());
+            return Err(E_INVALIDARG.into());
         }
-        if let Some(existing) = self.list.iter().position(|a| a.identity == identity && a.arguments == arguments) {
-            self.list[existing].pinned = true;
-            let app = self.list.remove(existing);
-            let index = index.min(self.list.len());
-            self.list.insert(index, app);
-            return Ok(());
+        if let Some(existing) = self.list.iter_mut().find(|a| a.identity == identity && a.arguments == arguments) {
+            existing.pinned = true;
+            let id = existing.id;
+            self.move_before(id, index);
+            return Ok(id);
         }
         if is("lnk") {
             launch = keep_shortcut(path)?;
         }
-        self.push(name, identity, launch, arguments, true);
-        let app = self.list.pop().unwrap();
-        self.list.insert(index.min(self.list.len()), app);
-        Ok(())
+        let id = self.push(name, identity, launch, arguments, true);
+        self.move_before(id, index);
+        Ok(id)
     }
 
     /// Matches the open windows with applications. Returns whether anything visible changed.
@@ -395,6 +397,13 @@ impl Apps {
         self.save();
     }
 
+    /// Moves an application to the gap before the one that is now at `gap`.
+    fn move_before(&mut self, id: u32, gap: usize) {
+        // It leaves its own place, and what was after it comes nearer.
+        let from = self.list.iter().position(|a| a.id == id);
+        self.move_to(id, if from.is_some_and(|from| from < gap) { gap - 1 } else { gap });
+    }
+
     /// Moves an application to `index` while it is being dragged.
     pub fn move_to(&mut self, id: u32, index: usize) {
         if let Some(from) = self.list.iter().position(|a| a.id == id) {
@@ -420,4 +429,38 @@ fn taskbar_pins() -> Vec<PathBuf> {
         order.windows(wide.len().max(1)).position(|w| w == wide).unwrap_or(usize::MAX)
     });
     links
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn apps(names: &[(&str, bool)]) -> Apps {
+        let mut apps = Apps {
+            list: Vec::new(),
+            folders: Vec::new(),
+            downloads_added: true,
+            files_adopted: true,
+            launcher_added: true,
+            terminal_added: true,
+            next_id: 1,
+            names: Identifier::default(),
+        };
+        for (name, pinned) in names {
+            apps.push(name.to_string(), Identity { aumid: name.to_string(), ..Default::default() }, String::new(), String::new(), *pinned);
+        }
+        apps
+    }
+
+    #[test]
+    fn it_goes_to_the_gap_that_was_open_for_it() {
+        let order = |from: &str, gap: usize| {
+            let mut apps = apps(&[("a", true), ("b", true), ("c", true), ("d", true)]);
+            let id = apps.list.iter().find(|a| a.name == from).unwrap().id;
+            apps.move_before(id, gap);
+            apps.list.iter().map(|a| a.name.as_str()).collect::<String>()
+        };
+        // To the left, to the right, to the end, and to either side of itself.
+        assert_eq!([order("c", 0), order("a", 3), order("a", 4), order("b", 1), order("b", 2)], ["cabd", "bcad", "bcda", "abcd", "abcd"]);
+    }
 }

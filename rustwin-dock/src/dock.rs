@@ -12,6 +12,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 use rustwin_core::anim::{Glide, Spring};
 use rustwin_core::backdrop::{Monitor, monitors};
+use rustwin_core::carry::{self, Slot, Step};
 use rustwin_core::gfx::{self, Bitmap, Canvas, Gfx, Pixels, RectF, Surface, rect};
 use rustwin_core::i18n::tr;
 use rustwin_core::ipc::{self, Command, Room};
@@ -43,6 +44,12 @@ const TIMER_PEEKING: usize = 6;
 const TIMER_FOLLOW: usize = 7;
 /// Looks at which monitor the pointer is on.
 const TIMER_POINTER: usize = 8;
+
+/// How fast the icons go to their place, and the edges of the dock with them.
+const PULL: f32 = 22.0;
+
+/// How long what comes from the launcher may take to arrive. After that its icon is seen anyway.
+const ON_ITS_WAY: Duration = Duration::from_millis(1200);
 
 /// How long the pointer has to be on another monitor. It may be only passing by.
 const PASSING: Duration = Duration::from_millis(110);
@@ -142,7 +149,10 @@ struct View {
     monitor: Monitor,
     /// How far down is out of sight, when under this monitor there is another one.
     aside: Option<i32>,
+    /// The one it has now, which changes little by little.
     size: Cell<(i32, i32)>,
+    /// That of what is drawn on, which may be wider.
+    sheet: Cell<(i32, i32)>,
     applied: Applied,
 }
 
@@ -170,6 +180,15 @@ pub struct Dock {
     overview: Cell<HWND>,
     /// The window of the launcher, while it is on screen.
     launcher: Cell<HWND>,
+    /// The one with what the user is taking here from the launcher.
+    carried: Cell<HWND>,
+    /// The application that is still on its way to its place, and since when.
+    landing: Cell<Option<(u32, Instant)>>,
+    /// Its width, while it changes.
+    wide: Cell<f32>,
+    widening: Glide,
+    /// The last frame was one of several.
+    moving: Cell<bool>,
     view: RefCell<Option<View>>,
     apps: RefCell<Apps>,
     images: RefCell<HashMap<u32, Image>>,
@@ -231,6 +250,11 @@ impl Dock {
             put_away: Cell::default(),
             overview: Cell::default(),
             launcher: Cell::default(),
+            carried: Cell::default(),
+            landing: Cell::default(),
+            wide: Cell::default(),
+            widening: Glide::default(),
+            moving: Cell::default(),
             view: RefCell::default(),
             apps: RefCell::new(Apps::load()),
             images: RefCell::default(),
@@ -350,7 +374,7 @@ impl Dock {
         let applied = self.material.apply(&theme, &theme.dock.material, shape, monitor.scale);
         let _ = unsafe { SetWindowTheme(self.tooltip, theme.tooltip_class(), None) };
         let aside = aside(&monitors(), &monitor);
-        self.view.replace(Some(View { gfx, surface, theme, options, monitor, aside, size: Cell::new((0, 0)), applied }));
+        self.view.replace(Some(View { gfx, surface, theme, options, monitor, aside, size: Cell::default(), sheet: Cell::default(), applied }));
         // Icons are loaded at the exact size they are shown.
         self.requested.borrow_mut().clear();
         self.place();
@@ -397,7 +421,7 @@ impl Dock {
 
     /// What is left empty before the first button and its margin.
     fn lead(&self, view: &View) -> i32 {
-        lead(view.size.get().0, self.content(view), &view.options.align)
+        lead(self.desired_size(view).0, self.content(view), &view.options.align)
     }
 
     /// Distance to the edge of the screen, in pixels.
@@ -407,7 +431,10 @@ impl Dock {
 
     /// Window rectangle on screen, ignoring auto-hide.
     fn home(&self, view: &View) -> RECT {
-        let (w, h) = view.size.get();
+        Self::placed(view, view.size.get())
+    }
+
+    fn placed(view: &View, (w, h): (i32, i32)) -> RECT {
         let m = view.monitor.rect;
         let left = m.left + (width(&m) - w) / 2;
         let bottom = m.bottom - Self::margin(view);
@@ -419,7 +446,9 @@ impl Dock {
         let s = view.monitor.scale;
         let cell = self.cell(view);
         let look = &view.theme.dock;
-        let mut x = (self.home(view).left - view.monitor.rect.left + self.lead(view)) as f32 + look.padding * s;
+        // Where they will be, even if its edges are still on their way.
+        let home = Self::placed(view, self.desired_size(view));
+        let mut x = (home.left - view.monitor.rect.left + self.lead(view)) as f32 + look.padding * s;
         let mut out = Vec::new();
         for (index, app) in self.apps.borrow().list.iter().enumerate() {
             if self.drop_gap.get() == Some(index) {
@@ -446,15 +475,43 @@ impl Dock {
     fn place(&self) {
         let view = self.view.borrow();
         let Some(view) = view.as_ref() else { return };
-        let size = self.desired_size(view);
-        let before = view.size.replace(size);
-        if before != size {
-            self.note(|| format!("size {before:?} to {size:?}, with {} buttons", self.count(view).0));
-            if let Err(e) = view.surface.resize(size.0 as u32, size.1 as u32) {
+        self.stretch(view, 0.0);
+        self.put(view);
+    }
+
+    /// Takes its width a little nearer to the one it should have. The first time, or when nobody sees it, all the way.
+    /// Returns whether it is still on its way.
+    fn stretch(&self, view: &View, elapsed: f32) -> bool {
+        let goal = self.desired_size(view);
+        let before = view.size.get();
+        let seen = before.0 > 0 && before.1 == goal.1 && self.hidden.get() < 1.0 && !self.fullscreen.get();
+        let wide = if seen { self.widening.go(self.wide.get(), goal.0 as f32, elapsed, PULL, 0.5) } else { goal.0 as f32 };
+        self.wide.set(wide);
+        let size = (wide.round() as i32, goal.1);
+        view.size.set(size);
+        let moving = wide != goal.0 as f32;
+        // What is drawn on has room to spare, and gets more when nothing moves: with another size it misses some frames.
+        let sheet = view.sheet.get();
+        let spare = if view.options.full_width { 0 } else { self.cell(view) as i32 };
+        if size.0 > sheet.0 || size.1 != sheet.1 || !moving && sheet.0 < goal.0 + spare {
+            let sheet = (size.0.max(goal.0) + 2 * spare, size.1);
+            view.sheet.set(sheet);
+            self.invalidate();
+            self.note(|| format!("size {before:?} to {goal:?}, with {} buttons", self.count(view).0));
+            if let Err(e) = view.surface.resize(sheet.0 as u32, sheet.1 as u32) {
                 log!("resize: {e}");
                 self.rebuild_in(200);
             }
         }
+        if moving {
+            self.invalidate();
+        }
+        moving
+    }
+
+    /// Puts the window where it goes with the size it has.
+    fn put(&self, view: &View) {
+        let size = view.size.get();
         self.material.resize(size.0 as f32, size.1 as f32);
         let home = self.home(view);
         let below = (view.monitor.rect.bottom - home.top) as f32 + 2.0;
@@ -605,11 +662,20 @@ impl Dock {
 
     fn paint(&self) {
         let now = Instant::now();
-        let elapsed = now.duration_since(self.last_frame.replace(now)).as_secs_f32().min(0.05);
+        // The first one of a movement does not count the time that nothing moved.
+        let most = if self.moving.get() { 0.05 } else { 0.016 };
+        let elapsed = now.duration_since(self.last_frame.replace(now)).as_secs_f32().min(most);
         let result = match &*self.view.borrow() {
             Some(view) => {
-                let moving = self.animate(view, elapsed);
+                let before = view.size.get();
+                let stretching = self.stretch(view, elapsed);
+                let moving = self.animate(view, elapsed) || stretching;
+                self.moving.set(moving);
                 let drawn = view.surface.draw(|c| self.draw(c, view));
+                // Right after what is in it, so that both are seen in the same frame.
+                if view.size.get() != before {
+                    self.put(view);
+                }
                 let took = now.elapsed().as_millis();
                 if took > 100 {
                     self.note(|| format!("one frame took {took} ms"));
@@ -633,6 +699,7 @@ impl Dock {
             let (pull, precision) = if leaves { (42.0, 0.04) } else { (19.0, 0.002) };
             let next = self.hiding.go(self.hidden.get(), goal, elapsed, pull, precision);
             self.hidden.set(next);
+            self.moving.set(true);
             self.place();
             self.invalidate();
         }
@@ -679,7 +746,7 @@ impl Dock {
             };
             let x = match drag.as_ref().filter(|d| d.moving && d.id == id) {
                 Some(d) => d.cursor - d.grab,
-                None => go(0, m.x, goal.x, 22.0, 0.3),
+                None => go(0, m.x, goal.x, PULL, 0.3),
             };
             let scale = go(1, m.scale, goal.scale, 34.0, 0.004);
             let indicator = go(2, m.indicator, goal.indicator, 24.0, 0.2);
@@ -715,7 +782,12 @@ impl Dock {
         let targets = self.targets(view);
 
         let apps_end = targets.iter().filter(|(t, _)| matches!(t, Target::App(_))).count();
-        let right_side = targets.get(apps_end).map(|(_, x)| *x - origin);
+        // The line goes with the icon next to it.
+        let first = targets.get(apps_end).map(|(t, x)| match t {
+            Target::Folder(id) => motions.get(id).map_or(*x, |m| m.x),
+            _ => motions.get(&RECYCLE_ID).map_or(*x, |m| m.x),
+        });
+        let right_side = first.map(|x| x - origin);
         if let Some(x) = right_side {
             let x = (x - look.separator * s / 2.0).round();
             c.fill(rect(x, h * 0.29, line, h * 0.42), theme.colors.stroke);
@@ -764,6 +836,10 @@ impl Dock {
                     if dragged == Some(id) && drag.as_ref().is_some_and(|d| d.detached) {
                         opacity = 0.35;
                     }
+                    // Its picture is still flying to here.
+                    if self.landing.get().is_some_and(|(app, since)| app == id && since.elapsed() < ON_ITS_WAY) {
+                        opacity = 0.0;
+                    }
                     let at = snap(left + (cell - size) / 2.0, (h - size) / 2.0 - s, size, m.scale == 1.0);
                     c.image(bitmap, at, opacity);
                 }
@@ -786,7 +862,8 @@ impl Dock {
                 }
             }
         }
-        if let Some(gap) = self.drop_gap.get() {
+        // What comes from the launcher is right over it, and the space says enough.
+        if let Some(gap) = self.drop_gap.get().filter(|_| !self.is_awaited()) {
             let x = match targets.get(gap) {
                 Some((Target::App(_), x)) => x - cell - origin,
                 _ => right_side.map_or(w - look.padding * s, |x| x - look.separator * s) - cell,
@@ -1221,6 +1298,81 @@ impl Dock {
         self.request_icons();
     }
 
+    // What comes from the launcher; see `rustwin_core::carry`.
+
+    /// Whether the user has something in the hand that may be for the dock.
+    fn is_awaited(&self) -> bool {
+        // If who shows it fails, its window goes too.
+        !self.carried.get().is_invalid() && unsafe { IsWindowVisible(self.carried.get()) }.as_bool()
+    }
+
+    /// The gap that has to be open for what is held there, if it is for the dock: not over what is at the right.
+    fn gap_for(&self, p: POINT) -> Option<usize> {
+        {
+            let view = self.view.borrow();
+            let view = view.as_ref()?;
+            if !carry::reaches(&self.home(view), p) {
+                return None;
+            }
+            let right = self.targets(view).iter().find(|(t, _)| !matches!(t, Target::App(_))).map(|(_, x)| *x);
+            let edge = right.map(|x| x - view.theme.dock.separator * view.monitor.scale / 2.0);
+            if edge.is_some_and(|edge| (p.x - view.monitor.rect.left) as f32 > edge) {
+                return None;
+            }
+        }
+        Some(self.gap_at(p))
+    }
+
+    fn on_carried(&self, step: Step) {
+        match step {
+            Step::Begins(window) => {
+                self.hide_tooltip();
+                self.close_peek();
+                self.close_stack();
+                self.on_called(&self.carried, window);
+            }
+            Step::Moves(p) => self.show_drop(self.gap_for(p), None),
+            Step::Lands | Step::Ends => {
+                if step == Step::Lands {
+                    self.landing.set(None);
+                }
+                self.show_drop(None, None);
+                self.on_called(&self.carried, HWND::default());
+                self.invalidate();
+            }
+        }
+    }
+
+    /// Keeps an application. With a place where it has been let go, returns where its icon has to arrive.
+    fn keep(&self, pin: &ipc::Pin) -> LRESULT {
+        let gap = match pin.at.map(|p| self.gap_for(p)) {
+            // Let go where nothing is taken.
+            Some(None) => return LRESULT(0),
+            gap => gap.flatten(),
+        };
+        // It takes the place of the gap, so nothing else moves.
+        self.show_drop(gap, None);
+        self.drop_gap.set(None);
+        let pinned = self.apps.borrow_mut().pin_app(&pin.name, &pin.id, &pin.program, gap);
+        self.place();
+        self.request_icons();
+        self.invalidate();
+        let Some((id, _)) = pinned.zip(gap) else { return LRESULT(1) };
+        let view = self.view.borrow();
+        let Some(view) = view.as_ref() else { return LRESULT(1) };
+        let Some(x) = self.targets(view).iter().find(|(t, _)| *t == Target::App(id)).map(|(_, x)| *x) else { return LRESULT(1) };
+        // It does not come from where it was, if it was here already.
+        let there = Motion { x, scale: 1.0, indicator: 0.0, highlight: 0.0, moves: Default::default() };
+        self.motion.borrow_mut().entry(id).and_modify(|m| (m.x, m.scale) = (x, 1.0)).or_insert(there);
+        self.landing.set(Some((id, Instant::now())));
+        let (s, cell) = (view.monitor.scale, self.cell(view));
+        let side = (view.theme.dock.icon_size * s).round();
+        let home = Self::placed(view, self.desired_size(view));
+        let at = snap((x + (cell - side) / 2.0).round(), (height(&home) as f32 - side) / 2.0 - s, side, true);
+        let centre = |from: f32, to: f32| ((from + to) / 2.0).round() as i32;
+        Slot { x: view.monitor.rect.left + centre(at.left, at.right), y: home.top + centre(at.top, at.bottom), side: side as u16 }.pack()
+    }
+
     // Tooltip.
 
     fn tooltip_message(&self, message: u32, text: &str, w: usize) -> isize {
@@ -1374,7 +1526,7 @@ impl Dock {
 
     /// While every window is seen, or every application, the dock is too, even if it hides or there is a game over it.
     fn is_called(&self) -> bool {
-        self.in_overview() || !self.launcher.get().is_invalid() && unsafe { IsWindowVisible(self.launcher.get()) }.as_bool()
+        self.in_overview() || self.is_awaited() || !self.launcher.get().is_invalid() && unsafe { IsWindowVisible(self.launcher.get()) }.as_bool()
     }
 
     /// The overview or the launcher has come, or has gone if there is no `window`.
@@ -1540,6 +1692,10 @@ impl Dock {
                     log!("desktop is gone");
                     self.close();
                 } else {
+                    // Whoever was taking something here did not say how it ended.
+                    if !self.carried.get().is_invalid() && !self.is_awaited() {
+                        self.on_carried(Step::Ends);
+                    }
                     self.refresh();
                 }
             }
@@ -1656,12 +1812,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             m if m == ipc::overview_message() => dock.on_called(&dock.overview, HWND(w.0 as *mut _)),
             m if m == ipc::launcher_message() => dock.on_called(&dock.launcher, HWND(w.0 as *mut _)),
             WM_COPYDATA => {
-                let Some([name, id, program]) = ipc::pinned(l) else { return LRESULT(0) };
-                dock.apps.borrow_mut().pin_app(&name, &id, &program);
-                dock.place();
-                dock.request_icons();
-                dock.invalidate();
-                return LRESULT(1);
+                let Some(pin) = ipc::pinned(l) else { return LRESULT(0) };
+                return dock.keep(&pin);
+            }
+            m if m == carry::message() => {
+                if let Some(step) = Step::unpack(w, l) {
+                    dock.on_carried(step);
+                }
             }
             m if m == dock.shell_hook => dock.on_shell_hook(w.0, l),
             _ => return DefWindowProcW(hwnd, msg, w, l),

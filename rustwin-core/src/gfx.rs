@@ -690,6 +690,52 @@ impl Surface {
     }
 }
 
+/// A square picture in a window as large as the screen, which Windows moves, makes larger and fades without drawing it
+/// again: all of it happens in the same frame, and between two pixels if it has to.
+pub struct Sprite {
+    surface: Surface,
+    dcomp: IDCompositionDevice,
+    _target: IDCompositionTarget,
+    visual: IDCompositionVisual,
+    fades: IDCompositionEffectGroup,
+    side: f32,
+}
+
+impl Sprite {
+    /// The window needs `WS_EX_NOREDIRECTIONBITMAP`. `draw` has that many pixels for each side.
+    pub fn new(gfx: &Gfx, hwnd: HWND, side: u32, draw: impl FnOnce(&Canvas) -> Result<()>) -> Result<Self> {
+        let surface = Surface::detached(gfx, side, side, true)?;
+        surface.draw_at_once(draw)?;
+        unsafe {
+            let target = gfx.dcomp.CreateTargetForHwnd(hwnd, true)?;
+            let (visual, fades) = (gfx.dcomp.CreateVisual()?, gfx.dcomp.CreateEffectGroup()?);
+            visual.SetContent(surface.content())?;
+            visual.SetBitmapInterpolationMode(DCOMPOSITION_BITMAP_INTERPOLATION_MODE_LINEAR)?;
+            visual.SetBorderMode(DCOMPOSITION_BORDER_MODE_SOFT)?;
+            visual.SetEffect(&fades)?;
+            target.SetRoot(&visual)?;
+            Ok(Self { surface, dcomp: gfx.dcomp.clone(), _target: target, visual, fades, side: side as f32 })
+        }
+    }
+
+    /// Draws it again with another picture.
+    pub fn redraw(&self, draw: impl FnOnce(&Canvas) -> Result<()>) -> Result<()> {
+        self.surface.draw_at_once(draw)
+    }
+
+    /// Its centre in the window, how long each side is seen, and how much of it is seen.
+    pub fn put(&self, (x, y): (f32, f32), side: f32, much: f32) -> Result<()> {
+        let z = side / self.side;
+        // Still and in its true size it is on whole pixels, as sharp as where it came from.
+        let corner = |at: f32| if z == 1.0 { (at - side / 2.0).round() } else { at - side / 2.0 };
+        unsafe {
+            self.visual.SetTransform2(&Matrix3x2 { m11: z, m12: 0.0, m21: 0.0, m22: z, m31: corner(x), m32: corner(y) })?;
+            self.fades.SetOpacity2(much.clamp(0.0, 1.0))?;
+            self.dcomp.Commit()
+        }
+    }
+}
+
 /// What is in a window that is still most of the time, however large it is. Windows keeps it, so only what changes is
 /// drawn. A [`Surface`] as large as the screen is for Windows and for the graphics driver like the one of a game, with
 /// all they do for games when it is in front: the pointer stuttered with each click on the desktop.

@@ -11,7 +11,7 @@
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-2d8cf0.svg)](LICENSE)
 [![Platform: Windows 10 & 11](https://img.shields.io/badge/Windows-10%20%26%2011-0078d6.svg)](#install)
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust%20100%25-dea584.svg)](#build-from-source)
-[![Version 0.9.2](https://img.shields.io/badge/version-0.9.2-22a56b.svg)](https://github.com/remdph/rustwin/releases)
+[![Version 0.9.3](https://img.shields.io/badge/version-0.9.3-22a56b.svg)](https://github.com/remdph/rustwin/releases)
 [![11 languages](https://img.shields.io/badge/languages-11-8a63d2.svg)](#languages)
 
 **🌐 [rustwin.dev](https://rustwin.dev)**
@@ -32,7 +32,7 @@ RustWin is a complete graphical shell for Windows. It shuts down the Windows des
 
 Nothing here is a web view or an Electron wrapper. Every pixel is drawn in Rust with Direct2D, and on Windows 11 every window uses the real acrylic material. Everything that stays running — desktop, Dock, spaces, search, keyboard and agents — takes about 150 MB of private memory in total (measured on one Windows 11 PC with a 4K screen). You keep Windows' colours, fonts and translucency; you gain the Dock, the spaces, the keyboard model and the polish of a Mac.
 
-> **Status: 0.9.2, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
+> **Status: 0.9.3, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
 
 <div align="center">
 
@@ -153,6 +153,8 @@ Tabs, thumbnails, list and icon views, search as you type, and the spacebar for 
 `Win+Space` opens a Spotlight-style box that searches apps, files and settings at once: type *dock size* or *resolution* and it opens Settings right there. It also does maths (`15% of 85`), converts units (`5 miles in km`), and offers to search the web or hand the task to an AI agent. The launcher view (`Windows` key) follows macOS: suggested apps on top, categories, and type-to-filter. RustWin's own apps get their own first category.
 
 <div align="center">
+
+**To keep an app in the Dock, drag its icon there** from the launcher or from the results of a search: the Dock opens a gap where it will go.
 
 ![The launcher with RustWin's apps, and Spotlight-style search](docs/images/launcher.webp)
 ![Searching files and apps at once](docs/images/search.webp)

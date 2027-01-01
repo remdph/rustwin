@@ -167,26 +167,28 @@ impl Content for Clippings {
     fn draw(&self, p: &mut Pass) {
         let s = p.s();
         let t = p.ui.t;
-        let r = p.title(tr("Clipboard", "Portapapeles"));
+        let (r, rest) = p.fixed_title(tr("Clipboard", "Portapapeles"));
         // A copy: a click may change them.
         let all = self.all.borrow().clone();
         if all.is_empty() {
             p.note(tr("What you copy will be here.", "Aquí estará lo que copies."));
             return;
         }
-        let label = tr("Clear all", "Borrar todo");
-        let w = p.ui.measure(label, &p.ui.fonts.small) + 22.0 * s;
-        let at = rect(r.right - w, r.top + 5.0 * s, w, 26.0 * s);
-        let touch = p.ui.touch(id("clear clips"), at);
-        p.ui.fill(at, 13.0, if touch.hover { t.colors.selection } else { t.colors.hover });
-        p.ui.text(label, &p.ui.fonts.small, at, t.colors.text, Align::Center);
-        p.space(4.0);
+        let label = tr("Clear", "Limpiar");
+        let w = p.ui.measure(label, &p.ui.fonts.text) + 46.0 * s;
+        let at = rect((r.right - w).round(), (r.top + 3.0 * s).round(), w.round(), (30.0 * s).round());
+        let cleared = p.ui.button(id("clear clips"), "", at, false);
+        let glyph = RectF { left: at.left + 9.0 * s, right: at.left + 27.0 * s, ..at };
+        p.ui.text("\u{E74D}", &p.ui.fonts.small_glyphs, glyph, t.colors.text, Align::Center);
+        p.ui.text(label, &p.ui.fonts.text, RectF { left: glyph.right + 6.0 * s, ..at }, t.colors.text, Align::Left);
         let now = now();
-        for clip in &all {
-            self.row(p, clip, now);
-            p.space(2.0);
-        }
-        if touch.clicked {
+        p.under(rest, |p| {
+            for clip in &all {
+                self.row(p, clip, now);
+                p.space(2.0);
+            }
+        });
+        if cleared {
             app::app().clips.clear();
             self.look();
             p.panel.rewind();
