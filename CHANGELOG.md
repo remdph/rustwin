@@ -2,6 +2,10 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.10.2 — 2027-01-01
+
+- **Windows does not add its own animations any more** when a window opens, closes, is minimized or comes back: with those of RustWin, both were seen at once. They come back with Explorer, as you had them, and the ones that programs have inside their windows stay.
+
 ## 0.10.1 — 2027-01-01
 
 - **The windows at the side do not blink any more in stage mode**, nor the Dock, when a program fills the screen for a moment, as the one of WSL does each time that it starts. They only step aside for what is really seen, and when it has been there for half a second. Hidden windows do not count, nor transparent ones, such as those that draw over a game.

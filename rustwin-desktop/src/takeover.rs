@@ -6,10 +6,11 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use rustwin_core::win::{windows_build, DESKTOP_LEFT, Handle, class_name, from_wide, process_path, window_pid};
 use rustwin_core::ipc::{self, Command};
-use rustwin_core::{integration, log, process, reports};
+use rustwin_core::{integration, log, process, reg, reports};
 use windows::Win32::Foundation::{FILETIME, HANDLE, HWND, LPARAM, WAIT_OBJECT_0, WPARAM};
 use windows::Win32::System::Diagnostics::ToolHelp::*;
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+use windows::Win32::System::Registry::HKEY_CURRENT_USER;
 use windows::Win32::System::Threading::{
     GetExitCodeProcess, GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
     PROCESS_TERMINATE, TerminateProcess, WaitForSingleObject,
@@ -110,8 +111,30 @@ pub fn close_panels() {
     }
 }
 
+/// Windows moves windows on its own when they open, close, are minimized and come back. With RustWin some of them have
+/// another movement, and the two at once are seen as a fault, so there is only that of RustWin.
+///
+/// It lasts until the session ends: what the user has chosen in Windows stays written, and is what comes back with Explorer.
+/// The animations that programs make inside their windows are another thing, and nobody touches them.
+pub fn animate_windows(on: bool) {
+    let usual = reg::string(HKEY_CURRENT_USER, r"Control Panel\Desktop\WindowMetrics", "MinAnimate");
+    let size = size_of::<ANIMATIONINFO>() as u32;
+    let mut info = ANIMATIONINFO { cbSize: size, iMinAnimate: (on && is_usual(usual.as_deref())) as i32 };
+    let done = unsafe { SystemParametersInfoW(SPI_SETANIMATION, size, Some((&raw mut info).cast()), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0)) };
+    if let Err(e) = done {
+        log!("animations of windows: {e}");
+    }
+}
+
+/// Whether the user has them in Windows, where they are on until someone turns them off.
+fn is_usual(written: Option<&str>) -> bool {
+    written.is_none_or(|text| text.trim() != "0")
+}
+
 /// Starts Explorer. It becomes the shell because no shell window is registered at this point.
 pub fn start_explorer() -> bool {
+    // After a failure too: nobody else would give them back.
+    animate_windows(true);
     match process::spawn(&process::windows_explorer(), "") {
         Ok(pid) => {
             log!("explorer {pid} started");
@@ -269,7 +292,36 @@ pub fn guard(pid: u32) {
 
 #[cfg(test)]
 mod tests {
-    use super::recent_crashes;
+    use super::*;
+
+    #[test]
+    fn windows_has_its_animations_unless_someone_turned_them_off() {
+        assert!(is_usual(None) && is_usual(Some("1")) && is_usual(Some("")));
+        assert!(!is_usual(Some("0")) && !is_usual(Some(" 0 ")));
+    }
+
+    /// Changes them for a moment in this session, and leaves them as they were.
+    #[test]
+    #[ignore = "it changes a setting of the session"]
+    fn the_real_animations_go_and_come_back() {
+        let size = size_of::<ANIMATIONINFO>() as u32;
+        let ask = |what, value| {
+            let mut info = ANIMATIONINFO { cbSize: size, iMinAnimate: value };
+            unsafe { SystemParametersInfoW(what, size, Some((&raw mut info).cast()), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0)) }.unwrap();
+            info.iMinAnimate != 0
+        };
+        let before = ask(SPI_GETANIMATION, 0);
+        ask(SPI_SETANIMATION, 1);
+        assert!(ask(SPI_GETANIMATION, 0));
+        animate_windows(false);
+        let off = !ask(SPI_GETANIMATION, 0);
+        animate_windows(true);
+        let back = ask(SPI_GETANIMATION, 0);
+        ask(SPI_SETANIMATION, before as i32);
+        let usual = is_usual(reg::string(HKEY_CURRENT_USER, r"Control Panel\Desktop\WindowMetrics", "MinAnimate").as_deref());
+        println!("off={off} back={back} written={usual} now={}", ask(SPI_GETANIMATION, 0));
+        assert!(off && back == usual);
+    }
 
     #[test]
     fn only_crashes_close_together_count() {

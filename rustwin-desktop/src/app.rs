@@ -493,6 +493,7 @@ impl App {
                 log!("SetTaskmanWindow failed");
             }
             hide_minimized_windows();
+            takeover::animate_windows(false);
         }
         self.apply_work_area();
     }
@@ -542,6 +543,7 @@ impl App {
             desktop.close();
         }
         if !self.preview() && !self.successor.get() {
+            takeover::animate_windows(true);
             if takeover::explorer_shell().is_none() {
                 takeover::start_explorer();
             } else {
@@ -1652,6 +1654,10 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             // Some program was asked to use a picture as the wallpaper, the way Windows knows.
             if w.0 as u32 == SPI_SETDESKWALLPAPER.0 && app.mode.get() == Mode::RustWin && !app.preview() {
                 config::set("desktop.wallpaper", rustwin_core::wallpapers::WINDOWS.into());
+            }
+            // The user has changed them in Windows, where they stay for Explorer.
+            if w.0 as u32 == SPI_SETANIMATION.0 && app.mode.get() == Mode::RustWin && !app.preview() {
+                takeover::animate_windows(false);
             }
             // Our own work area changes come back as this message.
             if w.0 as u32 != SPI_SETWORKAREA.0 {
