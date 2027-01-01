@@ -492,6 +492,8 @@ Windows keeps those keys for itself.	Windows se reserva esas teclas.	Windows 會
 5 seconds	5 segundos	5 秒
 A part of the screen	Una parte de la pantalla	螢幕的一部分
 A part, in three seconds	Una parte, dentro de tres segundos	螢幕的一部分，3 秒後擷取
+A window on its own is square	Una ventana sola es cuadrada	只有一個視窗時是正方形
+A window on its own is square, or fills the screen	Una ventana sola es cuadrada, o llena la pantalla	只有一個視窗時是正方形，或佔滿螢幕
 Across every monitor	A lo largo de todos los monitores	跨越所有螢幕
 Acrylic	Acrílico	壓克力
 Acrylic (blurred)	Acrílico (desenfocado)	壓克力（模糊）
@@ -515,6 +517,7 @@ Application switcher (Alt+Tab)	Selector de aplicaciones (Alt+Tab)	應用程式�
 Arranging windows	Ordenar ventanas	排列視窗
 As in Linux: user@computer:~$	Como en Linux: usuario@equipo:~$	如 Linux：使用者@電腦:~$
 As in Windows	Como en Windows	與 Windows 相同
+As large as it can be with the bar on screen	Tan grande como se pueda sin tapar la barra	盡量放大，但保留頂端列
 As on screen	Como en pantalla	與螢幕相同
 As set in each agent	Como diga cada agente	依各代理的設定
 As small pages, instead of a list	Como páginas pequeñas, en vez de una lista	以小頁面顯示，而非清單
@@ -526,6 +529,7 @@ Ask before pasting several lines, or closing something running	Preguntar antes d
 Ask me about a report	Preguntarme por el informe	詢問我報告內容
 Ask me every time	Preguntarme siempre	每次都詢問我
 Asking for attention	Pide atención	要求注意
+Back to the desktop where you were	Volver al escritorio donde estabas	回到你原來所在的桌面
 Back to where it was	Volver a donde estaba	恢復原位
 Background	Fondo	背景
 Balanced	Equilibrada	平衡
@@ -554,6 +558,10 @@ Captures	Capturas	擷取
 Catppuccin Mocha	Catppuccin Mocha	Catppuccin Mocha
 Centre	Centrar	置中
 Change files without asking	Cambiar archivos sin preguntar	不經詢問即可變更檔案
+Change places with the one above	Cambiarla por la de arriba	與上方的視窗交換位置
+Change places with the one at the left	Cambiarla por la de la izquierda	與左側的視窗交換位置
+Change places with the one at the right	Cambiarla por la de la derecha	與右側的視窗交換位置
+Change places with the one below	Cambiarla por la de abajo	與下方的視窗交換位置
 Change the sign	Cambiar el signo	變更正負號
 Changes the language	Cambia el idioma	切換語言
 Choose another part	Elegir otra parte	選擇其他區域
@@ -565,8 +573,10 @@ Clear	Nítido	清晰
 Clear the memory	Borrar la memoria	清除記憶體
 Click the wallpaper to see the desktop	Clic en el fondo para ver el escritorio	按一下桌布即可看到桌面
 Clicking the active application minimizes it	Un clic en la aplicación activa la minimiza	按一下使用中的應用程式會將其最小化
+Close every window	Cerrar todas las ventanas	關閉所有視窗
 Close the application	Cerrar la aplicación	關閉應用程式
 Close the program	Cerrar el programa	關閉程式
+Close the window	Cerrar la ventana	關閉視窗
 Closer	Acercar	放大
 Code background	Fondo del código	程式碼背景
 Code font	Fuente del código	程式碼字型
@@ -655,6 +665,7 @@ Folder; empty for that of RustWin. In OneDrive they reach your other computers	C
 Folder; empty for the camera roll of Windows	Carpeta; vacía para el álbum de cámara de Windows	資料夾；留空則使用 Windows 的相機膠卷
 Font	Fuente	字型
 Fonts and shape	Fuentes y forma	字型與外形
+Full screen inside its tile	Pantalla completa dentro de su hueco	在其方格內全螢幕
 Further	Alejar	縮小
 Further in	Más adentro	增加縮排
 Further out	Más afuera	減少縮排
@@ -666,8 +677,15 @@ General colours	Colores generales	一般顏色
 Git Bash	Git Bash	Git Bash
 GitHub Dark	GitHub Dark	GitHub Dark
 GitHub Light	GitHub Light	GitHub Light
+Give it the width that was remembered	Darle el ancho recordado	套用記住的寬度
 Go back to the page where each document was left	Volver a la página donde se dejó cada documento	回到每個文件上次停留的頁面
+Go to the next monitor	Ir al monitor siguiente	前往下一個螢幕
 Go to the one of a window that comes to the front	Ir al de una ventana que pasa delante	前往會跳到最前面的視窗所在的桌面
+Go to the previous monitor	Ir al monitor anterior	前往上一個螢幕
+Go to the window above	Ir a la ventana de arriba	前往上方的視窗
+Go to the window at the left	Ir a la ventana de la izquierda	前往左側的視窗
+Go to the window at the right	Ir a la ventana de la derecha	前往右側的視窗
+Go to the window below	Ir a la ventana de abajo	前往下方的視窗
 Golden ratio	Proporción áurea	黃金比例
 Greatest height	Altura máxima	最大高度
 Greatest: slower	Máximo: más lento	最高：較慢
@@ -693,6 +711,7 @@ Hide the application	Ocultar la aplicación	隱藏應用程式
 Hide the other applications	Ocultar las demás aplicaciones	隱藏其他應用程式
 High: hardly anything is lost	Alta: apenas se pierde nada	高：幾乎不會損失
 Horizontal spacing	Separación horizontal	水平間距
+How a desktop begins	Cómo empieza un escritorio	桌面的開始方式
 How it fits	Cómo se ajusta	填滿方式
 Icon colour	Color de los iconos	圖示顏色
 Icon size	Tamaño de los iconos	圖示大小
@@ -708,6 +727,7 @@ In dark mode	En modo oscuro	深色模式
 In groups: today, yesterday, this week…	En grupos: hoy, ayer, esta semana…	依群組：今天、昨天、本週…
 In light mode	En modo claro	淺色模式
 In the panel of the clock	En el panel del reloj	在時鐘面板中
+In tiles	En mosaico	方格排列
 Include the pointer	Incluir el puntero	包括指標
 Indicators	Indicadores	指示器
 Information	Información	資訊
@@ -718,12 +738,18 @@ Interface font	Fuente de la interfaz	介面字型
 Item under the pointer	Elemento bajo el puntero	指標下方的項目
 Its command line	Su línea de comandos	其命令列
 JPG: smaller	JPG: pesa menos	JPG：檔案較小
+Join the group above	Unirla al grupo de arriba	加入上方的群組
+Join the group at the left	Unirla al grupo de la izquierda	加入左側的群組
+Join the group at the right	Unirla al grupo de la derecha	加入右側的群組
+Join the group below	Unirla al grupo de abajo	加入下方的群組
+Keep the window apart	Guardar la ventana aparte	將視窗另外存放
 Keep them under the calendar	Guardarlos bajo el calendario	收在行事曆下方
 Keyboards	Teclados	鍵盤
 Language of RustWin	Idioma de RustWin	RustWin 語言
 Language of the keyboard	Idioma del teclado	鍵盤語言
 Last changed	Última modificación	最後修改
 Left	Izquierda	左
+Line around the one in use	Línea alrededor de la que se usa	使用中視窗周圍的線
 Line at the bottom	Línea inferior	底部線條
 Line thickness	Grosor de las líneas	線條粗細
 Lines and borders	Líneas y bordes	線條與框線
@@ -740,6 +766,7 @@ Look at everything every	Mirarlo todo cada	每隔多久檢查一次
 Looking	Ver	檢視
 Low: faster	Bajo: más rápido	低：較快
 Magnifying glass while choosing	Lupa mientras se elige	選擇時顯示放大鏡
+Make a group with the window, or undo it	Hacer un grupo con la ventana, o deshacerlo	以此視窗建立群組，或取消群組
 Margin around the text	Margen alrededor del texto	文字周圍的邊界
 Mark how each command ended	Marcar cómo acabó cada comando	標示每個命令的結束狀態
 Mark the line as done	Marcar la línea como hecha	將此行標示為已完成
@@ -756,6 +783,10 @@ Monokai	Monokai	Monokai
 More folders, separated by ;	Más carpetas, separadas por ;	更多資料夾，以分號分隔
 More than one account	Más de una cuenta	多個帳號
 Most recent first	Lo más reciente primero	最新的在前
+Move the dividing line down	Bajar la línea divisoria	將分隔線往下移
+Move the dividing line to the left	Mover la línea divisoria a la izquierda	將分隔線往左移
+Move the dividing line to the right	Mover la línea divisoria a la derecha	將分隔線往右移
+Move the dividing line up	Subir la línea divisoria	將分隔線往上移
 Move the line down	Bajar la línea	下移此行
 Move the line up	Subir la línea	上移此行
 My own	La que yo diga	自訂
@@ -768,14 +799,17 @@ Next desktop	Escritorio siguiente	下一個桌面
 Next file	Archivo siguiente	下一個檔案
 Next filter	Filtro siguiente	下一個篩選器
 Next language of the keyboard	Idioma siguiente del teclado	切換到下一個鍵盤語言
+Next layout: tiles, free or on a tape	Disposición siguiente: mosaico, libre o en cinta	下一個排列方式：方格、自由或卷帶
 Next mode	Modo siguiente	下一個模式
 Next tab	Pestaña siguiente	下一個索引標籤
 Next window of the application, or of the set in stage mode	Ventana siguiente de la aplicación, o del grupo en el modo escena	應用程式的下一個視窗，場景模式下為群組內的視窗
+Next window of the group	Ventana siguiente del grupo	群組中的下一個視窗
 Nord	Nord	Nord
 Not while something fills the screen or is being recorded	No mientras algo ocupa toda la pantalla o se está grabando	在有內容佔滿螢幕或正在錄製時不顯示
 Nothing: opaque	Nada: opaco	無：不透明
 Octal	Octal	八進位
 Offer what to put on the free side	Ofrecer qué poner en el lado libre	提供要放在空白一側的內容
+On a tape that goes to the sides	En una cinta que se mueve a los lados	在向兩側移動的卷帶上
 On click, if there is more than one	Al hacer clic, si hay más de una	按一下，若有多個
 On every monitor	En todos los monitores	每個螢幕上
 On hover, if there is any	Al pasar el ratón, si hay alguna	滑過指標，若有任何一個
@@ -824,11 +858,14 @@ Pressed	Pulsado	按下
 Previous desktop	Escritorio anterior	上一個桌面
 Previous file	Archivo anterior	上一個檔案
 Previous filter	Filtro anterior	上一個篩選器
+Previous layout	Disposición anterior	上一個排列方式
 Previous mode	Modo anterior	上一個模式
 Previous tab	Pestaña anterior	上一個索引標籤
+Previous window of the group	Ventana anterior del grupo	群組中的上一個視窗
 Program	Programa	程式
 Program icon size	Tamaño de los iconos de programas	程式圖示大小
 Program icon spacing	Separación de los iconos de programas	程式圖示間距
+Programs that are never in tiles, separated by commas	Programas que nunca van en mosaico, separados por comas	永遠不放入方格的程式，以逗號分隔
 Programs that never appear, separated by commas	Programas que nunca aparecen, separados por comas	永不顯示的程式，以逗號分隔
 Prompt	Indicador	提示字元
 Purple	Morado	紫
@@ -841,6 +878,7 @@ Recall the memory	Recuperar la memoria	叫出記憶體
 Record the screen, or stop	Grabar la pantalla, o parar	錄製螢幕，或停止
 Recording	Grabación	錄製
 Red	Rojo	紅
+Remember the width of the window	Recordar el ancho de la ventana	記住視窗的寬度
 Remove a background	Quitar un fondo	移除背景
 Remove the desktop	Quitar el escritorio	移除桌面
 Rename	Cambiar el nombre	重新命名
@@ -864,6 +902,7 @@ Search only files	Buscar solo archivos	只搜尋檔案
 Search the web with	Buscar en la web con	使用以下工具搜尋網路
 Second	Segundo	1 秒
 Secondary text	Texto secundario	次要文字
+See through the window, or not	Ver a través de la ventana, o no	讓視窗透明，或取消透明
 See yourself as in a mirror	Verte como en un espejo	像照鏡子一樣看到自己
 Selected	Seleccionado	已選取
 Selected, under the pointer	Seleccionado, bajo el puntero	已選取，位於指標下方
@@ -890,6 +929,7 @@ Show the logo	Mostrar el logotipo	顯示標誌
 Show the processes of everybody, not only mine	Mostrar los procesos de todos, no solo los míos	顯示所有使用者的程序，而非只顯示我的
 Show the recent applications at the side	Mostrar las aplicaciones recientes a un lado	在一側顯示最近使用的應用程式
 Show the result in a corner	Mostrar el resultado en una esquina	在角落顯示結果
+Show the windows kept apart, or hide them	Mostrar las ventanas guardadas aparte, o esconderlas	顯示另外存放的視窗，或隱藏它們
 Show them as	Mostrarlas en	顯示方式
 Show where it is	Mostrar dónde está	顯示位置
 Side bar: bookmarks	Barra lateral: marcadores	側邊欄：書籤
@@ -897,6 +937,7 @@ Side bar: contact sheet	Barra lateral: hoja de contactos	側邊欄：縮圖總�
 Side bar: notes	Barra lateral: notas	側邊欄：註解
 Side bar: table of contents	Barra lateral: índice	側邊欄：目錄
 Side bar: thumbnails	Barra lateral: miniaturas	側邊欄：縮圖
+Side by side, or one over the other	Una al lado de otra, o una sobre otra	並排，或一個疊在另一個上
 Side panel icon size	Tamaño de los iconos del panel lateral	側邊面板圖示大小
 Side panel row height	Alto de fila del panel lateral	側邊面板列高
 Size and spacing	Tamaño y espacios	大小與間距
@@ -907,6 +948,7 @@ Size of what is typed	Tamaño de lo que se escribe	輸入文字的大小
 Slide from one to another	Deslizarse de uno a otro	在各個桌面之間滑動
 Slideshow: how long each one lasts	Presentación: lo que dura cada una	投影片放映：每張停留的時間
 Slightly round	Poco redondas	小圓角
+Small, over the others and in every desktop	Pequeña, sobre las demás y en todos los escritorios	小型、顯示在其他視窗之上，並在所有桌面中
 Small: to send it	Ligera: para enviarlo	小：方便傳送
 Smallest	Mínima: pesa lo menos posible	最小：檔案盡量小
 Solarized Dark	Solarized Dark	Solarized Dark
@@ -918,6 +960,7 @@ Space around text	Espacio alrededor del texto	文字周圍的間距
 Space around the icons	Espacio alrededor de los iconos	圖示周圍的間距
 Space around the options	Espacio alrededor de las opciones	選項周圍的間距
 Space at the ends	Espacio en los extremos	兩端的間距
+Space at the sides of the screen	Espacio en los bordes de la pantalla	螢幕邊緣的間距
 Space between icons	Espacio entre iconos	圖示之間的間距
 Space between large icons	Espacio entre iconos grandes	大圖示之間的間距
 Space between lines	Espacio entre líneas	行距
@@ -928,6 +971,7 @@ Space per item	Espacio por elemento	每個項目的間距
 Special keys	Teclas especiales	特殊按鍵
 Square	Cuadradas	直角
 Square	Cuadrado	方形
+Stage mode and tiling mode	Modo escena y modo mosaico	場景模式與方格模式
 Stage mode: one application in the middle, the others at the side	Modo escena: una aplicación en el centro y las demás a un lado	場景模式：一個應用程式在中央，其他在一側
 Start RustWin when signing in	Iniciar RustWin al iniciar sesión	登入時啟動 RustWin
 Start page	Página inicial	起始頁
@@ -948,8 +992,17 @@ Switch between RustWin and Explorer	Cambiar entre RustWin y el Explorador	在 Ru
 Symbol font	Fuente de símbolos	符號字型
 System shortcuts	Atajos del sistema	系統快速鍵
 Take a colour from the screen	Tomar un color de la pantalla	從螢幕取色
-Take a window to the next one by holding it at the side of the screen	Llevar una ventana al de al lado sosteniéndola en el borde	將視窗拖到螢幕邊緣，即可移到相鄰的桌面
+Take a window to another desktop by holding it at the side of the screen, or at the top	Llevar una ventana a otro escritorio sosteniéndola en un lado de la pantalla, o arriba	將視窗按住靠在螢幕兩側或頂端，即可移到其他桌面
+Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	滑鼠移到螢幕最上方、狀態列空白處時顯示桌面
+Take all of them to the monitor at the left	Llevarlas todas al monitor de la izquierda	全部移到左側的螢幕
+Take all of them to the monitor at the right	Llevarlas todas al monitor de la derecha	全部移到右側的螢幕
+Take it out of the tiles, or put it back	Sacarla del mosaico, o devolverla	移出方格，或放回
+Take it to the monitor above	Llevarla al monitor de arriba	移到上方的螢幕
+Take it to the monitor at the left	Llevarla al monitor de la izquierda	移到左側的螢幕
+Take it to the monitor at the right	Llevarla al monitor de la derecha	移到右側的螢幕
+Take it to the monitor below	Llevarla al monitor de abajo	移到下方的螢幕
 Take the photo, or record	Hacer la foto, o grabar	拍照，或錄影
+Take the window out of its group	Sacar la ventana de su grupo	將視窗移出其群組
 Take the window to the next desktop	Llevar la ventana al escritorio siguiente	將視窗移到下一個桌面
 Take the window to the previous desktop	Llevar la ventana al escritorio anterior	將視窗移到上一個桌面
 Taking pictures	Hacer fotos	拍照
@@ -987,6 +1040,8 @@ This PC	Este equipo	此電腦
 Tile height	Alto de los mosaicos	方格高度
 Tile icon size	Tamaño de los iconos en mosaicos	方格圖示大小
 Tile width	Ancho de los mosaicos	方格寬度
+Tiling mode with the keys of a Mac	Modo mosaico con teclas de Mac	使用 Mac 按鍵的方格模式
+Tiling mode: windows share the screen, and none covers another	Modo mosaico: las ventanas se reparten la pantalla y ninguna tapa a otra	方格模式：視窗共享螢幕，且不會互相遮蓋
 Time format	Formato de la hora	時間格式
 Tint	Tinte	色調
 Tint strength	Intensidad del tinte	色調強度
@@ -1030,13 +1085,17 @@ Where they are	Dónde están	儲存位置
 Where they are kept	Dónde se guardan	儲存位置
 While you type	Mientras escribes	輸入時
 White	Blanco	白
+Whole screen	Pantalla completa	整個螢幕
 Width, active application	Ancho, aplicación activa	寬度，使用中的應用程式
 Width, open application	Ancho, aplicación abierta	寬度，已開啟的應用程式
 Window material	Material de las ventanas	視窗材質
 Windows	Ventanas	視窗
 Windows PowerShell	Windows PowerShell	Windows PowerShell
 Windows of an application	Ventanas de una aplicación	應用程式的視窗
+With free windows	Con las ventanas libres	使用自由視窗
 With several monitors, on the one where the pointer is	Con varios monitores, en el que esté el ratón	有多個螢幕時，顯示在指標所在的螢幕上
+With space between them, or without	Con espacio entre ellas, o sin él	視窗之間有間距，或無間距
+Without any space or line	Sin espacio ni línea	沒有任何間距或線條
 Work	Trabajo	工作
 Work out what ends in an equals sign	Calcular lo que termina en un signo igual	計算以等號結束的運算式
 Work with the shortcuts of	Usar los atajos de	使用以下快速鍵
@@ -1099,7 +1158,9 @@ The bar	La barra	工具列
 The bar, the Dock, icons, menus, search box and windows.	Barra, Dock, iconos, menús, buscador y ventanas.	工具列、Dock、圖示、功能表、搜尋框與視窗。
 Their icons, their names and the window.	Sus iconos, sus nombres y la ventana.	其圖示、名稱與視窗。
 They come back with the mouse at the left edge.	Vuelven al llevar el ratón al borde izquierdo.	將滑鼠移到左邊緣時會再出現。
+Thick	Gruesa	粗
 Thick	Gruesas	粗
+Thin	Fina	細
 Thin	Finas	細
 To read them over any wallpaper.	Para leerlos sobre cualquier fondo.	讓它們在任何桌布上都能看清楚。
 Transparency	Transparencia	透明度
@@ -1166,6 +1227,7 @@ Desktop {} of {}	Escritorio {} de {}	桌面 {} / {}
 Desktops and open windows	Escritorios y ventanas abiertas	多個桌面與已開啟的視窗
 Do not disturb · Click to turn it off	No molestar · Clic para quitarlo	勿擾模式 · 按一下即可關閉
 Fill the screen	Llenar la pantalla	填滿螢幕
+Free windows	Ventanas libres	自由視窗
 Hide the icons of other programs	Ocultar los iconos de otros programas	隱藏其他程式的圖示
 Left half	Mitad izquierda	左半邊
 Maximize	Maximizar	最大化
@@ -1177,12 +1239,22 @@ Recording · Click to stop	Grabando · Clic para detener	錄製中 · 按一下�
 Restore	Restaurar	還原
 Right half	Mitad derecha	右半邊
 Settings of stage mode…	Configuración del modo escena…	場景模式設定…
+Settings of tiling mode…	Configuración del modo mosaico…	方格模式設定…
 Show the desktop, or bring the windows back	Mostrar el escritorio, o recuperar las ventanas	顯示桌面，或還原視窗
 Show the icons of other programs	Mostrar los iconos de otros programas	顯示其他程式的圖示
 Show the recent applications	Mostrar las aplicaciones recientes	顯示最近使用的應用程式
+Space between windows	Espacio entre las ventanas	視窗之間的間距
 Stage mode	Modo escena	場景模式
 Stage mode · Off	Modo escena · Desactivado	場景模式 · 關
 Stage mode · On	Modo escena · Activado	場景模式 · 開
+The window under the mouse is the one in use	La ventana bajo el ratón es la que se usa	滑鼠下方的視窗即為使用中的視窗
+This desktop in tiles	Este escritorio en mosaico	此桌面採方格排列
+This desktop on a tape	Este escritorio en cinta	此桌面採卷帶排列
+This desktop with free windows	Este escritorio con ventanas libres	此桌面採自由視窗
+Tiling mode	Modo mosaico	方格模式
+Tiling mode · Free windows	Modo mosaico · Ventanas libres	方格模式 · 自由視窗
+Tiling mode · In tiles	Modo mosaico · En mosaico	方格模式 · 方格排列
+Tiling mode · On a tape	Modo mosaico · En cinta	方格模式 · 卷帶
 Balanced	Equilibrado	平衡
 Battery	Batería	電池
 Best performance	Máximo rendimiento	最佳效能
@@ -2164,6 +2236,8 @@ Apple keyboard	Teclado de Apple	Apple 鍵盤
 As on a Mac: Alt is Command	Como en un Mac: Alt es Cmd	與 Mac 相同：Alt 為 Cmd
 As printed: Windows is Command	Lo impreso: Windows es Cmd	依印刷標示：Windows 為 Cmd
 Asking each agent for its account…	Preguntando a cada agente por su cuenta…	正在向各代理詢問其帳號…
+Besides, Control and Option with a number go to a desktop. With Shift they take the window there, and with Cmd too you stay where you are. With Cmd and no Shift, the number is that of a window of the group. Dividing lines move less with Cmd.	Además, Control y Option con un número van a un escritorio. Con Mayús se llevan la ventana, y si añades Cmd tú te quedas donde estás. Con Cmd y sin Mayús, el número es el de una ventana del grupo. Las líneas divisorias se mueven menos con Cmd.	此外，Control 與 Option 加數字會前往桌面。加上 Shift 會把視窗一併移過去，若再加 Cmd，你就留在原處。Cmd 不加 Shift 時，數字為群組中某個視窗的編號。使用 Cmd 時，分隔線移動較少。
+Besides, Win with a number goes to a desktop. With Shift it takes the window there, and with Alt too you stay where you are. With Win and Alt, the number is that of a window of the group. Dividing lines move less with Alt, and more with Ctrl.	Además, Win con un número va a un escritorio. Con Mayús se lleva la ventana, y si añades Alt tú te quedas donde estás. Con Win y Alt, el número es el de una ventana del grupo. Las líneas divisorias se mueven menos con Alt, y más con Ctrl.	此外，Win 加數字會前往桌面。加上 Shift 會把視窗一併移過去，若再加 Alt，你就留在原處。Win 加 Alt 時，數字為群組中某個視窗的編號。使用 Alt 時，分隔線移動較少；使用 Ctrl 時則較多。
 Built-in keyboard	Teclado integrado	內建鍵盤
 Change account	Cambiar de cuenta	變更帳號
 Choose a picture…	Elegir una imagen…	選擇圖片…
@@ -2225,6 +2299,7 @@ There are no reports: nothing has failed.	No hay ningún informe: nada ha fallad
 There is a newer version of this part.	Hay una versión más nueva de esta parte.	此部分有較新的版本。
 There is none. Install Claude Code, Codex, Gemini or Antigravity.	No hay ninguno. Instala Claude Code, Codex, Gemini o Antigravity.	沒有。請安裝 Claude Code、Codex、Gemini 或 Antigravity。
 They are off: Keyboard has the shortcuts of Windows on.	Están apagados: en Teclado están elegidos los de Windows.	已關閉：鍵盤已啟用 Windows 快速鍵。
+They are off: tiling mode is turned on in Desktops and windows.	Están apagados: el modo mosaico se activa en Escritorios y ventanas.	這些已關閉：方格模式會在「多個桌面與視窗」中啟用。
 Those of macOS on Apple keyboards, and those of Windows on the rest.	Los de macOS en los teclados de Apple, y los de Windows en los demás.	Apple 鍵盤使用 macOS 快速鍵，其他鍵盤使用 Windows 快速鍵。
 Those that move windows are off, in Desktops and windows.	Los que mueven ventanas están apagados, en Escritorios y ventanas.	移動視窗的快速鍵已關閉，請至「多個桌面與視窗」設定。
 Update	Actualizar	更新

@@ -835,6 +835,15 @@ impl Builder<'_, '_> {
             "general" if off("terminal.hotkey") => tr("That of the terminal is off, in its own page.", "El de la terminal está apagado, en su propia página."),
             "general" => tr("What the Windows key does on its own is in System.", "Lo que hace la tecla Windows sola se elige en Sistema."),
             "windows" if off("tiling.keys") => tr("Those that move windows are off, in Desktops and windows.", "Los que mueven ventanas están apagados, en Escritorios y ventanas."),
+            "tiles" | "mactiles" if off("tiles.on") => tr("They are off: tiling mode is turned on in Desktops and windows.", "Están apagados: el modo mosaico se activa en Escritorios y ventanas."),
+            "tiles" => tr(
+                "Besides, Win with a number goes to a desktop. With Shift it takes the window there, and with Alt too you stay where you are. With Win and Alt, the number is that of a window of the group. Dividing lines move less with Alt, and more with Ctrl.",
+                "Además, Win con un número va a un escritorio. Con Mayús se lleva la ventana, y si añades Alt tú te quedas donde estás. Con Win y Alt, el número es el de una ventana del grupo. Las líneas divisorias se mueven menos con Alt, y más con Ctrl.",
+            ),
+            "mactiles" => tr(
+                "Besides, Control and Option with a number go to a desktop. With Shift they take the window there, and with Cmd too you stay where you are. With Cmd and no Shift, the number is that of a window of the group. Dividing lines move less with Cmd.",
+                "Además, Control y Option con un número van a un escritorio. Con Mayús se llevan la ventana, y si añades Cmd tú te quedas donde estás. Con Cmd y sin Mayús, el número es el de una ventana del grupo. Las líneas divisorias se mueven menos con Cmd.",
+            ),
             "capture" if off("capture.print_screen") => tr("The Print Screen key on its own is off, in Captures and videos.", "La tecla Imprimir pantalla sola está apagada, en Capturas y vídeos."),
             "mac" if self.data.config["keyboard"]["shortcuts"] == "windows" => tr("They are off: Keyboard has the shortcuts of Windows on.", "Están apagados: en Teclado están elegidos los de Windows."),
             "mac" => tr("On the keyboards that work like those of a Mac. Cmd is the key next to the space bar.", "En los teclados que funcionan como los de Mac. Cmd es la tecla que está junto al espacio."),

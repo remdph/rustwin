@@ -2,6 +2,20 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.10.0 — 2027-01-01
+
+- **Tiling mode.** Windows share the screen on their own and none covers another, as in Hyprland and Omarchy, with the movement of the rest of RustWin. Each desktop can be in tiles, on a tape of columns that moves to where you are, or with free windows. There are groups of windows in one tile, windows kept apart that are called with a key, small ones that go with you to every desktop, and ten desktops with their numbers. The window under the mouse is the one in use, and dividing lines move with the keys or the mouse. It is turned on with the menu of its icon in the status bar, or in *Settings → Desktops and windows*, and takes the place of stage mode.
+- Its keys go with `Win`, and with `Control+Option` on a keyboard with the shortcuts of macOS. All of them can be changed.
+- Windows in a tile do not have the buttons to minimize and maximize. They get them back, with the place and the size that they had, when the mode is turned off.
+- When it is turned on with more than four windows in a desktop, the last four used stay and the rest go to the next ones, which are made if they are not there. They come back when it is turned off.
+- **Take a window to another desktop from the top of the screen.** Drag it there and the row of desktops comes down: over one of them its windows make room, and that is where it goes when you let it go. Over the **+**, here and in the overview, a new desktop comes, which only stays if you let go of the window in it. It comes at once in tiling mode and in stage mode; with free windows, after holding it there for a moment, because the top is also for filling the screen.
+- In stage mode, dragging a window to an edge does not offer a part of the screen any more: it goes to another desktop, or to the side. The keys still do it.
+- The same row comes with the mouse alone, at the very top of the screen where the status bar has nothing: a click goes to a desktop, and the row stays there until the mouse goes down. It can be turned off in *Settings → Desktops and windows*.
+- A window held at the side of the screen goes to the next desktop sooner, in every mode, and to a new one after the last. In stage mode the left side is still for the windows that wait there: to go to the desktop before, stay at the very edge for a second.
+- In the overview, the windows of each small desktop are seen taking their new place when one comes or goes.
+- **Windows that ask for the front get it.** When a program wants one of its windows in front, such as a game that has found a match, RustWin goes to it, be it in another desktop or waiting at the side. Nothing takes you out of a game or a video in full screen, and a window that only blinks does not either.
+- There can be ten desktops, one more than before.
+
 ## 0.9.51 — 2027-01-01
 
 - **Record what goes wrong with a mode.** In Monitor → Tuning, `Record` takes two and a half minutes to write a file with everything that *Performance* or *Ultra Gaming* does: which programs sleep, go first or slower, which services stop, the power plan and the graphics card, and how long the mouse and the keys wait at each moment. Meanwhile it takes the parts of the mode away one by one, to see which one it is. The file stays on the desktop and is not sent to anybody. It does not have the keys that are pressed, titles of windows or names of files.

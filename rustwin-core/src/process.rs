@@ -359,6 +359,12 @@ pub fn ask_spaces(order: ipc::SpacesOrder) -> bool {
     ipc::post(ipc::SPACES_CLASS, ipc::spaces_message(), WPARAM(order as usize), LPARAM(0))
 }
 
+/// Asks RustWin Spaces for something of tiling mode.
+pub fn ask_tiles(order: crate::mosaic::TileOrder) -> bool {
+    let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
+    ipc::post(ipc::SPACES_CLASS, ipc::tiles_message(), WPARAM(order.code()), LPARAM(0))
+}
+
 /// In stage mode, asks RustWin Spaces to take a window to the side with the others that wait there.
 pub fn put_away(window: HWND) -> bool {
     let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };

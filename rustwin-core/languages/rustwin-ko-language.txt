@@ -492,6 +492,8 @@ Windows keeps those keys for itself.	Windows se reserva esas teclas.	그 키들�
 5 seconds	5 segundos	5초
 A part of the screen	Una parte de la pantalla	화면 일부
 A part, in three seconds	Una parte, dentro de tres segundos	3초 후 화면 일부
+A window on its own is square	Una ventana sola es cuadrada	창 하나만 있으면 정사각형입니다
+A window on its own is square, or fills the screen	Una ventana sola es cuadrada, o llena la pantalla	창 하나만 있으면 정사각형이거나 화면을 가득 채웁니다
 Across every monitor	A lo largo de todos los monitores	모든 모니터에 걸쳐
 Acrylic	Acrílico	아크릴
 Acrylic (blurred)	Acrílico (desenfocado)	아크릴(흐림)
@@ -515,6 +517,7 @@ Application switcher (Alt+Tab)	Selector de aplicaciones (Alt+Tab)	앱 전환기(
 Arranging windows	Ordenar ventanas	창 정렬
 As in Linux: user@computer:~$	Como en Linux: usuario@equipo:~$	Linux에서처럼: user@computer:~$
 As in Windows	Como en Windows	Windows와 같음
+As large as it can be with the bar on screen	Tan grande como se pueda sin tapar la barra	바가 화면에 보이는 상태에서 최대한 크게
 As on screen	Como en pantalla	화면과 같게
 As set in each agent	Como diga cada agente	각 에이전트 설정 따르기
 As small pages, instead of a list	Como páginas pequeñas, en vez de una lista	목록 대신 작은 페이지로
@@ -526,6 +529,7 @@ Ask before pasting several lines, or closing something running	Preguntar antes d
 Ask me about a report	Preguntarme por el informe	보고서에 대해 묻기
 Ask me every time	Preguntarme siempre	매번 묻기
 Asking for attention	Pide atención	주의 요청
+Back to the desktop where you were	Volver al escritorio donde estabas	있던 데스크톱으로 돌아가기
 Back to where it was	Volver a donde estaba	원래 위치로
 Background	Fondo	배경
 Balanced	Equilibrada	균형
@@ -554,6 +558,10 @@ Captures	Capturas	캡처
 Catppuccin Mocha	Catppuccin Mocha	Catppuccin Mocha
 Centre	Centrar	가운데
 Change files without asking	Cambiar archivos sin preguntar	묻지 않고 파일 변경
+Change places with the one above	Cambiarla por la de arriba	위의 창과 자리 바꾸기
+Change places with the one at the left	Cambiarla por la de la izquierda	왼쪽 창과 자리 바꾸기
+Change places with the one at the right	Cambiarla por la de la derecha	오른쪽 창과 자리 바꾸기
+Change places with the one below	Cambiarla por la de abajo	아래의 창과 자리 바꾸기
 Change the sign	Cambiar el signo	부호 바꾸기
 Changes the language	Cambia el idioma	언어 변경
 Choose another part	Elegir otra parte	다른 영역 선택
@@ -565,8 +573,10 @@ Clear	Nítido	선명
 Clear the memory	Borrar la memoria	메모리 지우기
 Click the wallpaper to see the desktop	Clic en el fondo para ver el escritorio	배경 화면을 클릭하여 바탕 화면 보기
 Clicking the active application minimizes it	Un clic en la aplicación activa la minimiza	활성 앱을 클릭하면 최소화
+Close every window	Cerrar todas las ventanas	모든 창 닫기
 Close the application	Cerrar la aplicación	앱 닫기
 Close the program	Cerrar el programa	프로그램 닫기
+Close the window	Cerrar la ventana	창 닫기
 Closer	Acercar	확대
 Code background	Fondo del código	코드 배경
 Code font	Fuente del código	코드 글꼴
@@ -655,6 +665,7 @@ Folder; empty for that of RustWin. In OneDrive they reach your other computers	C
 Folder; empty for the camera roll of Windows	Carpeta; vacía para el álbum de cámara de Windows	폴더. 비워 두면 Windows 카메라 롤을 사용합니다.
 Font	Fuente	글꼴
 Fonts and shape	Fuentes y forma	글꼴 및 모양
+Full screen inside its tile	Pantalla completa dentro de su hueco	타일 안에서 전체 화면
 Further	Alejar	축소
 Further in	Más adentro	들여쓰기
 Further out	Más afuera	내어쓰기
@@ -666,8 +677,15 @@ General colours	Colores generales	일반 색
 Git Bash	Git Bash	Git Bash
 GitHub Dark	GitHub Dark	GitHub Dark
 GitHub Light	GitHub Light	GitHub Light
+Give it the width that was remembered	Darle el ancho recordado	기억해 둔 너비로 설정하기
 Go back to the page where each document was left	Volver a la página donde se dejó cada documento	각 문서를 마지막으로 본 페이지로 돌아가기
+Go to the next monitor	Ir al monitor siguiente	다음 모니터로 이동
 Go to the one of a window that comes to the front	Ir al de una ventana que pasa delante	앞으로 나오는 창이 있는 데스크톱으로 이동
+Go to the previous monitor	Ir al monitor anterior	이전 모니터로 이동
+Go to the window above	Ir a la ventana de arriba	위의 창으로 이동
+Go to the window at the left	Ir a la ventana de la izquierda	왼쪽 창으로 이동
+Go to the window at the right	Ir a la ventana de la derecha	오른쪽 창으로 이동
+Go to the window below	Ir a la ventana de abajo	아래의 창으로 이동
 Golden ratio	Proporción áurea	황금비
 Greatest height	Altura máxima	최대 높이
 Greatest: slower	Máximo: más lento	최대: 더 느림
@@ -693,6 +711,7 @@ Hide the application	Ocultar la aplicación	앱 숨기기
 Hide the other applications	Ocultar las demás aplicaciones	다른 앱 숨기기
 High: hardly anything is lost	Alta: apenas se pierde nada	높음: 거의 손실 없음
 Horizontal spacing	Separación horizontal	가로 간격
+How a desktop begins	Cómo empieza un escritorio	데스크톱이 시작되는 방식
 How it fits	Cómo se ajusta	맞춤 방식
 Icon colour	Color de los iconos	아이콘 색
 Icon size	Tamaño de los iconos	아이콘 크기
@@ -708,6 +727,7 @@ In dark mode	En modo oscuro	다크 모드
 In groups: today, yesterday, this week…	En grupos: hoy, ayer, esta semana…	그룹별: 오늘, 어제, 이번 주…
 In light mode	En modo claro	라이트 모드
 In the panel of the clock	En el panel del reloj	시계 패널에
+In tiles	En mosaico	타일로
 Include the pointer	Incluir el puntero	포인터 포함
 Indicators	Indicadores	표시기
 Information	Información	정보
@@ -718,12 +738,18 @@ Interface font	Fuente de la interfaz	인터페이스 글꼴
 Item under the pointer	Elemento bajo el puntero	포인터 아래 항목
 Its command line	Su línea de comandos	명령줄
 JPG: smaller	JPG: pesa menos	JPG: 더 작음
+Join the group above	Unirla al grupo de arriba	위 그룹에 합치기
+Join the group at the left	Unirla al grupo de la izquierda	왼쪽 그룹에 합치기
+Join the group at the right	Unirla al grupo de la derecha	오른쪽 그룹에 합치기
+Join the group below	Unirla al grupo de abajo	아래 그룹에 합치기
+Keep the window apart	Guardar la ventana aparte	창을 따로 보관하기
 Keep them under the calendar	Guardarlos bajo el calendario	달력 아래에 보관
 Keyboards	Teclados	키보드
 Language of RustWin	Idioma de RustWin	RustWin 언어
 Language of the keyboard	Idioma del teclado	키보드 언어
 Last changed	Última modificación	마지막 수정
 Left	Izquierda	왼쪽
+Line around the one in use	Línea alrededor de la que se usa	사용 중인 창 둘레에 선
 Line at the bottom	Línea inferior	하단 선
 Line thickness	Grosor de las líneas	선 두께
 Lines and borders	Líneas y bordes	선과 테두리
@@ -740,6 +766,7 @@ Look at everything every	Mirarlo todo cada	모든 항목을 다음 주기로 보
 Looking	Ver	보기
 Low: faster	Bajo: más rápido	낮음: 더 빠름
 Magnifying glass while choosing	Lupa mientras se elige	선택하는 동안 돋보기
+Make a group with the window, or undo it	Hacer un grupo con la ventana, o deshacerlo	창으로 그룹을 만들거나 해제하기
 Margin around the text	Margen alrededor del texto	텍스트 주변 여백
 Mark how each command ended	Marcar cómo acabó cada comando	각 명령의 종료 상태 표시
 Mark the line as done	Marcar la línea como hecha	줄을 완료로 표시
@@ -756,6 +783,10 @@ Monokai	Monokai	Monokai
 More folders, separated by ;	Más carpetas, separadas por ;	추가 폴더, ; 로 구분
 More than one account	Más de una cuenta	계정 여러 개
 Most recent first	Lo más reciente primero	최근 항목 먼저
+Move the dividing line down	Bajar la línea divisoria	구분선 아래로 내리기
+Move the dividing line to the left	Mover la línea divisoria a la izquierda	구분선을 왼쪽으로 옮기기
+Move the dividing line to the right	Mover la línea divisoria a la derecha	구분선을 오른쪽으로 옮기기
+Move the dividing line up	Subir la línea divisoria	구분선 위로 올리기
 Move the line down	Bajar la línea	줄 아래로 이동
 Move the line up	Subir la línea	줄 위로 이동
 My own	La que yo diga	직접 지정
@@ -768,14 +799,17 @@ Next desktop	Escritorio siguiente	다음 데스크톱
 Next file	Archivo siguiente	다음 파일
 Next filter	Filtro siguiente	다음 필터
 Next language of the keyboard	Idioma siguiente del teclado	다음 키보드 언어
+Next layout: tiles, free or on a tape	Disposición siguiente: mosaico, libre o en cinta	다음 배치: 타일, 자유 창 또는 띠
 Next mode	Modo siguiente	다음 모드
 Next tab	Pestaña siguiente	다음 탭
 Next window of the application, or of the set in stage mode	Ventana siguiente de la aplicación, o del grupo en el modo escena	앱의 다음 창, 무대 모드에서는 그룹의 다음 창
+Next window of the group	Ventana siguiente del grupo	그룹의 다음 창
 Nord	Nord	Nord
 Not while something fills the screen or is being recorded	No mientras algo ocupa toda la pantalla o se está grabando	전체 화면이거나 녹화 중일 때는 제외
 Nothing: opaque	Nada: opaco	없음: 불투명
 Octal	Octal	8진수
 Offer what to put on the free side	Ofrecer qué poner en el lado libre	빈 쪽에 넣을 창 제안
+On a tape that goes to the sides	En una cinta que se mueve a los lados	옆으로 움직이는 띠로
 On click, if there is more than one	Al hacer clic, si hay más de una	클릭 시(여러 개인 경우)
 On every monitor	En todos los monitores	모든 모니터에
 On hover, if there is any	Al pasar el ratón, si hay alguna	가리킬 때(있는 경우)
@@ -824,11 +858,14 @@ Pressed	Pulsado	눌림
 Previous desktop	Escritorio anterior	이전 데스크톱
 Previous file	Archivo anterior	이전 파일
 Previous filter	Filtro anterior	이전 필터
+Previous layout	Disposición anterior	이전 배치
 Previous mode	Modo anterior	이전 모드
 Previous tab	Pestaña anterior	이전 탭
+Previous window of the group	Ventana anterior del grupo	그룹의 이전 창
 Program	Programa	프로그램
 Program icon size	Tamaño de los iconos de programas	프로그램 아이콘 크기
 Program icon spacing	Separación de los iconos de programas	프로그램 아이콘 간격
+Programs that are never in tiles, separated by commas	Programas que nunca van en mosaico, separados por comas	타일에 들어가지 않는 프로그램, 쉼표로 구분
 Programs that never appear, separated by commas	Programas que nunca aparecen, separados por comas	표시하지 않을 프로그램(쉼표로 구분)
 Prompt	Indicador	프롬프트
 Purple	Morado	보라
@@ -841,6 +878,7 @@ Recall the memory	Recuperar la memoria	메모리 불러오기
 Record the screen, or stop	Grabar la pantalla, o parar	화면 녹화 또는 중지
 Recording	Grabación	녹화
 Red	Rojo	빨강
+Remember the width of the window	Recordar el ancho de la ventana	창의 너비 기억하기
 Remove a background	Quitar un fondo	배경 제거
 Remove the desktop	Quitar el escritorio	데스크톱 제거
 Rename	Cambiar el nombre	이름 바꾸기
@@ -864,6 +902,7 @@ Search only files	Buscar solo archivos	파일만 검색
 Search the web with	Buscar en la web con	웹 검색 엔진
 Second	Segundo	1초
 Secondary text	Texto secundario	보조 텍스트
+See through the window, or not	Ver a través de la ventana, o no	창 너머로 보이게 하기, 또는 해제
 See yourself as in a mirror	Verte como en un espejo	거울처럼 나를 보기
 Selected	Seleccionado	선택됨
 Selected, under the pointer	Seleccionado, bajo el puntero	선택됨, 포인터 아래
@@ -890,6 +929,7 @@ Show the logo	Mostrar el logotipo	로고 표시
 Show the processes of everybody, not only mine	Mostrar los procesos de todos, no solo los míos	내 프로세스뿐 아니라 모든 사용자의 프로세스 표시
 Show the recent applications at the side	Mostrar las aplicaciones recientes a un lado	최근 앱을 옆에 표시
 Show the result in a corner	Mostrar el resultado en una esquina	결과를 모서리에 표시
+Show the windows kept apart, or hide them	Mostrar las ventanas guardadas aparte, o esconderlas	따로 보관한 창 표시 또는 숨기기
 Show them as	Mostrarlas en	표시 방식
 Show where it is	Mostrar dónde está	위치 표시
 Side bar: bookmarks	Barra lateral: marcadores	사이드바: 책갈피
@@ -897,6 +937,7 @@ Side bar: contact sheet	Barra lateral: hoja de contactos	사이드바: 썸네일
 Side bar: notes	Barra lateral: notas	사이드바: 메모
 Side bar: table of contents	Barra lateral: índice	사이드바: 목차
 Side bar: thumbnails	Barra lateral: miniaturas	사이드바: 미리 보기 이미지
+Side by side, or one over the other	Una al lado de otra, o una sobre otra	나란히, 또는 위아래로 겹치기
 Side panel icon size	Tamaño de los iconos del panel lateral	측면 패널 아이콘 크기
 Side panel row height	Alto de fila del panel lateral	측면 패널 행 높이
 Size and spacing	Tamaño y espacios	크기 및 간격
@@ -907,6 +948,7 @@ Size of what is typed	Tamaño de lo que se escribe	입력 글자 크기
 Slide from one to another	Deslizarse de uno a otro	한 화면에서 다른 화면으로 밀기
 Slideshow: how long each one lasts	Presentación: lo que dura cada una	슬라이드쇼: 각 이미지 표시 시간
 Slightly round	Poco redondas	약간 둥글게
+Small, over the others and in every desktop	Pequeña, sobre las demás y en todos los escritorios	작게, 다른 창 위에, 모든 데스크톱에
 Small: to send it	Ligera: para enviarlo	작게: 보내기용
 Smallest	Mínima: pesa lo menos posible	가장 작게: 최소 용량
 Solarized Dark	Solarized Dark	Solarized Dark
@@ -918,6 +960,7 @@ Space around text	Espacio alrededor del texto	텍스트 주변 여백
 Space around the icons	Espacio alrededor de los iconos	아이콘 주변 여백
 Space around the options	Espacio alrededor de las opciones	옵션 주변 여백
 Space at the ends	Espacio en los extremos	양 끝 여백
+Space at the sides of the screen	Espacio en los bordes de la pantalla	화면 가장자리 여백
 Space between icons	Espacio entre iconos	아이콘 사이 간격
 Space between large icons	Espacio entre iconos grandes	큰 아이콘 사이 간격
 Space between lines	Espacio entre líneas	줄 간격
@@ -928,6 +971,7 @@ Space per item	Espacio por elemento	항목당 간격
 Special keys	Teclas especiales	특수 키
 Square	Cuadradas	각지게
 Square	Cuadrado	정사각형
+Stage mode and tiling mode	Modo escena y modo mosaico	무대 모드와 타일 모드
 Stage mode: one application in the middle, the others at the side	Modo escena: una aplicación en el centro y las demás a un lado	무대 모드: 한 앱은 가운데, 나머지는 옆에
 Start RustWin when signing in	Iniciar RustWin al iniciar sesión	로그인할 때 RustWin 시작
 Start page	Página inicial	시작 페이지
@@ -948,8 +992,17 @@ Switch between RustWin and Explorer	Cambiar entre RustWin y el Explorador	RustWi
 Symbol font	Fuente de símbolos	기호 글꼴
 System shortcuts	Atajos del sistema	시스템 단축키
 Take a colour from the screen	Tomar un color de la pantalla	화면에서 색 가져오기
-Take a window to the next one by holding it at the side of the screen	Llevar una ventana al de al lado sosteniéndola en el borde	창을 화면 가장자리에 대고 있어 다음 데스크톱으로 옮기기
+Take a window to another desktop by holding it at the side of the screen, or at the top	Llevar una ventana a otro escritorio sosteniéndola en un lado de la pantalla, o arriba	창을 화면 옆쪽이나 위쪽 가장자리에 대고 있어 다른 데스크톱으로 옮기기
+Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	마우스를 화면 맨 위, 상태 표시줄의 빈 곳에 두면 데스크톱 표시
+Take all of them to the monitor at the left	Llevarlas todas al monitor de la izquierda	모두 왼쪽 모니터로 옮기기
+Take all of them to the monitor at the right	Llevarlas todas al monitor de la derecha	모두 오른쪽 모니터로 옮기기
+Take it out of the tiles, or put it back	Sacarla del mosaico, o devolverla	타일에서 빼기, 또는 다시 넣기
+Take it to the monitor above	Llevarla al monitor de arriba	위 모니터로 옮기기
+Take it to the monitor at the left	Llevarla al monitor de la izquierda	왼쪽 모니터로 옮기기
+Take it to the monitor at the right	Llevarla al monitor de la derecha	오른쪽 모니터로 옮기기
+Take it to the monitor below	Llevarla al monitor de abajo	아래 모니터로 옮기기
 Take the photo, or record	Hacer la foto, o grabar	사진 찍기 또는 녹화
+Take the window out of its group	Sacar la ventana de su grupo	창을 그룹에서 빼기
 Take the window to the next desktop	Llevar la ventana al escritorio siguiente	창을 다음 데스크톱으로 옮기기
 Take the window to the previous desktop	Llevar la ventana al escritorio anterior	창을 이전 데스크톱으로 옮기기
 Taking pictures	Hacer fotos	사진 촬영
@@ -987,6 +1040,8 @@ This PC	Este equipo	이 PC
 Tile height	Alto de los mosaicos	타일 높이
 Tile icon size	Tamaño de los iconos en mosaicos	타일 아이콘 크기
 Tile width	Ancho de los mosaicos	타일 너비
+Tiling mode with the keys of a Mac	Modo mosaico con teclas de Mac	Mac 키로 타일 모드
+Tiling mode: windows share the screen, and none covers another	Modo mosaico: las ventanas se reparten la pantalla y ninguna tapa a otra	타일 모드: 창들이 화면을 나눠 쓰고 어떤 창도 다른 창을 가리지 않습니다
 Time format	Formato de la hora	시간 형식
 Tint	Tinte	색조
 Tint strength	Intensidad del tinte	색조 강도
@@ -1030,13 +1085,17 @@ Where they are	Dónde están	저장 위치
 Where they are kept	Dónde se guardan	저장 위치
 While you type	Mientras escribes	입력하는 동안
 White	Blanco	흰색
+Whole screen	Pantalla completa	전체 화면
 Width, active application	Ancho, aplicación activa	너비, 활성 앱
 Width, open application	Ancho, aplicación abierta	너비, 실행 중인 앱
 Window material	Material de las ventanas	창 머티리얼
 Windows	Ventanas	창
 Windows PowerShell	Windows PowerShell	Windows PowerShell
 Windows of an application	Ventanas de una aplicación	앱의 창
+With free windows	Con las ventanas libres	자유 창으로
 With several monitors, on the one where the pointer is	Con varios monitores, en el que esté el ratón	여러 모니터에서는 포인터가 있는 모니터에
+With space between them, or without	Con espacio entre ellas, o sin él	창 사이에 간격을 둘지 여부
+Without any space or line	Sin espacio ni línea	간격과 선 없이
 Work	Trabajo	작업
 Work out what ends in an equals sign	Calcular lo que termina en un signo igual	등호(=)로 끝나는 수식 계산
 Work with the shortcuts of	Usar los atajos de	다음 단축키 사용:
@@ -1099,7 +1158,9 @@ The bar	La barra	바
 The bar, the Dock, icons, menus, search box and windows.	Barra, Dock, iconos, menús, buscador y ventanas.	바, Dock, 아이콘, 메뉴, 검색 상자 및 창.
 Their icons, their names and the window.	Sus iconos, sus nombres y la ventana.	아이콘, 이름 및 창.
 They come back with the mouse at the left edge.	Vuelven al llevar el ratón al borde izquierdo.	마우스를 왼쪽 가장자리에 대면 다시 나타납니다.
+Thick	Gruesa	두껍게
 Thick	Gruesas	두껍게
+Thin	Fina	얇게
 Thin	Finas	얇게
 To read them over any wallpaper.	Para leerlos sobre cualquier fondo.	어떤 배경 화면에서도 읽을 수 있게.
 Transparency	Transparencia	투명도
@@ -1166,6 +1227,7 @@ Desktop {} of {}	Escritorio {} de {}	데스크톱 {} / {}
 Desktops and open windows	Escritorios y ventanas abiertas	데스크톱 및 열린 창
 Do not disturb · Click to turn it off	No molestar · Clic para quitarlo	방해 금지 · 클릭하여 끄기
 Fill the screen	Llenar la pantalla	화면 채우기
+Free windows	Ventanas libres	자유 창
 Hide the icons of other programs	Ocultar los iconos de otros programas	다른 프로그램 아이콘 숨기기
 Left half	Mitad izquierda	왼쪽 절반
 Maximize	Maximizar	최대화
@@ -1177,12 +1239,22 @@ Recording · Click to stop	Grabando · Clic para detener	녹화 중 · 클릭하
 Restore	Restaurar	복원
 Right half	Mitad derecha	오른쪽 절반
 Settings of stage mode…	Configuración del modo escena…	무대 모드 설정…
+Settings of tiling mode…	Configuración del modo mosaico…	타일 모드 설정…
 Show the desktop, or bring the windows back	Mostrar el escritorio, o recuperar las ventanas	바탕 화면 표시 또는 창 복원
 Show the icons of other programs	Mostrar los iconos de otros programas	다른 프로그램 아이콘 표시
 Show the recent applications	Mostrar las aplicaciones recientes	최근 앱 표시
+Space between windows	Espacio entre las ventanas	창 사이 간격
 Stage mode	Modo escena	무대 모드
 Stage mode · Off	Modo escena · Desactivado	무대 모드 · 꺼짐
 Stage mode · On	Modo escena · Activado	무대 모드 · 켜짐
+The window under the mouse is the one in use	La ventana bajo el ratón es la que se usa	마우스 아래의 창이 사용 중인 창입니다
+This desktop in tiles	Este escritorio en mosaico	이 데스크톱: 타일
+This desktop on a tape	Este escritorio en cinta	이 데스크톱: 띠
+This desktop with free windows	Este escritorio con ventanas libres	이 데스크톱: 자유 창
+Tiling mode	Modo mosaico	타일 모드
+Tiling mode · Free windows	Modo mosaico · Ventanas libres	타일 모드 · 자유 창
+Tiling mode · In tiles	Modo mosaico · En mosaico	타일 모드 · 타일
+Tiling mode · On a tape	Modo mosaico · En cinta	타일 모드 · 띠
 Balanced	Equilibrado	균형
 Battery	Batería	배터리
 Best performance	Máximo rendimiento	최고 성능
@@ -2164,6 +2236,8 @@ Apple keyboard	Teclado de Apple	Apple 키보드
 As on a Mac: Alt is Command	Como en un Mac: Alt es Cmd	Mac처럼: Alt가 Cmd 역할
 As printed: Windows is Command	Lo impreso: Windows es Cmd	인쇄된 대로: Windows가 Cmd 역할
 Asking each agent for its account…	Preguntando a cada agente por su cuenta…	각 에이전트에 계정을 묻는 중…
+Besides, Control and Option with a number go to a desktop. With Shift they take the window there, and with Cmd too you stay where you are. With Cmd and no Shift, the number is that of a window of the group. Dividing lines move less with Cmd.	Además, Control y Option con un número van a un escritorio. Con Mayús se llevan la ventana, y si añades Cmd tú te quedas donde estás. Con Cmd y sin Mayús, el número es el de una ventana del grupo. Las líneas divisorias se mueven menos con Cmd.	또한 Control과 Option에 숫자를 누르면 데스크톱으로 갑니다. Shift를 더하면 창도 그곳으로 옮겨지고, Cmd를 더하면 현재 위치에 머뭅니다. Cmd만 누르고 Shift는 없으면 숫자는 그룹 안 창의 번호입니다. Cmd를 누르면 구분선이 덜 움직입니다.
+Besides, Win with a number goes to a desktop. With Shift it takes the window there, and with Alt too you stay where you are. With Win and Alt, the number is that of a window of the group. Dividing lines move less with Alt, and more with Ctrl.	Además, Win con un número va a un escritorio. Con Mayús se lleva la ventana, y si añades Alt tú te quedas donde estás. Con Win y Alt, el número es el de una ventana del grupo. Las líneas divisorias se mueven menos con Alt, y más con Ctrl.	또한 Win에 숫자를 누르면 데스크톱으로 갑니다. Shift를 더하면 창도 그곳으로 옮겨지고, Alt를 더하면 현재 위치에 머뭅니다. Win과 Alt를 누르면 숫자는 그룹 안 창의 번호입니다. Alt를 누르면 구분선이 덜 움직이고, Ctrl을 누르면 더 많이 움직입니다.
 Built-in keyboard	Teclado integrado	내장 키보드
 Change account	Cambiar de cuenta	계정 변경
 Choose a picture…	Elegir una imagen…	이미지 선택…
@@ -2225,6 +2299,7 @@ There are no reports: nothing has failed.	No hay ningún informe: nada ha fallad
 There is a newer version of this part.	Hay una versión más nueva de esta parte.	이 구성 요소의 새 버전이 있습니다.
 There is none. Install Claude Code, Codex, Gemini or Antigravity.	No hay ninguno. Instala Claude Code, Codex, Gemini o Antigravity.	없습니다. Claude Code, Codex, Gemini 또는 Antigravity를 설치하세요.
 They are off: Keyboard has the shortcuts of Windows on.	Están apagados: en Teclado están elegidos los de Windows.	꺼져 있습니다. 키보드에서 Windows 단축키가 켜져 있습니다.
+They are off: tiling mode is turned on in Desktops and windows.	Están apagados: el modo mosaico se activa en Escritorios y ventanas.	꺼져 있습니다: 타일 모드는 가상 데스크톱 및 창에서 켜집니다.
 Those of macOS on Apple keyboards, and those of Windows on the rest.	Los de macOS en los teclados de Apple, y los de Windows en los demás.	Apple 키보드에서는 macOS 단축키, 나머지에서는 Windows 단축키.
 Those that move windows are off, in Desktops and windows.	Los que mueven ventanas están apagados, en Escritorios y ventanas.	창을 이동하는 단축키는 꺼져 있으며, 가상 데스크톱 및 창에서 설정합니다.
 Update	Actualizar	업데이트

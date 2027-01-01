@@ -9,13 +9,16 @@ use crate::scene::{Scenes, Slot};
 use crate::side::{Seat, column, seats};
 use crate::stage::{pump, set_the_pace};
 use crate::tiling::work_area;
-use crate::windows_now::{is_pressed, seen_at, stop_dragging};
+use crate::windows_now::{go_on_dragging, is_pressed, seen_at, stop_dragging};
 use rustwin_core::backdrop::Monitor;
 use rustwin_core::gfx::RectF;
 use rustwin_core::miniature::ROUND;
 use rustwin_core::tasks::is_filled;
 use rustwin_core::win::{cursor, is_out_of_reach, width};
 use windows::Win32::Graphics::Dwm::DwmFlush;
+
+/// How long a window has to be held at the very edge of the screen to go to the space before, and not to the side.
+const LEAN: Duration = Duration::from_millis(900);
 
 /// What it is doing.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -39,6 +42,8 @@ pub struct Hold {
     monitor: usize,
     far: f32,
     target: Option<(usize, Target)>,
+    /// Since when the mouse is at the very edge of the screen.
+    lean: Option<Instant>,
     phase: Phase,
 }
 
@@ -107,7 +112,7 @@ impl Host {
         self.carry.set(None);
         self.tiling.forget();
         self.turns.room.forget(owner);
-        self.turns.hold.replace(Some(Hold { id: owner, home, base, monitor, far, target: None, phase: Phase::Held }));
+        self.turns.hold.replace(Some(Hold { id: owner, home, base, monitor, far, target: None, lean: None, phase: Phase::Held }));
         // Its program stops moving it, and it goes out of the screen.
         stop_dragging(hwnd(owner), cursor());
         // It may insist on being maximized.
@@ -195,6 +200,8 @@ impl Host {
         let target = (near > 0.0 && x <= wide).then(|| (i, aim(&hold.base[i], p.y as f32)));
         let turned = target != hold.target;
         hold.target = target;
+        let at_edge = p.x <= monitor.rect.left && !has_neighbour(&list, &monitor.rect, p.y);
+        hold.lean = if at_edge { hold.lean.or(Some(Instant::now())) } else { None };
         self.turns.hold.replace(Some(hold.clone()));
         self.turns.reached.set((near > 0.0).then_some(i));
         if turned {
@@ -207,20 +214,37 @@ impl Host {
         if unsafe { GetAsyncKeyState(VK_ESCAPE.0 as i32) } < 0 {
             return self.send_back(hand, hold.id, hold.home);
         }
+        // Where it would be in its true size, with its title always within reach.
+        let place = || {
+            let (now, seen) = (rect_of(main), seen_at(main, &rect_of(main)));
+            let r = hand.at_full(p)?;
+            let (left, top) = (r.left as i32, (r.top as i32).max(work_area(monitor).top));
+            let (left, top) = (left - (seen.left - now.left), top - (seen.top - now.top));
+            Some(RECT { left, top, right: left + width(&now), bottom: top + height(&now) })
+        };
         if is_pressed() {
+            let ripe = hold.lean.is_some_and(|since| since.elapsed() >= LEAN) && self.model.borrow().beside(-1).is_some();
+            if let Some(place) = ripe.then(place).flatten() {
+                self.take_back_a_space(hand, &hold, &place);
+            }
             return;
         }
         match target {
             Some((i, target)) => self.leave_at(hand, &hold, i, target),
-            None => {
-                let (now, seen) = (rect_of(main), seen_at(main, &rect_of(main)));
-                let Some(r) = hand.at_full(p) else { return self.open_hand(hand) };
-                // Its title always within reach.
-                let (left, top) = (r.left as i32, (r.top as i32).max(work_area(monitor).top));
-                let (left, top) = (left - (seen.left - now.left), top - (seen.top - now.top));
-                self.send_back(hand, hold.id, RECT { left, top, right: left + width(&now), bottom: top + height(&now) });
-            }
+            None => match place() {
+                Some(place) => self.send_back(hand, hold.id, place),
+                None => self.open_hand(hand),
+            },
         }
+    }
+
+    /// The user insists at the edge of the screen: the window goes with them to the space before, and is a window again.
+    fn take_back_a_space(&self, hand: &Hand, hold: &Hold, place: &RECT) {
+        self.turns.reached.set(None);
+        self.make_room_for(&Hold { target: None, ..hold.clone() });
+        self.stay_in_the_middle(hand, hold.id, place);
+        go_on_dragging(hwnd(hold.id));
+        self.take_along(hwnd(hold.id), -1);
     }
 
     /// The sides show where the window would go: a gap for it, or a set that waits for it.

@@ -315,9 +315,15 @@ pub fn take_foreground(hwnd: HWND) {
         if SetForegroundWindow(hwnd).as_bool() && GetForegroundWindow() == hwnd {
             return;
         }
-        SendInput(&[INPUT { r#type: INPUT_MOUSE, ..Default::default() }], size_of::<INPUT>() as i32);
+        have_the_last_word();
         let _ = SetForegroundWindow(hwnd);
     }
+}
+
+/// An empty input event: Windows takes this program for the one that got the last key or click, and lets it choose who is in
+/// front.
+pub fn have_the_last_word() {
+    unsafe { SendInput(&[INPUT { r#type: INPUT_MOUSE, ..Default::default() }], size_of::<INPUT>() as i32) };
 }
 
 /// Asks a window to close, which lets it save first.
@@ -327,8 +333,17 @@ pub fn ask_to_close(hwnd: HWND) {
 }
 
 pub fn minimize(hwnd: HWND) {
+    if is_held_in_place(hwnd) {
+        return;
+    }
     crate::ipc::wake(hwnd);
     let _ = unsafe { ShowWindowAsync(hwnd, SW_MINIMIZE) };
+}
+
+/// Whether a window is in a tile, where nobody is minimized: it can change its size, but does not have the button.
+pub fn is_held_in_place(hwnd: HWND) -> bool {
+    let style = WINDOW_STYLE(unsafe { GetWindowLongPtrW(hwnd, GWL_STYLE) } as u32);
+    style.contains(WS_THICKFRAME) && !style.contains(WS_MINIMIZEBOX)
 }
 
 /// Brings every window of an application to the front, given topmost first, and focuses the first one that is

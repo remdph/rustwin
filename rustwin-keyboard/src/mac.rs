@@ -2,7 +2,9 @@
 
 use crate::engine::{Action, CTRL, Does, MacKey, Part, WIN};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use rustwin_core::shortcuts::{self, Chord};
+use rustwin_core::mosaic;
 use windows::Win32::UI::Input::KeyboardAndMouse::{VIRTUAL_KEY, VK_LEFT, VK_RIGHT};
 
 const TABLE: [(&str, Action, Part); 30] = [
@@ -49,8 +51,29 @@ pub fn of_windows(action: Action) -> Option<(&'static str, VIRTUAL_KEY)> {
     }
 }
 
+/// Si las ventanas van en mosaico: solo entonces tienen sus teclas.
+static TILES: AtomicBool = AtomicBool::new(false);
+
+pub fn follow_tiles(on: bool) {
+    TILES.store(on, Relaxed);
+}
+
+/// Las del mosaico. Spaces las recibe como unas que ningún teclado tiene: tal cual, Windows no las distinguiría de AltGr, que
+/// escribe.
+fn of_tiles() -> impl Iterator<Item = MacKey> {
+    mosaic::keys(true).into_iter().map(|(order, chord)| {
+        let secret = mosaic::secret(order);
+        let mods = secret.mods & !shortcuts::WIN | if secret.mods & shortcuts::WIN != 0 { WIN } else { 0 };
+        MacKey { mods: chord.mods, key: shortcuts::here(chord.key), does: Does::Keys(mods, secret.key), part: Part::Always }
+    })
+}
+
 /// Los que hay ahora. Cambian pocas veces, y el motor los mira con cada tecla: por eso no se liberan.
 pub fn keys() -> &'static [MacKey] {
+    those(TILES.load(Relaxed))
+}
+
+pub(crate) fn those(tiles: bool) -> &'static [MacKey] {
     static KEPT: Mutex<Vec<&'static [MacKey]>> = Mutex::new(Vec::new());
     let now: Vec<MacKey> = TABLE
         .iter()
@@ -61,6 +84,7 @@ pub fn keys() -> &'static [MacKey] {
             };
             shortcuts::chords(name).into_iter().map(move |c| MacKey { mods: c.mods, key: shortcuts::here(c.key), does, part: *part })
         })
+        .chain(of_tiles().filter(|_| tiles))
         .collect();
     let mut kept = KEPT.lock().unwrap();
     if let Some(same) = kept.iter().find(|k| ***k == now[..]) {
@@ -77,7 +101,7 @@ mod tests {
 
     #[test]
     fn every_shortcut_of_macos_does_something() {
-        for item in shortcuts::items().filter(|i| shortcuts::is_mac(shortcuts::group(i.path))) {
+        for item in shortcuts::items().filter(|i| shortcuts::group(i.path) == "mac") {
             let name = item.path.strip_prefix(shortcuts::PREFIX).unwrap();
             assert!(TABLE.iter().any(|(n, ..)| *n == name), "{name}");
         }

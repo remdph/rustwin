@@ -83,6 +83,8 @@ pub struct SpacesOptions {
     pub follow: bool,
     /// Whether a window held at the side of the screen goes to the space beside.
     pub carry: bool,
+    /// Whether the mouse alone is enough to see the row of spaces, at the top of the screen.
+    pub reveal: bool,
 }
 
 /// Some windows in the middle and the others at the side, as in the Stage Manager of macOS.
@@ -103,6 +105,26 @@ pub struct StageOptions {
     pub icons: bool,
     /// Whether a click on the wallpaper puts the windows aside.
     pub click: bool,
+}
+
+/// Tiling mode: windows share the screen by themselves. Never at the same time as stage mode.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct TilesOptions {
+    pub on: bool,
+    /// Of a desktop where the user has not chosen another one: `tiles`, `scroll` or `float`.
+    pub layout: String,
+    /// Between windows, at the sides of the screen, and the line around the one in use. In device-independent pixels.
+    pub gap: f32,
+    pub margin: f32,
+    pub line: f32,
+    /// None of the three, without forgetting them.
+    pub tight: bool,
+    /// Whether a window on its own is as wide as it is tall.
+    pub square: bool,
+    /// Whether the mouse is enough to go to a window.
+    pub follow_mouse: bool,
+    /// Programs whose windows are never in tiles, separated by commas.
+    pub floats: String,
 }
 
 /// How windows are put in a part of the screen.
@@ -430,6 +452,7 @@ pub struct Config {
     pub notifications: NotificationOptions,
     pub spaces: SpacesOptions,
     pub stage: StageOptions,
+    pub tiles: TilesOptions,
     pub tiling: TilingOptions,
     pub dock: DockOptions,
     pub desktop: DesktopOptions,
@@ -500,10 +523,12 @@ impl Default for Config {
 
 impl Config {
     pub fn load() -> Self {
-        let config: Self = serde_json::from_value(complete()).unwrap_or_else(|e| {
+        let mut config: Self = serde_json::from_value(complete()).unwrap_or_else(|e| {
             log!("config.json: {e}");
             Self::default()
         });
+        // Whoever wrote the file by hand may have asked for both.
+        config.stage.on &= !config.tiles.on;
         crate::i18n::set(&config.system.language);
         crate::shortcuts::keep(&config.shortcuts);
         config
@@ -541,6 +566,17 @@ pub fn put(root: &mut Value, path: &str, value: Option<Value>) {
     }
 }
 
+/// Those that cannot be on at the same time: whoever turns one on turns the other off.
+const APART: [&str; 2] = ["stage.on", "tiles.on"];
+
+/// The same as [`put`], and what has to go with it.
+fn put_with_others(root: &mut Value, path: &str, value: Option<Value>) {
+    if APART.contains(&path) && value == Some(Value::Bool(true)) {
+        APART.iter().filter(|other| **other != path).for_each(|other| put(root, other, Some(Value::Bool(false))));
+    }
+    put(root, path, value);
+}
+
 /// Writes a JSON file so that readers never see half of it.
 pub fn write_json(path: &std::path::Path, value: &Value) -> std::io::Result<()> {
     let text = serde_json::to_string_pretty(value)? + "\n";
@@ -552,7 +588,7 @@ pub fn write_json(path: &std::path::Path, value: &Value) -> std::io::Result<()> 
 /// Saves one option and tells every component.
 pub fn set(path: &str, value: Value) {
     let mut all = saved();
-    put(&mut all, path, Some(value));
+    put_with_others(&mut all, path, Some(value));
     save(&all);
 }
 
@@ -572,7 +608,7 @@ pub fn change(theme_id: &str, changes: &[(schema::Scope, String, Option<Value>)]
                 touched = true;
             }
             (schema::Scope::Config, _) => {
-                put(&mut all, path, value.clone());
+                put_with_others(&mut all, path, value.clone());
                 touched = true;
             }
         }

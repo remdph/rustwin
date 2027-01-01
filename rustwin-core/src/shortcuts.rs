@@ -259,12 +259,12 @@ pub fn group(path: &str) -> &str {
 
 /// Whether those of a group work whatever is in front.
 pub fn is_everywhere(group: &str) -> bool {
-    matches!(group, "general" | "windows" | "desktops" | "capture")
+    matches!(group, "general" | "windows" | "desktops" | "tiles" | "capture")
 }
 
 /// Whether they are of the layer that brings the shortcuts of macOS.
 pub fn is_mac(group: &str) -> bool {
-    group == "mac"
+    matches!(group, "mac" | "mactiles")
 }
 
 /// Takes those of a configuration that was just read.
@@ -487,7 +487,7 @@ pub fn owner(path: &str, chord: Chord, value: impl Fn(&str) -> Option<String>) -
     let mine = group(path);
     items().find(|item| {
         let other = group(item.path);
-        let meet = other == mine || is_everywhere(mine) && is_everywhere(other) || !is_mac(mine) && !is_mac(other) && is_everywhere(mine) != is_everywhere(other);
+        let meet = other == mine || is_everywhere(mine) && is_everywhere(other) || is_mac(mine) && is_mac(other) || !is_mac(mine) && !is_mac(other) && is_everywhere(mine) != is_everywhere(other);
         item.path != path
             && meet
             && value(item.path).and_then(|t| read(&t)).is_some_and(|all| all.iter().any(|c| c.mods == chord.mods && here(c.key) == here(chord.key)))

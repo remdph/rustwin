@@ -14,11 +14,12 @@ use rustwin_core::config::BarOptions;
 use rustwin_core::flyout::Flyout;
 use rustwin_core::gfx::{self, Canvas, Font, RectF, Surface, contains, rect};
 use rustwin_core::i18n::{fill, locale, tr};
-use rustwin_core::ipc::{CaptureOrder, Recording, SpacesOrder};
+use rustwin_core::ipc::{self, CaptureOrder, Recording, SpacesOrder};
 use rustwin_core::log;
 use rustwin_core::material::{self, Material, Shape};
 use rustwin_core::menu::Menu;
 use rustwin_core::process;
+use rustwin_core::mosaic::TileOrder;
 use rustwin_core::theme::{Color, IconStyle, Theme};
 use rustwin_core::win::*;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
@@ -27,7 +28,7 @@ use windows::Win32::Globalization::{
 };
 use windows::Win32::Graphics::Gdi::{InvalidateRect, UpdateWindow, ValidateRect};
 use windows::Win32::UI::Controls::*;
-use windows::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{HSTRING, PCWSTR, PWSTR, Result, w};
 
@@ -36,6 +37,9 @@ const CLASS: PCWSTR = w!("RustWin.Bar");
 pub fn height_px(theme: &Theme, scale: f32) -> i32 {
     (theme.bar.height * scale).round() as i32
 }
+
+/// For the desktops to come when the mouse stays at the top.
+const TIMER_TOP: usize = 1;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Zone {
@@ -96,6 +100,8 @@ pub struct Bar {
     clock: Clock,
     /// Whether it is behind everything, for a window that fills the monitor.
     aside: Cell<bool>,
+    /// The mouse is at the very top, over nothing.
+    at_top: Cell<bool>,
 }
 
 /// Is there while the icons of the other programs are hidden, so that they stay so the next time.
@@ -134,6 +140,7 @@ impl Bar {
             background: Cell::default(),
             zones: RefCell::default(),
             hover: Cell::default(),
+            at_top: Cell::default(),
             pressed: Cell::default(),
         });
         unsafe {
@@ -363,8 +370,14 @@ impl Bar {
             let cell = icons.status_spacing * s;
             right -= cell;
             button(&mut zones, Zone::Stage, right, cell);
-            let glyph = text("\u{E90C}", &view.glyphs, 2.0 * cell)?;
-            c.text(&glyph, (right + (cell - gfx::measure(&glyph).0) / 2.0).round(), 0.0, glyph_color.faded(if app.is_stage_on() { 1.0 } else { 0.5 }));
+            let (sign, on) = match app.tiles() {
+                ipc::TILES_TILES => ("\u{E80A}", true),
+                ipc::TILES_SCROLL => ("\u{E8AB}", true),
+                ipc::TILES_FLOAT => ("\u{E923}", true),
+                _ => ("\u{E90C}", app.is_stage_on()),
+            };
+            let glyph = text(sign, &view.glyphs, 2.0 * cell)?;
+            c.text(&glyph, (right + (cell - gfx::measure(&glyph).0) / 2.0).round(), 0.0, glyph_color.faded(if on { 1.0 } else { 0.5 }));
         }
 
         if options.input {
@@ -496,7 +509,37 @@ impl Bar {
         POINT { x: self.monitor.rect.left + x as i32, y: self.monitor.rect.top + self.height.get() }
     }
 
+    /// Whether the mouse is as far up as it goes, where the bar has nothing and no button is down.
+    fn is_at_top(&self, p: POINT) -> bool {
+        let pressed = [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].iter().any(|b| unsafe { GetAsyncKeyState(b.0 as i32) } < 0);
+        p.y <= 1 && !pressed && self.hit(p).is_none()
+    }
+
+    /// The desktops come when the mouse stays at the top, and not when it only goes by.
+    fn wait_at_top(&self, p: POINT) {
+        let at_top = self.is_at_top(p);
+        if self.at_top.replace(at_top) != at_top {
+            unsafe {
+                if at_top {
+                    SetTimer(Some(self.hwnd), TIMER_TOP, 200, None);
+                } else {
+                    let _ = KillTimer(Some(self.hwnd), TIMER_TOP);
+                }
+            }
+        }
+    }
+
+    fn show_desktops(&self) {
+        let _ = unsafe { KillTimer(Some(self.hwnd), TIMER_TOP) };
+        let (p, r) = (cursor(), self.monitor.rect);
+        let here = (r.left..r.right).contains(&p.x) && self.is_at_top(POINT { x: p.x - r.left, y: p.y - r.top });
+        if here && self.at_top.get() {
+            process::ask_spaces(SpacesOrder::Row);
+        }
+    }
+
     fn on_move(&self, p: POINT) {
+        self.wait_at_top(p);
         let hit = self.hit(p);
         if self.hover.replace(hit) != hit {
             self.tooltip_message(TTM_POP, "");
@@ -533,6 +576,9 @@ impl Bar {
             },
             Zone::Muted => tr("Do not disturb · Click to turn it off", "No molestar · Clic para quitarlo").to_owned(),
             Zone::Recording => tr("Recording · Click to stop", "Grabando · Clic para detener").to_owned(),
+            Zone::Stage if app.tiles() == ipc::TILES_TILES => tr("Tiling mode · In tiles", "Modo mosaico · En mosaico").to_owned(),
+            Zone::Stage if app.tiles() == ipc::TILES_SCROLL => tr("Tiling mode · On a tape", "Modo mosaico · En cinta").to_owned(),
+            Zone::Stage if app.tiles() == ipc::TILES_FLOAT => tr("Tiling mode · Free windows", "Modo mosaico · Ventanas libres").to_owned(),
             Zone::Stage if app.is_stage_on() => tr("Stage mode · On", "Modo escena · Activado").to_owned(),
             Zone::Stage => tr("Stage mode · Off", "Modo escena · Desactivado").to_owned(),
             Zone::Spaces => match app.spaces() {
@@ -597,6 +643,10 @@ impl Bar {
             Some(Zone::Spaces) => {
                 process::ask_spaces(SpacesOrder::Overview);
             }
+            // In tiling mode, the next way to put them, as in the bar of Omarchy.
+            Some(Zone::Stage) if app::app().tiles() != 0 => {
+                process::ask_tiles(TileOrder::Layout);
+            }
             Some(Zone::Stage) => {
                 process::ask_spaces(SpacesOrder::Stage);
             }
@@ -641,27 +691,39 @@ impl Bar {
         self.press(None);
     }
 
-    /// How stage mode works, without going to Settings.
+    /// Who organizes the windows and how, without going to Settings.
     fn stage_menu(&self) {
         use rustwin_core::config;
-        let options = app::app().scene().config.stage.clone();
+        let (options, tiles) = { let config = &app::app().scene().config; (config.stage.clone(), config.tiles.clone()) };
         let at = self.menu_corner(Zone::Stage);
         self.press(Some(Zone::Stage));
         let menu = Menu::new();
-        menu.check(options.on, 1, tr("Stage mode", "Modo escena"))
-            .separator()
-            .check(options.recent, 2, tr("Show the recent applications", "Mostrar las aplicaciones recientes"))
-            .check(options.stretch, 7, tr("Maximized windows hide them", "Las ventanas maximizadas las esconden"))
-            .check(options.icons, 3, tr("Desktop icons behind the windows", "Iconos del escritorio detrás de las ventanas"))
-            .separator()
-            .check(options.windows != "one", 4, tr("All the windows of an application at once", "Todas las ventanas de una aplicación a la vez"))
-            .check(options.windows == "one", 5, tr("One window at a time", "Una ventana cada vez"))
-            .separator()
-            .item(6, tr("Settings of stage mode…", "Configuración del modo escena…"));
+        menu.check(!options.on && !tiles.on, 10, tr("Free windows", "Ventanas libres"))
+            .check(options.on, 1, tr("Stage mode", "Modo escena"))
+            .check(tiles.on, 11, tr("Tiling mode", "Modo mosaico"))
+            .separator();
+        if tiles.on {
+            let now = app::app().tiles();
+            menu.check(now == ipc::TILES_TILES, 12, tr("This desktop in tiles", "Este escritorio en mosaico"))
+                .check(now == ipc::TILES_SCROLL, 13, tr("This desktop on a tape", "Este escritorio en cinta"))
+                .check(now == ipc::TILES_FLOAT, 14, tr("This desktop with free windows", "Este escritorio con ventanas libres"))
+                .separator()
+                .check(!tiles.tight, 15, tr("Space between windows", "Espacio entre las ventanas"))
+                .check(tiles.follow_mouse, 16, tr("The window under the mouse is the one in use", "La ventana bajo el ratón es la que se usa"))
+                .separator()
+                .item(6, tr("Settings of tiling mode…", "Configuración del modo mosaico…"));
+        } else {
+            self.stage_items(&menu, &options);
+        }
         let chosen = menu.popup(self.hwnd, at.x, at.y, TPM_LEFTALIGN);
         self.press(None);
         match chosen {
-            1 => drop(process::ask_spaces(SpacesOrder::Stage)),
+            10 => config::set(if tiles.on { "tiles.on" } else { "stage.on" }, false.into()),
+            11 if !tiles.on => config::set("tiles.on", true.into()),
+            n @ 12..=14 => drop(process::ask_tiles(TileOrder::Put(n as u8 - 12))),
+            15 => config::set("tiles.tight", (!tiles.tight).into()),
+            16 => config::set("tiles.follow_mouse", (!tiles.follow_mouse).into()),
+            1 if !options.on => config::set("stage.on", true.into()),
             2 => config::set("stage.recent", (!options.recent).into()),
             3 => config::set("stage.icons", (!options.icons).into()),
             4 => config::set("stage.windows", "all".into()),
@@ -670,6 +732,17 @@ impl Bar {
             6 => drop(process::open_rustwin_settings("spaces")),
             _ => {}
         }
+    }
+
+    fn stage_items(&self, menu: &Menu, options: &rustwin_core::config::StageOptions) {
+        menu.check(options.recent, 2, tr("Show the recent applications", "Mostrar las aplicaciones recientes"))
+            .check(options.stretch, 7, tr("Maximized windows hide them", "Las ventanas maximizadas las esconden"))
+            .check(options.icons, 3, tr("Desktop icons behind the windows", "Iconos del escritorio detrás de las ventanas"))
+            .separator()
+            .check(options.windows != "one", 4, tr("All the windows of an application at once", "Todas las ventanas de una aplicación a la vez"))
+            .check(options.windows == "one", 5, tr("One window at a time", "Una ventana cada vez"))
+            .separator()
+            .item(6, tr("Settings of stage mode…", "Configuración del modo escena…"));
     }
 
     fn app_menu(&self) {
@@ -694,7 +767,7 @@ impl Bar {
             .when(style.contains(WS_MINIMIZEBOX))
             .item(ZOOM, glyph, zoom)
             .when(style.contains(WS_MAXIMIZEBOX));
-        if rustwin_core::ipc::find(rustwin_core::ipc::SPACES_CLASS).is_some() && style.contains(WS_THICKFRAME) {
+        if app.tiles() == 0 && rustwin_core::ipc::find(rustwin_core::ipc::SPACES_CLASS).is_some() && style.contains(WS_THICKFRAME) {
             let now = |at_first| rustwin_core::shortcuts::now("windows", at_first);
             let mut places = Flyout::new();
             places
@@ -795,7 +868,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             WM_NCACTIVATE => return material::stay_active(hwnd, l),
             WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
             WM_MOUSEMOVE => bar.on_move(point_from(l)),
+            WM_TIMER if w.0 == TIMER_TOP => bar.show_desktops(),
             WM_MOUSELEAVE => {
+                bar.wait_at_top(POINT { x: 0, y: i32::MAX });
                 bar.hover.set(None);
                 bar.press(None);
             }

@@ -204,7 +204,7 @@ fn listen(parent: u32) {
             WaitForSingleObject(HANDLE(process as *mut _), INFINITE);
             let _ = PostMessageW(Some(HWND(window as *mut _)), ipc::keys_order_message(), WPARAM(KeysOrder::Stop as usize), LPARAM(0));
         });
-        apply(rustwin_core::config::Config::load().keyboard);
+        apply(rustwin_core::config::Config::load());
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
             DispatchMessageW(&msg);
@@ -232,8 +232,10 @@ pub(crate) fn pack(layout: &str) -> WPARAM {
     WPARAM(usize::from(unsafe { GlobalAddAtomW(&HSTRING::from(layout)) }))
 }
 
-unsafe fn apply(settings: KeyboardOptions) {
+unsafe fn apply(config: rustwin_core::config::Config) {
     unsafe {
+        crate::mac::follow_tiles(config.tiles.on);
+        let settings = config.keyboard;
         with(|router, outs| {
             // Se suelta lo que esté pulsado con las reglas de antes.
             router.reset(outs);
@@ -766,7 +768,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             m if m == ipc::keys_order_message() => match KeysOrder::from_wparam(w) {
                 Some(KeysOrder::Reload) => {
                     // Los atajos que se pueden cambiar van en cada perfil, y se hacen de nuevo.
-                    apply(rustwin_core::config::Config::load().keyboard);
+                    apply(rustwin_core::config::Config::load());
                 }
                 Some(KeysOrder::TogglePause) => toggle_pause(),
                 Some(KeysOrder::Rest) => return LRESULT(rest(hwnd).pack()),

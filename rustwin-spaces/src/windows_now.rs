@@ -71,6 +71,11 @@ pub fn stop_dragging(hwnd: HWND, p: POINT) {
     }
 }
 
+/// Makes the program of a window go on moving it with the mouse, whose button is down, as if it had been taken by its title.
+pub fn go_on_dragging(hwnd: HWND) {
+    let _ = unsafe { PostMessageW(Some(hwnd), WM_SYSCOMMAND, WPARAM((SC_MOVE | HTCAPTION) as usize), LPARAM(0)) };
+}
+
 /// Answers `WM_PAINT` for a window that shows its content in another way. Saying that it is valid is not enough for one that
 /// is hidden and lets the mouse through: Windows asks again at once, for ever. That takes a whole processor, and timers
 /// only come when nothing is left to paint.
@@ -204,8 +209,21 @@ pub fn resize_to(hwnd: HWND, r: &RECT, wait: bool) {
     let _ = unsafe { SetWindowPos(hwnd, None, r.left, r.top, r.right - r.left, r.bottom - r.top, flags) };
 }
 
+thread_local!(static MOVED: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) });
+
+/// Says that the order of the windows is about to change because of RustWin.
+pub fn we_move() {
+    MOVED.set(Some(Instant::now()));
+}
+
+/// Whether that was less than some time ago.
+pub fn moved_by_us(within: Duration) -> bool {
+    MOVED.get().is_some_and(|when| when.elapsed() < within)
+}
+
 /// Puts a window over the others without giving it the keyboard. One that does not answer stays where it is.
 pub fn raise(hwnd: HWND) {
+    we_move();
     ipc::wake_now(hwnd);
     if !unsafe { IsHungAppWindow(hwnd) }.as_bool() {
         let _ = unsafe { SetWindowPos(hwnd, Some(HWND_TOP), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };

@@ -182,6 +182,8 @@ pub struct App {
     spaces: Cell<(usize, usize)>,
     /// What RustWin Spaces says of stage mode.
     stage: Cell<usize>,
+    /// How the windows of this desktop are put in tiling mode, or zero.
+    tiles: Cell<usize>,
     /// What RustWin Capture is recording, and for how many seconds.
     recording: Cell<(Recording, u64)>,
     watch: Watch,
@@ -287,6 +289,7 @@ pub fn start(preview: Option<Monitor>, first: bool) -> std::result::Result<(), S
         plain: Cell::new(false),
         spaces: Cell::new((0, 1)),
         stage: Cell::default(),
+        tiles: Cell::default(),
         recording: Cell::default(),
         watch: Watch::default(),
         filled: RefCell::default(),
@@ -504,6 +507,7 @@ impl App {
         ipc::send(rustwin_core::preview::HOST_CLASS, Command::Quit);
         self.reserved.set(Default::default());
         self.stage.set(0);
+        self.tiles.set(0);
         crate::gamepad::stop();
         self.alt_tab.stop();
         self.close_panel();
@@ -1043,6 +1047,11 @@ impl App {
         self.stage.get() & ipc::STAGE_ON != 0
     }
 
+    /// How the windows of this desktop are put in tiling mode: one of `ipc::TILES_*`, or zero when it is off.
+    pub fn tiles(&self) -> usize {
+        self.tiles.get()
+    }
+
     /// Stage mode is not as it was: windows have another room, and the icons go or come back.
     fn stage_changed(&self, state: usize) {
         let before = self.stage.replace(state);
@@ -1497,7 +1506,8 @@ impl App {
 
     /// Puts all windows aside, or brings them back.
     pub fn show_desktop(&self) {
-        if self.is_stage_on() && process::ask_spaces(ipc::SpacesOrder::Aside) {
+        // In tiling mode nobody is minimized: an empty desktop comes.
+        if (self.is_stage_on() || self.tiles() != 0) && process::ask_spaces(ipc::SpacesOrder::Aside) {
             return;
         }
         self.aside.toggle(self.spaces().0);
@@ -1660,6 +1670,10 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             app.repaint_bars();
         }
         m if m == ipc::stage_state_message() => app.stage_changed(w.0),
+        m if m == ipc::tiles_state_message() => {
+            app.tiles.set(w.0);
+            app.repaint_bars();
+        }
         m if m == ipc::keys_layout_message() => app.input.use_layout(&remote::layout(w)),
         m if m == ipc::config_message() => app.reload_config(),
         m if m == ipc::reserve_message() => app.reserve(HWND(w.0 as *mut _), Room::unpack(l)),

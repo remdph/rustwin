@@ -1730,6 +1730,40 @@ mod tests {
     }
 
     #[test]
+    fn control_and_option_move_the_tiles_and_the_right_option_still_writes() {
+        use rustwin_core::mosaic::{TileOrder, Way, secret};
+        let mut t = T::new();
+        t.e.options.keys = crate::mac::those(true);
+        let arrives = |said: &[String], order: TileOrder| said.last() == Some(&format!("+{:02X}", secret(order).key));
+        t.d(vk::LCONTROL);
+        t.d(vk::LMENU);
+        assert!(arrives(&t.d(vk::LEFT).1, TileOrder::Focus(Way::Left)));
+        t.u(vk::LEFT);
+        assert!(arrives(&t.d(b'3' as Vk).1, TileOrder::Desktop(2)));
+        t.u(b'3' as Vk);
+        // Con Cmd es otra cosa, y no lo mismo con Ctrl dos veces.
+        t.d(vk::LWIN);
+        assert!(arrives(&t.d(vk::LEFT).1, TileOrder::Join(Way::Left)));
+        t.u(vk::LEFT);
+        [vk::LWIN, vk::LMENU, vk::LCONTROL].into_iter().for_each(|k| drop(t.u(k)));
+        assert_eq!(t.e.out, 0);
+        // El Option derecho es AltGr: escribe la ó de siempre, y Option con las flechas va por palabras.
+        t.d(vk::RMENU);
+        assert_eq!(t.d(b'O' as Vk).1.last().map(String::as_str), Some("+4F"));
+        t.u(b'O' as Vk);
+        t.u(vk::RMENU);
+        t.d(vk::LMENU);
+        assert_eq!(t.d(vk::LEFT).1.last().map(String::as_str), Some("+25"));
+        t.u(vk::LEFT);
+        t.u(vk::LMENU);
+        // Sin el mosaico no son nada de esto.
+        t.e.options.keys = crate::mac::those(false);
+        t.d(vk::LCONTROL);
+        t.d(vk::LMENU);
+        assert!(!arrives(&t.d(vk::LEFT).1, TileOrder::Focus(Way::Left)));
+    }
+
+    #[test]
     fn option_types_what_a_mac_does() {
         let mut t = T::new();
         t.e.options.symbols = true;

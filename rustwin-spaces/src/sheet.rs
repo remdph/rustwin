@@ -6,10 +6,10 @@
 
 use std::cell::Cell;
 use std::collections::HashMap;
+use crate::ring::{Look, Ring};
 use rustwin_core::gfx::{Gfx, Pixels, RectF, Surface};
 use rustwin_core::miniature::{Maker, Miniature, Picture, Shape, on_top, placed};
 use rustwin_core::shadow::Cast;
-use rustwin_core::theme::Color;
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::DirectComposition::*;
 use windows::core::{Error, Interface, Result};
@@ -211,72 +211,32 @@ struct Back {
 /// Small windows on the picture of a space.
 pub struct Small {
     holder: IDCompositionVisual2,
-    _miniature: Miniature,
+    miniature: Miniature,
+    /// Its shadow, and the size of the window that it was made for.
+    under: Option<(IDCompositionVisual2, (f32, f32))>,
 }
 
 impl Small {
+    /// Takes it to another place on the picture of its space, from the corner of it.
+    pub fn place(&self, r: &RectF, round: f32) {
+        let size = ((r.right - r.left).max(1.0), (r.bottom - r.top).max(1.0));
+        self.miniature.shape(Shape { size, round, trim: 1.0, turned: false });
+        unsafe {
+            let _ = self.holder.SetOffsetX2(r.left);
+            let _ = self.holder.SetOffsetY2(r.top);
+            if let Some((under, (w, h))) = &self.under {
+                let _ = under.SetTransform2(&placed(size.0 / w, size.1 / h, (0.0, 0.0)));
+            }
+        }
+    }
+
+    /// Shows the same window as it is now.
+    pub fn renew(&mut self, sheet: &Sheet, source: HWND, part: Option<RECT>) -> Result<()> {
+        self.miniature.renew(sheet.maker.picture(source, part, None)?)
+    }
+
     pub fn show(&self, on: bool) {
         let _ = unsafe { self.holder.cast::<IDCompositionVisual3>().and_then(|v| v.SetVisible(on)) };
-    }
-}
-
-/// The line around the window that is chosen. It goes over the windows and their shadows, and always has the same
-/// thickness: four corners with their curve, and four sides that stretch.
-struct Ring {
-    holder: IDCompositionVisual2,
-    corners: [IDCompositionVisual2; 4],
-    sides: [IDCompositionVisual2; 4],
-    /// What the corners were made for.
-    look: Cell<Option<Look>>,
-}
-
-/// How the line around a window is.
-#[derive(Clone, Copy, PartialEq)]
-pub struct Look {
-    /// Of the corners of the window, as it is seen.
-    pub radius: f32,
-    /// In whole pixels.
-    pub thick: f32,
-    pub color: Color,
-}
-
-/// Pixels of the line that are over the window, so that nothing is seen between them.
-const OVER: f32 = 2.0;
-
-impl Look {
-    fn outer(&self) -> f32 {
-        (self.radius - OVER).max(0.0) + self.thick
-    }
-
-    /// Side of the squares of the corners.
-    fn side(&self) -> u32 {
-        self.outer().ceil() as u32
-    }
-
-    /// How much of the line there is in a pixel of the top left corner.
-    fn covers(&self, x: u32, y: u32) -> f32 {
-        let outer = self.outer();
-        let away = |at: u32| (outer - at as f32 - 0.5).max(0.0);
-        let far = away(x).hypot(away(y));
-        let inner = outer - self.thick;
-        let inside = if inner > 0.0 { (far - inner + 0.5).clamp(0.0, 1.0) } else { 1.0 };
-        (outer - far + 0.5).clamp(0.0, 1.0) * inside
-    }
-
-    fn pixel(&self, much: f32) -> u32 {
-        let c = self.color;
-        let byte = |v: f32| (v * c.a * much * 255.0).round() as u32;
-        byte(1.0) << 24 | byte(c.r) << 16 | byte(c.g) << 8 | byte(c.b)
-    }
-
-    /// The four corners, from the top left one and clockwise.
-    fn corners(&self) -> [Vec<u32>; 4] {
-        let side = self.side();
-        let last = side - 1;
-        [(false, false), (true, false), (true, true), (false, true)].map(|(right, below)| {
-            let turned = |at: u32, turn: bool| if turn { last - at } else { at };
-            (0..side * side).map(|i| self.pixel(self.covers(turned(i % side, right), turned(i / side, below)))).collect()
-        })
     }
 }
 
@@ -284,6 +244,8 @@ pub struct Sheet {
     maker: Maker,
     _target: IDCompositionTarget,
     root: IDCompositionVisual2,
+    /// The desktop and the windows, and what is drawn between them: all that is like the real screen.
+    world: IDCompositionVisual2,
     /// One for each monitor, that shows nothing out of it.
     backs: Vec<(IDCompositionVisual2, Option<Back>)>,
     layers: Vec<IDCompositionVisual2>,
@@ -315,18 +277,18 @@ impl Sheet {
             let tiles = (0..monitors.len() * spaces).map(|_| device.CreateVisual()).collect::<Result<Vec<_>>>()?;
             let (middle, top) = (device.CreateVisual()?, device.CreateVisual()?);
             middle.SetContent(drawn.content())?;
-            let four = || -> Result<[IDCompositionVisual2; 4]> {
-                Ok([device.CreateVisual()?, device.CreateVisual()?, device.CreateVisual()?, device.CreateVisual()?])
-            };
-            let ring = Ring { holder: device.CreateVisual()?, corners: four()?, sides: four()?, look: Cell::default() };
-            for visual in ring.sides.iter().chain(&ring.corners) {
-                on_top(&ring.holder, visual)?;
-            }
+            let ring = Ring::new(device)?;
             let (below, above) = if over { (None, Some(&middle)) } else { (Some(&middle), None) };
-            for visual in backs.iter().map(|b| &b.0).chain(below).chain(&layers).chain([&ring.holder]).chain(&tiles).chain([&top]).chain(above) {
+            let world = device.CreateVisual()?;
+            // When it is seen in part, it is all of it at once, and not each thing through the others.
+            world.SetOpacityMode(DCOMPOSITION_OPACITY_MODE_LAYER)?;
+            for visual in backs.iter().map(|b| &b.0).chain(below).chain(&layers) {
+                on_top(&world, visual)?;
+            }
+            for visual in [&world, ring.visual()].into_iter().chain(&tiles).chain([&top]).chain(above) {
                 on_top(&root, visual)?;
             }
-            Ok(Self { _target: target, root, backs, layers, ring, tiles, top, drawn: middle, maker })
+            Ok(Self { _target: target, root, world, backs, layers, ring, tiles, top, drawn: middle, maker })
         }
     }
 
@@ -465,21 +427,21 @@ impl Sheet {
     pub fn add_small(&self, gfx: &Gfx, source: HWND, part: Option<RECT>, tile: usize, r: RectF, round: f32, shadow: Option<((f32, f32), &Cast)>) -> Result<Small> {
         let tile = self.tiles.get(tile).ok_or_else(Error::empty)?;
         let miniature = self.maker.miniature(source, part, None)?;
-        miniature.shape(Shape { size: (r.right - r.left, r.bottom - r.top), round, trim: 1.0, turned: false });
         let holder = unsafe { self.maker.device().CreateVisual()? };
-        unsafe {
-            holder.SetOffsetX2(r.left)?;
-            holder.SetOffsetY2(r.top)?;
-        }
-        if let Some((size, shadow)) = shadow {
-            let under = unsafe { self.maker.device().CreateVisual()? };
-            self.maker.cast(gfx, &under, size, shadow)?;
-            unsafe { under.SetTransform2(&placed((r.right - r.left) / size.0, (r.bottom - r.top) / size.1, (0.0, 0.0)))? };
-            on_top(&holder, &under)?;
-        }
+        let under = match shadow {
+            Some((size, shadow)) => {
+                let under = unsafe { self.maker.device().CreateVisual()? };
+                self.maker.cast(gfx, &under, size, shadow)?;
+                on_top(&holder, &under)?;
+                Some((under, size))
+            }
+            None => None,
+        };
         on_top(&holder, &miniature.frame)?;
         on_top(tile, &holder)?;
-        Ok(Small { holder, _miniature: miniature })
+        let small = Small { holder, miniature, under };
+        small.place(&r, round);
+        Ok(small)
     }
 
     /// Where the picture of a space is, or nowhere, and the corner its windows are counted from.
@@ -497,45 +459,7 @@ impl Sheet {
 
     /// The line around a window that is seen at `r`, or none.
     pub fn surround(&self, gfx: &Gfx, window: Option<(RectF, Look)>, opacity: f32) {
-        let ring = &self.ring;
-        let place = || -> Result<()> {
-            let holder: IDCompositionVisual3 = ring.holder.cast()?;
-            unsafe { holder.SetVisible(window.is_some())? };
-            let Some((r, look)) = window else { return Ok(()) };
-            let side = look.side();
-            if ring.look.replace(None) != Some(look) {
-                for (visual, pixels) in ring.corners.iter().zip(look.corners()) {
-                    unsafe { visual.SetContent(&gfx.still(self.maker.device(), (side, side), &pixels)?)? };
-                }
-                let plain = gfx.still(self.maker.device(), (4, 4), &[look.pixel(1.0); 16])?;
-                for visual in &ring.sides {
-                    unsafe { visual.SetContent(&plain)? };
-                }
-            }
-            ring.look.set(Some(look));
-            let (thick, out, side) = (look.thick, look.thick - OVER, side as f32);
-            let (left, top, right, bottom) = (r.left.round() - out, r.top.round() - out, r.right.round() + out, r.bottom.round() + out);
-            unsafe {
-                holder.SetOpacity2(opacity)?;
-                for (visual, (x, y)) in ring.corners.iter().zip([(left, top), (right - side, top), (right - side, bottom - side), (left, bottom - side)]) {
-                    visual.SetOffsetX2(x)?;
-                    visual.SetOffsetY2(y)?;
-                }
-                let (across, down) = ((right - left - 2.0 * side).max(0.0), (bottom - top - 2.0 * side).max(0.0));
-                for (visual, (x, y, w, h)) in ring.sides.iter().zip([
-                    (left + side, top, across, thick),
-                    (left + side, bottom - thick, across, thick),
-                    (left, top + side, thick, down),
-                    (right - thick, top + side, thick, down),
-                ]) {
-                    visual.SetTransform2(&placed(w / 4.0, h / 4.0, (x, y)))?;
-                }
-            }
-            Ok(())
-        };
-        if let Err(e) = place() {
-            rustwin_core::log!("line around a window: {e}");
-        }
+        self.ring.place(gfx, self.maker.device(), window, opacity);
     }
 
     /// Where what is drawn goes, when it is not as large as all the rest, and how much of it is seen.
@@ -553,6 +477,23 @@ impl Sheet {
     /// Everything as one, to a side.
     pub fn slide(&self, x: f32) {
         let _ = unsafe { self.root.SetOffsetX2(x) };
+    }
+
+    /// Puts what is drawn over the windows, as the row of spaces is when they go by under it, or under them as always. It has to
+    /// have been made to be under them.
+    pub fn draw_over(&self, windows: bool) {
+        let Some((back, _)) = self.backs.last() else { return };
+        unsafe {
+            // It is in one of them.
+            let _ = self.root.RemoveVisual(&self.drawn);
+            let _ = self.world.RemoveVisual(&self.drawn);
+            let _ = if windows { self.root.AddVisual(&self.drawn, true, &self.world) } else { self.world.AddVisual(&self.drawn, true, back) };
+        }
+    }
+
+    /// The same with the desktop and the windows, and not with the row of spaces.
+    pub fn fade_windows(&self, opacity: f32) {
+        let _ = unsafe { self.world.cast::<IDCompositionVisual3>().and_then(|v| v.SetOpacity2(opacity)) };
     }
 
     /// Everything as one, to let what is behind be seen.
@@ -598,31 +539,5 @@ mod tests {
         let tall = |x| at(1.0, x, 1000.0).1 - at(1.0, x, 0.0).1;
         assert!(tall(0.0) > 105.0 && tall(1600.0) < 95.0, "{} {}", tall(0.0), tall(1600.0));
         assert!(at(1.0, 1600.0, 0.0).0 < 260.0 && at(1.0, 0.0, 0.0).0 > 95.0);
-    }
-
-    #[test]
-    fn the_line_has_the_same_thickness_everywhere() {
-        for radius in [0.0, 3.4, 7.6, 12.0] {
-            let look = Look { radius, thick: 4.0, color: Color::rgb(255, 255, 255) };
-            let side = look.side();
-            // Along the last row and the last column it is a straight line.
-            let along: f32 = (0..side).map(|i| look.covers(side - 1, i)).sum();
-            let down: f32 = (0..side).map(|i| look.covers(i, side - 1)).sum();
-            assert!((along - 4.0).abs() < 0.3 && (along - down).abs() < 0.001, "{radius}: {along} {down}");
-            // And across the curve, going from its centre at forty-five degrees.
-            let outer = look.outer();
-            let steps = 400;
-            let across: f32 = (0..steps)
-                .map(|i| {
-                    let far = i as f32 / steps as f32 * (outer + 2.0);
-                    let at = outer - far * std::f32::consts::FRAC_1_SQRT_2;
-                    if at < 0.0 { 0.0 } else { look.covers(at as u32, at as u32) * (outer + 2.0) / steps as f32 }
-                })
-                .sum();
-            assert!((across - 4.0).abs() < 0.9, "{radius}: {across}");
-            let corners = look.corners();
-            assert_eq!(corners[0][1], corners[1][side as usize - 2]);
-            assert_eq!(corners[0][side as usize], corners[3][(side * (side - 2)) as usize]);
-        }
     }
 }

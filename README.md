@@ -11,7 +11,7 @@
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-2d8cf0.svg)](LICENSE)
 [![Platform: Windows 10 & 11](https://img.shields.io/badge/Windows-10%20%26%2011-0078d6.svg)](#install)
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust%20100%25-dea584.svg)](#build-from-source)
-[![Version 0.9.51](https://img.shields.io/badge/version-0.9.51-22a56b.svg)](https://github.com/remdph/rustwin/releases)
+[![Version 0.10.0](https://img.shields.io/badge/version-0.10.0-22a56b.svg)](https://github.com/remdph/rustwin/releases)
 [![11 languages](https://img.shields.io/badge/languages-11-8a63d2.svg)](#languages)
 
 **🌐 [rustwin.dev](https://rustwin.dev)**
@@ -36,7 +36,7 @@ RustWin is a complete graphical shell for Windows. It shuts down the Windows des
 
 Nothing here is a web view or an Electron wrapper. Every pixel is drawn in Rust with Direct2D, and on Windows 11 every window uses the real acrylic material. Everything that stays running — desktop, Dock, spaces, search, keyboard and agents — takes about 150 MB of private memory in total (measured on one Windows 11 PC with a 4K screen). You keep Windows' colours, fonts and translucency; you gain the Dock, the spaces, the keyboard model and the polish of a Mac.
 
-> **Status: 0.9.51, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
+> **Status: 0.10.0, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
 
 <div align="center">
 
@@ -50,7 +50,7 @@ Nothing here is a web view or an Electron wrapper. Every pixel is drawn in Rust 
 - [Highlights](#highlights)
 - [Install](#install)
 - [The applications](#the-applications)
-- [Search & AI](#search--ai) · [Terminal](#terminal) · [Spaces & windows](#spaces--windows) · [Stage mode](#stage-mode) · [Keyboard](#keyboard) · [Capture](#capture) · [Monitor](#monitor) · [Preview](#preview) · [Notes](#notes) · [Calculator & Camera](#calculator--camera) · [Store](#store) · [Panels](#status-bar-panels) · [Settings](#settings)
+- [Search & AI](#search--ai) · [Terminal](#terminal) · [Spaces & windows](#spaces--windows) · [Stage mode](#stage-mode) · [Tiling mode](#tiling-mode) · [Keyboard](#keyboard) · [Capture](#capture) · [Monitor](#monitor) · [Preview](#preview) · [Notes](#notes) · [Calculator & Camera](#calculator--camera) · [Store](#store) · [Panels](#status-bar-panels) · [Settings](#settings)
 - [Languages](#languages)
 - [Themes](#themes)
 - [Build from source](#build-from-source)
@@ -110,7 +110,7 @@ Each component is a standalone executable in its own folder. They all live in th
 | [**Terminal**](rustwin-terminal/) | `rustwin-terminal.exe` | A modern terminal: PowerShell underneath, a Linux look on top | ✅ Ready |
 | [**Monitor**](rustwin-monitor/) | `rustwin-monitor.exe` | CPU, GPU, memory, disk, temperatures and processes | ✅ Ready |
 | [**Capture**](rustwin-capture/) | `rustwin-capture.exe` | Flameshot-style screenshots to annotate, plus MP4 video | ✅ Ready |
-| [**Spaces**](rustwin-spaces/) | `rustwin-spaces.exe` | Virtual desktops, an overview of everything open, stage mode and window tiling | ✅ Ready |
+| [**Spaces**](rustwin-spaces/) | `rustwin-spaces.exe` | Virtual desktops, an overview of everything open, stage mode, tiling mode and places for windows | ✅ Ready |
 | [**Preview**](rustwin-preview/) | `rustwin-preview.exe` | PDFs and images — view, annotate, sign; Quick Look with the spacebar | ✅ Ready |
 | [**Notes**](rustwin-notes/) | `rustwin-notes.exe` | Notes with folders, tags, checklists, tables, pictures and a password | ✅ Ready |
 | [**Calculator**](rustwin-calculator/) | `rustwin-calculator.exe` | Standard, scientific, programmer, graphs, dates, currencies and units | ✅ Ready |
@@ -190,7 +190,7 @@ A dot beside each command shows whether it succeeded. With macOS shortcuts, `Cmd
 
 ## Spaces & windows
 
-RustWin brings its own **virtual desktops and Mission Control** — Windows' own belong to Explorer. Open the overview on all your monitors at once, create and remove spaces, and **drag a window onto a small desktop**: it shrinks and glides into place, exactly like macOS. The whole desktop — wallpaper, icons and windows — slides as one when you switch.
+RustWin brings its own **virtual desktops and Mission Control** — Windows' own belong to Explorer. Open the overview on all your monitors at once, create and remove spaces, and **drag a window onto a small desktop**: it shrinks and glides into place, exactly like macOS. While you drag a window you can also hold it at the side of the screen to go with it to the next desktop, or take it to the top, where the row of desktops comes down for you to choose one. The mouse alone brings it too, at the very top, where the status bar is empty. The whole desktop — wallpaper, icons and windows — slides as one when you switch.
 
 | Action | Windows shortcuts | macOS shortcuts |
 | --- | --- | --- |
@@ -221,6 +221,33 @@ One app in the middle, and the others at the left as small live windows, like th
 A maximized window takes the whole screen, and the others hide. Move the mouse to the left edge to see them: the window shrinks to make room, and stretches again when the mouse leaves.
 
 Turn it on with its icon in the status bar, in *Settings → Desktops and windows*, or with the keys you choose for it.
+
+### Tiling mode
+
+Windows share the screen on their own and none covers another, as in Hyprland and [Omarchy](https://omarchy.org), with the movement of the rest of RustWin. Each window that opens takes half of the place of the one in use, and gives it back when it closes. It takes the place of stage mode: only one of them is on at a time.
+
+Every desktop can be in **tiles**, on a **tape** of columns that moves to where you are, or with **free** windows; its icon in the status bar goes from one to the next. With more than four windows, the last four used stay and the rest go to the next desktops. Windows in a tile are neither minimized nor maximized, so they lose those two buttons until you leave the mode. Programs that draw their own title, such as browsers, keep them, but the window goes back to its tile.
+
+| Action | Windows shortcuts | macOS shortcuts |
+| --- | --- | --- |
+| Go to the window beside | `Win+←→↑↓` | `Ctrl+Opt+←→↑↓` |
+| Change places with it | `Win+Shift+←→↑↓` | `Ctrl+Opt+Shift+←→↑↓` |
+| Move the dividing line | `Win+−/+`, and with `Shift` up and down | `Ctrl+Opt+−/+`, and with `Shift` |
+| Side by side, or one over the other | `Win+J` | `Ctrl+Opt+J` |
+| Take it out of the tiles, or put it back | `Win+T` | `Ctrl+Opt+V` |
+| Whole screen / with the bar / inside its tile | `Win+F` / `Win+Alt+F` / `Win+Ctrl+F` | `Ctrl+Opt+F` / `Ctrl+Opt+Shift+F` / `Ctrl+Opt+I` |
+| Small, over the others and in every desktop | `Win+O` | `Ctrl+Opt+O` |
+| Tiles, free windows or tape | `Win+Y` | `Ctrl+Opt+L` |
+| Group of windows in one tile / next one | `Win+G` / `Win+Alt+Tab` | `Ctrl+Opt+G` / `Ctrl+Opt+Tab` |
+| Join the group beside | `Win+Alt+←→↑↓` | `Ctrl+Opt+Cmd+←→↑↓` |
+| Keep a window apart / show those kept apart | `Win+Alt+S` / `Win+S` | `Ctrl+Opt+Shift+S` / `Ctrl+Opt+S` |
+| Go to a desktop / take the window there | `Win+1…0` / `Win+Shift+1…0` | `Ctrl+Opt+1…0` / `Ctrl+Opt+Shift+1…0` |
+| Take it to another monitor | `Win+Ctrl+Shift+←→↑↓` | `Ctrl+Opt+Cmd+Shift+←→↑↓` |
+| Move or resize with the mouse, by any part | `Win` and the left or right button | `Ctrl+Opt` and the left or right button |
+| Resize with the mouse | Drag the space between two windows | The same |
+| Take a window to another desktop | Drag it to the side of the screen, or to the top to choose one | The same |
+
+There are some more, and all of them can be changed, in *Settings → Keyboard shortcuts*. The space between windows, the line around the one in use, whether the mouse is enough to go to a window and the programs that are never in tiles are in *Settings → Desktops and windows*.
 
 ## Keyboard
 

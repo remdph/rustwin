@@ -66,6 +66,8 @@ pub enum SpacesOrder {
     To4 = 24,
     To5 = 25,
     To6 = 26,
+    /// Show only the row of spaces at the top of the monitor where the mouse is, to go to one.
+    Row = 27,
 }
 
 impl SpacesOrder {
@@ -73,7 +75,7 @@ impl SpacesOrder {
         let all = [
             Self::Overview, Self::Previous, Self::Next, Self::New, Self::Remove, Self::SendPrevious, Self::SendNext, Self::TileLeft,
             Self::TileRight, Self::TileUp, Self::TileDown, Self::Fill, Self::Restore, Self::To1, Self::To2, Self::To3, Self::To4, Self::To5,
-            Self::To6, Self::Stage, Self::Desktop, Self::Aside, Self::PutAway, Self::Bring,
+            Self::To6, Self::Row, Self::Stage, Self::Desktop, Self::Aside, Self::PutAway, Self::Bring,
         ];
         all.into_iter().find(|o| *o as usize == w.0)
     }
@@ -125,6 +127,22 @@ pub const STAGE_SIDE: usize = 2;
 pub const STAGE_DESKTOP: usize = 4;
 /// Windows may take the whole screen all the same: the sets hide meanwhile.
 pub const STAGE_WHOLE: usize = 8;
+
+/// To Desktop, from RustWin Spaces, when tiling mode changes. `wParam`: how the windows of the desktop on screen are put, or
+/// zero when it is off.
+pub fn tiles_state_message() -> u32 {
+    static ID: OnceLock<u32> = OnceLock::new();
+    *ID.get_or_init(|| unsafe { RegisterWindowMessageW(w!("RustWin.Spaces.Tiles")) })
+}
+pub const TILES_TILES: usize = 1;
+pub const TILES_SCROLL: usize = 2;
+pub const TILES_FLOAT: usize = 3;
+
+/// To RustWin Spaces. `wParam`: the number of a [`crate::mosaic::TileOrder`].
+pub fn tiles_message() -> u32 {
+    static ID: OnceLock<u32> = OnceLock::new();
+    *ID.get_or_init(|| unsafe { RegisterWindowMessageW(w!("RustWin.Spaces.TileOrder")) })
+}
 
 /// The width of the side where windows wait in stage mode, for a monitor of that width. In device-independent pixels.
 pub fn stage_column(monitor: f32) -> f32 {

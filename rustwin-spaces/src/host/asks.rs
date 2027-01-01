@@ -1,0 +1,202 @@
+//! Programs that want one of their windows in front, such as a game that has found a match. Wherever it is, in another
+//! space or waiting at the side, it comes with the keyboard.
+//!
+//! They do it in two ways. Most of them ask Windows, which refuses it while the user does something else, for as long as it
+//! has been told: RustWin takes that wait away while it is here. Others put their window over all the rest on their own, and
+//! then only the order of the windows says so. One that only blinks does not ask for the front: that is what those of
+//! messages do with each one, and it is for the dock to show it.
+
+use super::*;
+use rustwin_core::win::{fullscreen, process_path, window_pid};
+
+/// How long it waits for the order of the windows to stop changing, and for a window that has come to the front to take the
+/// whole screen.
+const SOON: u32 = 80;
+const SETTLED: u32 = 1200;
+/// For how long after moving windows itself it does not take it for something of their programs.
+const OWN: Duration = Duration::from_millis(500);
+
+#[derive(Default)]
+pub struct Asks {
+    /// The windows there were, from the highest to the lowest, and when.
+    order: RefCell<Vec<Id>>,
+    when: Cell<Option<Instant>>,
+    hook: Cell<HWINEVENTHOOK>,
+    /// How long Windows refused them before, in milliseconds.
+    usual: Cell<Option<u32>>,
+    lifted: Cell<bool>,
+    blinked: Cell<Option<(Id, Instant)>>,
+}
+
+/// A window in the order they are now.
+#[derive(Clone, Copy)]
+struct Seen {
+    id: Id,
+    over_all: bool,
+    minimized: bool,
+}
+
+/// The one that has been put over others that are still there, if it is now over all those of its kind. `before`: the order
+/// they had, from the highest to the lowest.
+fn raised(before: &[Id], now: &[Seen]) -> Option<Id> {
+    let firsts = [true, false].map(|over_all| now.iter().find(|s| s.over_all == over_all && !s.minimized));
+    firsts.into_iter().flatten().map(|s| s.id).find(|id| {
+        let Some(was) = before.iter().position(|b| b == id) else { return false };
+        let over_it = |other: &Id| now.iter().any(|s| s.id == *other && !s.minimized && !s.over_all);
+        before[..was].iter().any(over_it)
+    })
+}
+
+fn program_of(id: Id) -> String {
+    process_path(window_pid(hwnd(id))).and_then(|p| Some(p.file_name()?.to_string_lossy().into_owned())).unwrap_or_default()
+}
+
+/// Whether the user is in something that has the whole screen, such as a game. The desktop has it too, and does not count.
+fn is_busy() -> bool {
+    let front = root(unsafe { GetForegroundWindow() });
+    let ours = front == unsafe { GetShellWindow() } || class_name(front).starts_with("RustWin.");
+    !ours && fullscreen(front).is_some()
+}
+
+fn refusal() -> Option<u32> {
+    let mut time = 0u32;
+    unsafe { SystemParametersInfoW(SPI_GETFOREGROUNDLOCKTIMEOUT, 0, Some((&raw mut time).cast()), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0)) }.ok()?;
+    Some(time)
+}
+
+/// Only until the session ends: what is written in the settings of Windows stays as it is.
+fn refuse_for(time: u32) -> bool {
+    let set = || unsafe { SystemParametersInfoW(SPI_SETFOREGROUNDLOCKTIMEOUT, 0, Some(time as usize as *mut _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0)) };
+    // Only who could put a window in front now can change it.
+    let done = set().or_else(|_| {
+        tasks::have_the_last_word();
+        set()
+    });
+    done.inspect_err(|e| log!("windows that ask for the front: {e}")).is_ok()
+}
+
+fn order_now() -> Vec<Seen> {
+    let over_all = |h: HWND| WINDOW_EX_STYLE(unsafe { GetWindowLongPtrW(h, GWL_EXSTYLE) } as u32).contains(WS_EX_TOPMOST);
+    applications().into_iter().map(|(id, _)| Seen { id, over_all: over_all(hwnd(id)), minimized: tasks::is_minimized(hwnd(id)) }).collect()
+}
+
+unsafe extern "system" fn on_reorder(_: HWINEVENTHOOK, _: u32, hwnd: HWND, _: i32, _: i32, _: u32, _: u32) {
+    if hwnd == unsafe { GetDesktopWindow() } {
+        with(|h| unsafe { SetTimer(Some(h.hwnd), TIMER_ORDERED, SOON, None) });
+    }
+}
+
+impl Host {
+    pub(super) fn hear_those_who_ask(&self) {
+        self.asks.order.replace(order_now().iter().map(|s| s.id).collect());
+        // What RustWin moves counts too, for the order to be always that of now.
+        self.asks.hook.set(unsafe { SetWinEventHook(EVENT_OBJECT_REORDER, EVENT_OBJECT_REORDER, None, Some(on_reorder), 0, 0, WINEVENT_OUTOFCONTEXT) });
+        self.weigh_front();
+    }
+
+    pub(super) fn stop_hearing(&self) {
+        let hook = self.asks.hook.take();
+        if !hook.is_invalid() {
+            let _ = unsafe { UnhookWinEvent(hook) };
+        }
+        self.let_them_ask(false);
+    }
+
+    fn let_them_ask(&self, on: bool) {
+        if self.asks.lifted.get() == on {
+            return;
+        }
+        if on {
+            // One that closed in a hurry may have left it at nothing.
+            self.asks.usual.set(refusal().filter(|time| *time > 0).or(self.asks.usual.get()).or(Some(200_000)));
+        }
+        if refuse_for(if on { 0 } else { self.asks.usual.get().unwrap_or(200_000) }) {
+            self.asks.lifted.set(on);
+        }
+    }
+
+    /// Nobody takes the user out of a game, or of anything else that has the whole screen, unless Windows allows it.
+    pub(super) fn weigh_front(&self) {
+        self.let_them_ask(!is_busy());
+    }
+
+    /// Another window is in front, which may take the whole screen in a moment.
+    pub(super) fn weigh_front_soon(&self) {
+        self.weigh_front();
+        unsafe { SetTimer(Some(self.hwnd), TIMER_WEIGH, SETTLED, None) };
+    }
+
+    /// The order of the windows has changed. If it is because the program of one has put it over the others, it comes.
+    pub(super) fn look_at_order(&self) {
+        if self.stage.is_shown() || self.has_shelf() {
+            unsafe { SetTimer(Some(self.hwnd), TIMER_ORDERED, 120, None) };
+            return;
+        }
+        let now = order_now();
+        let before = self.asks.order.replace(now.iter().map(|s| s.id).collect());
+        // Anything that RustWin has moved since the last look may be the reason.
+        let since = self.asks.when.replace(Some(Instant::now())).map_or(OWN, |when| when.elapsed().max(OWN));
+        let front = id(root(unsafe { GetForegroundWindow() }));
+        if let Some(asks) = raised(&before, &now).filter(|asks| *asks != front && !moved_by_us(since)) {
+            self.come(asks, "is put over the others");
+        }
+    }
+
+    /// Goes to a window that its program wants in front.
+    pub(super) fn come(&self, owner: Id, why: &str) {
+        let busy = is_busy();
+        log!("{} {why}{}", program_of(owner), if busy { ", but something has the whole screen" } else { "" });
+        if !busy {
+            tasks::focus(hwnd(owner));
+        }
+    }
+
+    /// A window blinks. It is only written down, once for each time.
+    pub(super) fn on_blink(&self, window: HWND) {
+        let owner = id(root(window));
+        let again = self.asks.blinked.get().is_some_and(|(id, when)| id == owner && when.elapsed() < Duration::from_secs(60));
+        if !again {
+            log!("{} blinks", program_of(owner));
+            self.asks.blinked.set(Some((owner, Instant::now())));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn now(list: &[Id]) -> Vec<Seen> {
+        list.iter().map(|id| Seen { id: *id, over_all: false, minimized: false }).collect()
+    }
+
+    #[test]
+    fn one_that_goes_over_the_others_is_noticed() {
+        assert_eq!(raised(&[1, 2, 3], &now(&[3, 1, 2])), Some(3));
+        assert_eq!(raised(&[1, 2, 3], &now(&[1, 2, 3])), None);
+        // A new one is for who looks at those that open.
+        assert_eq!(raised(&[1, 2], &now(&[9, 1, 2])), None);
+    }
+
+    #[test]
+    fn being_the_first_because_another_has_gone_is_not_asking() {
+        assert_eq!(raised(&[1, 2, 3], &now(&[2, 3])), None);
+        // One that is minimized goes to the end.
+        let mut after = now(&[2, 3, 1]);
+        after[2].minimized = true;
+        assert_eq!(raised(&[1, 2, 3], &after), None);
+    }
+
+    #[test]
+    fn those_always_over_all_do_not_hide_it() {
+        let mut after = now(&[7, 3, 1, 2]);
+        after[0].over_all = true;
+        assert_eq!(raised(&[7, 1, 2, 3], &after), Some(3));
+        // Or it has just become one of them.
+        after[1].over_all = true;
+        assert_eq!(raised(&[7, 1, 2, 3], &now(&[7, 1, 2, 3])), None);
+        let mut alone = now(&[3, 1, 2]);
+        alone[0].over_all = true;
+        assert_eq!(raised(&[1, 2, 3], &alone), Some(3));
+    }
+}

@@ -26,16 +26,22 @@ pub struct Model {
     pub spaces: Vec<u32>,
     pub current: usize,
     pub windows: HashMap<Id, Placed>,
+    /// Whether the windows kept apart are on screen, over those of the current space.
+    #[serde(skip)]
+    pub drawer: bool,
 }
 
 impl Default for Model {
     fn default() -> Self {
-        Self { spaces: vec![1], current: 0, windows: HashMap::new() }
+        Self { spaces: vec![1], current: 0, windows: HashMap::new(), drawer: false }
     }
 }
 
 /// More would not fit in the overview.
-pub const MOST: usize = 9;
+pub const MOST: usize = 10;
+
+/// The name of the space of the windows kept apart in tiling mode, which is not one of the others.
+pub const DRAWER: u32 = 0;
 
 impl Model {
     /// What was saved, if it makes sense.
@@ -44,7 +50,7 @@ impl Model {
         model.spaces.dedup();
         model.spaces.truncate(MOST);
         let names = model.spaces.clone();
-        model.windows.retain(|_, w| names.contains(&w.space));
+        model.windows.retain(|_, w| names.contains(&w.space) || w.space == DRAWER);
         (model.current < model.spaces.len()).then_some(model)
     }
 
@@ -64,11 +70,26 @@ impl Model {
 
     pub fn index_of(&self, id: Id) -> Option<usize> {
         let space = self.windows.get(&id)?.space;
+        if space == DRAWER {
+            return self.drawer.then_some(self.current);
+        }
         self.spaces.iter().position(|s| *s == space)
     }
 
     pub fn is_here(&self, id: Id) -> bool {
-        self.index_of(id).is_none_or(|i| i == self.current)
+        self.windows.get(&id).is_none_or(|w| self.shows(w.space))
+    }
+
+    /// Whether the windows of a space are on screen, by its name.
+    pub fn shows(&self, space: u32) -> bool {
+        if space == DRAWER { self.drawer } else { self.spaces[self.current] == space }
+    }
+
+    /// Puts a window with those kept apart.
+    pub fn keep_apart(&mut self, id: Id) {
+        if let Some(window) = self.windows.get_mut(&id) {
+            window.space = DRAWER;
+        }
     }
 
     /// A new space at the end. Returns its place.
@@ -166,6 +187,21 @@ mod tests {
         assert_eq!(Model::read(&m.write()), Some(m));
         assert_eq!(Model::read(r#"{"spaces":[1],"current":4,"windows":{}}"#), None);
         assert_eq!(Model::read("nonsense"), None);
+    }
+
+    #[test]
+    fn those_kept_apart_are_in_no_space_until_they_are_called() {
+        let mut m = model();
+        m.keep_apart(11);
+        assert_eq!((m.is_here(11), m.index_of(11)), (false, None));
+        m.drawer = true;
+        m.current = 2;
+        assert_eq!((m.is_here(11), m.index_of(11), m.is_here(10)), (true, Some(2), false));
+        // They are not lost when RustWin starts again, and then nobody has called them.
+        let again = Model::read(&m.write()).unwrap();
+        assert_eq!((again.drawer, again.windows.len()), (false, 3));
+        m.send(11, 0);
+        assert_eq!(m.index_of(11), Some(0));
     }
 
     #[test]

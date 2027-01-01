@@ -6,9 +6,10 @@ use crate::arrange::arrange;
 use crate::corners;
 use crate::model::{Id, MOST, Model};
 use crate::resting;
-use crate::sheet::{Card, Look, Pose, Poses, Sheet, Small};
+use crate::ring::Look;
+use crate::sheet::{Card, Pose, Poses, Sheet, Small};
 use crate::side::{Badge, icon_size, icons_at, shadow_of};
-use crate::windows_now::{has_painted, hwnd as window, id, loose, parts_of, rect_of, unpack};
+use crate::windows_now::{has_painted, hwnd as window, id, is_pressed, loose, parts_of, rect_of, unpack};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -25,12 +26,12 @@ use rustwin_core::theme::{self, Color, Theme};
 use rustwin_core::thumbnail::Thumbnail;
 use rustwin_core::ui::{Fonts, inset};
 use rustwin_core::win::*;
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::DwmFlush;
 use windows::Win32::Graphics::Gdi::{BLACK_BRUSH, GetStockObject, FillRect, HBRUSH, HDC};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::{PCWSTR, Result, w};
+use windows::core::{Error, PCWSTR, Result, w};
 
 const BACK: PCWSTR = w!("RustWin.Spaces.Back");
 const GLASS: PCWSTR = w!("RustWin.Spaces.Glass");
@@ -38,10 +39,15 @@ const GLASS: PCWSTR = w!("RustWin.Spaces.Glass");
 /// In device-independent pixels.
 const TILE: f32 = 92.0;
 const LABEL: f32 = 28.0;
+const BETWEEN_TILES: f32 = 16.0;
 const TOP: f32 = 14.0;
 const CAPTION: f32 = 34.0;
 /// Between a space and the next one while they slide.
 const BETWEEN: f32 = 48.0;
+/// How far under the row of spaces a window that is being taken somewhere has to go for the row to leave, and how far it is
+/// in its true size again.
+const SHELF_LEAVES: f32 = 46.0;
+const SHELF_ENDS: f32 = 150.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Mode {
@@ -56,6 +62,8 @@ pub enum Mode {
     Shifting,
     /// What to put beside a window that has just taken a side.
     Beside,
+    /// Only the row of spaces, for a window that the user takes to the top of the screen.
+    Shelf,
 }
 
 impl Mode {
@@ -73,10 +81,12 @@ impl Mode {
     pub fn makes_wait(self, order: SpacesOrder, ending: bool) -> bool {
         use SpacesOrder::*;
         match order {
-            Overview => self.is_passing(),
-            Desktop | Aside | PutAway | Bring => false,
+            Overview => self.is_passing() || self == Self::Shelf,
+            Desktop | Aside | PutAway | Bring | Row => false,
             // The movement goes on to another space.
             _ if self == Self::Sliding && (matches!(order, Previous | Next) || order.space().is_some()) => false,
+            // Until the user lets the window go.
+            _ if self == Self::Shelf => true,
             _ => self.is_open() && ending,
         }
     }
@@ -91,6 +101,16 @@ impl Mode {
     pub fn lets_come(self, from_this_space: bool) -> bool {
         self.takes_turns() && from_this_space || matches!(self, Self::Hidden | Self::Sliding) && !from_this_space
     }
+}
+
+/// The space that comes while the user holds a window over the button to add one. It is only there for them to see it: it
+/// stays if they let go of the window in it, and goes back to the button if not.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum Guest {
+    #[default]
+    None,
+    Comes,
+    Goes,
 }
 
 /// Something under the mouse.
@@ -113,6 +133,8 @@ pub enum Choice {
     /// Take a window to a space. One past the last asks for a new one.
     Send(Id, usize),
     Close(Id),
+    /// Not a choice yet: the user holds a window over a space, or over none of them.
+    Over(Id, Option<usize>),
     /// Put a window in the free side.
     Beside(Id),
     Leave,
@@ -171,6 +193,10 @@ struct Item {
     flat: bool,
     /// The one in the row of spaces.
     small: Option<SmallPicture>,
+    /// Where that one is, as if it was as large as the window, and where it goes.
+    small_now: RectF,
+    small_goal: RectF,
+    small_sides: [Spring; 4],
 }
 
 struct View {
@@ -225,6 +251,8 @@ pub struct Stage {
     count: Cell<usize>,
     /// How many of them have their place in the row at the top. It has a fraction while a new one comes.
     grown: Cell<Spring>,
+    /// The last of them, when it is not a space yet.
+    guest: Cell<Guest>,
     /// How much of the overview is there, from 0 to 1.
     open: Cell<f32>,
     clock: Clock,
@@ -250,6 +278,14 @@ pub struct Stage {
     opening: Cell<Spring>,
     /// The free side, in `Mode::Beside`.
     free: Cell<RectF>,
+    /// In `Mode::Shelf`, the monitor with the row of spaces, and whether the row has to be there.
+    shelf_on: Cell<usize>,
+    row: Cell<bool>,
+    /// Whether the mouse goes through to what is behind.
+    lets: Cell<Option<bool>>,
+    /// On what of the row the button went down, and what has been clicked and nobody has attended yet.
+    press: Cell<Option<Spot>>,
+    click: Cell<Option<Spot>>,
     listener: Box<dyn Fn(Choice)>,
     seats: RefCell<Option<AskSeat>>,
     /// How many times something has begun to move, or has taken another way.
@@ -261,6 +297,8 @@ pub struct Stage {
     /// The pictures of the last change in stage mode. Making them again takes longer than anything else, and the user would
     /// wait for it each time.
     rested: RefCell<Vec<Item>>,
+    /// The window with a line around it while they change places.
+    line: Cell<Option<(Id, Look)>>,
 }
 
 impl Stage {
@@ -284,6 +322,7 @@ impl Stage {
             goal: Cell::default(),
             count: Cell::new(1),
             grown: Cell::new(Spring::at(1.0)),
+            guest: Cell::default(),
             open: Cell::default(),
             clock: Clock::default(),
             bar: Cell::default(),
@@ -299,12 +338,18 @@ impl Stage {
             landed: RefCell::default(),
             opening: Cell::default(),
             free: Cell::default(),
+            shelf_on: Cell::default(),
+            row: Cell::default(),
+            lets: Cell::default(),
+            press: Cell::default(),
+            click: Cell::default(),
             listener,
             seats: RefCell::default(),
             turns: Cell::default(),
             fading: Cell::default(),
             given: Cell::default(),
             rested: RefCell::default(),
+            line: Cell::default(),
         });
         unsafe { SetWindowLongPtrW(glass, GWLP_USERDATA, Rc::as_ptr(&stage) as isize) };
         Ok(stage)
@@ -483,7 +528,7 @@ impl Stage {
                 (Some(sheet), Some(Item { picture: Picture::Card(mut card), small: old, home: was, shadow: had, .. })) => {
                     sheet.put_back(&mut card, space.map(|_| monitor));
                     is_bare = was != home || had != shadow;
-                    small = old.filter(|_| was == home);
+                    small = old;
                     Some(Picture::Card(card))
                 }
                 (Some(sheet), _) => sheet.add(part, cut, space.map(|_| monitor), None).ok().map(Picture::Card),
@@ -516,6 +561,9 @@ impl Stage {
                 shadow,
                 flat: resting::is_zoomed(part),
                 small,
+                small_now: home,
+                small_goal: home,
+                small_sides: Default::default(),
             });
         }
         #[cfg(debug_assertions)]
@@ -553,7 +601,7 @@ impl Stage {
             self.titles.replace(known.iter().map(|(id, _)| (*id, window_text(window(*id)))).collect());
         }
         self.items.replace(items);
-        self.count.set(model.spaces.len());
+        self.count.set(model.spaces.len() + usize::from(self.guest.get() != Guest::None));
         before
     }
 
@@ -599,6 +647,9 @@ impl Stage {
     /// While windows change places by themselves the real ones are already there, behind, and the user does not have to wait
     /// for the end to use them.
     fn let_through(&self, on: bool) {
+        if self.lets.replace(Some(on)) == Some(on) {
+            return;
+        }
         for hwnd in [self.back, self.glass] {
             fade::let_through(hwnd, on);
         }
@@ -638,6 +689,14 @@ impl Stage {
             self.at.set(Spring::at(model.current as f32));
             self.mode.set(Mode::Sliding);
             self.open.set(0.0);
+            self.cover();
+        } else if self.mode.get() == Mode::Shelf {
+            // The row stays over everything while the spaces go by.
+            let before = self.items.take();
+            self.collect(model, true, None, before, |_| true);
+            self.show_those(&seen);
+            self.at.set(Spring::at(model.current as f32));
+            self.mode.set(Mode::Sliding);
             self.cover();
         }
         self.come_back();
@@ -809,6 +868,7 @@ impl Stage {
     /// `poses` are those of the windows that are at the side in stage mode, and `badges` the icons of their sets.
     pub fn overview(&self, model: &Model, poses: &Poses, badges: &[Badge]) -> Result<()> {
         self.prepare()?;
+        self.guest.set(Guest::None);
         self.collect(model, true, None, Vec::new(), |_| true);
         self.rest(poses, true);
         self.dress(badges, true);
@@ -866,6 +926,9 @@ impl Stage {
     /// Takes the windows back to their places, in the space where it is going. `front` is the one that will be in use, and
     /// `poses` are those of the windows that go to the side in stage mode, with the icons of their sets.
     pub fn leave(&self, to: usize, front: Option<Id>, poses: &Poses, badges: &[Badge]) {
+        if self.guest.get() != Guest::None {
+            self.guest.set(Guest::Goes);
+        }
         self.dress(badges, false);
         self.crown(to, front);
         self.goal.set(to as f32);
@@ -901,8 +964,258 @@ impl Stage {
         }
     }
 
-    /// The model changed while the overview is on screen.
-    pub fn follow(&self, model: &Model) {
+    /// Puts only the row of spaces at the top of the monitor where the mouse is. If the user has a window, a picture of it
+    /// takes its place and goes on with the mouse: the real one can go when this returns.
+    pub fn shelf(&self, model: &Model, held: Option<Id>, mouse: POINT) -> Result<()> {
+        self.prepare()?;
+        if !self.has_sheet() {
+            return Err(Error::empty());
+        }
+        self.guest.set(Guest::None);
+        self.collect(model, true, None, Vec::new(), |_| true);
+        let whole = self.whole.get();
+        let (x, y) = ((mouse.x - whole.left) as f32, (mouse.y - whole.top) as f32);
+        let part = |at: f32, from: f32, to: f32| ((at - from) / (to - from).max(1.0)).clamp(0.0, 1.0);
+        let taken = |held: Id| {
+            let home = self.items.borrow().iter().find(|i| i.owner == held && i.part == window(held)).map(|i| i.home)?;
+            let grip = (part(x, home.left, home.right), part(y, home.top, home.bottom));
+            Some(Drag { window: held, from: (x, y), moved: true, grip, size: Spring::at(1.0), full: 1.0 })
+        };
+        let drag = held.map(|held| taken(held).ok_or_else(Error::empty)).transpose()?;
+        self.at.set(Spring::at(model.current as f32));
+        self.goal.set(model.current as f32);
+        self.grown.set(Spring::at(model.spaces.len() as f32));
+        self.open.set(0.0);
+        self.opening.set(Spring::default());
+        self.hover.set(None);
+        self.selected.set(None);
+        self.pointer.set((x, y));
+        self.drag.set(drag);
+        self.press.take();
+        self.click.take();
+        self.shelf_on.set(self.monitor_at(x, y));
+        self.row.set(true);
+        self.mode.set(Mode::Shelf);
+        self.draw_over(true);
+        self.show_only(held);
+        if let Some(drag) = drag {
+            self.lift(drag.window);
+            self.hold(&drag);
+        }
+        self.place_pictures();
+        self.paint();
+        self.let_through(false);
+        self.raise(false);
+        // Until it is really on screen.
+        for _ in 0..2 {
+            let _ = unsafe { DwmFlush() };
+        }
+        self.clock.wake();
+        Ok(())
+    }
+
+    /// Whether the row of spaces is over the windows that go by, and not under them as in the overview.
+    fn draw_over(&self, windows: bool) {
+        if let Some(sheet) = self.view.borrow().as_ref().and_then(|v| v.sheet.as_ref()) {
+            sheet.draw_over(windows);
+        }
+    }
+
+    /// Every other window is on screen, and only the small ones of the row are seen here.
+    fn show_only(&self, held: Option<Id>) {
+        self.show_those(|id| held == Some(id));
+    }
+
+    fn show_those(&self, seen: impl Fn(Id) -> bool) {
+        for item in self.items.borrow().iter() {
+            if let Picture::Card(card) = &item.picture {
+                card.show(seen(item.owner));
+            }
+        }
+    }
+
+    /// Whether the row of spaces is still wanted after going from one to another with it.
+    pub fn keeps_row(&self) -> bool {
+        self.mode.get() == Mode::Sliding && self.row.get()
+    }
+
+    /// The real windows of the new space are in their place, and only the row is left of all the rest.
+    pub fn leave_only_row(&self) {
+        const STEPS: i32 = 6;
+        let _ = unsafe { ShowWindow(self.back, SW_HIDE) };
+        // Until it has really gone: it is black.
+        let _ = unsafe { DwmFlush() };
+        let fade = |much: f32| {
+            if let Some(sheet) = self.view.borrow().as_ref().and_then(|v| v.sheet.as_ref()) {
+                sheet.fade_windows(much);
+                sheet.commit();
+            }
+        };
+        // Windows 10 fades each picture on its own, and the desktop would be seen through the windows.
+        for step in 1..=if is_windows_11() { STEPS } else { 0 } {
+            fade(1.0 - step as f32 / STEPS as f32);
+            let _ = unsafe { DwmFlush() };
+            if is_pressed() {
+                // The user is already going to another one.
+                break;
+            }
+        }
+        self.show_only(None);
+        if let Some(sheet) = self.view.borrow_mut().as_mut().and_then(|v| v.sheet.as_mut()) {
+            sheet.leave_desktop();
+        }
+        fade(1.0);
+        self.mode.set(Mode::Shelf);
+        self.place_pictures();
+        self.paint();
+    }
+
+    /// While the spaces go by under the row, the mouse is still for it, until it leaves.
+    fn tend_row(&self) {
+        if self.keeps_row() {
+            let (_, over) = self.look_at_row(rustwin_core::win::cursor());
+            if !over {
+                self.row.set(false);
+            }
+        }
+    }
+
+    /// Whether the row of spaces is there with the mouse free.
+    fn takes_clicks(&self) -> bool {
+        self.mode.get() == Mode::Shelf || self.keeps_row()
+    }
+
+    /// What the user has clicked in the row since the last time. It is what Windows says, and not how the button is now: it
+    /// may have gone down and up while something else was being done.
+    pub fn take_click(&self) -> Option<Spot> {
+        self.click.take()
+    }
+
+    /// The model has another number of spaces than the row.
+    pub fn is_behind(&self, model: &Model) -> bool {
+        self.guest.get() == Guest::None && self.count.get() != model.spaces.len()
+    }
+
+    /// Goes on while `each`, which is asked before every frame, says so.
+    pub fn run_shelf(&self, each: impl Fn() -> bool) {
+        if self.running.replace(true) {
+            return;
+        }
+        while each() && self.mode.get() == Mode::Shelf {
+            let _ = self.step() | self.deliver() | self.let_go();
+            self.keep_up();
+            self.place_pictures();
+            self.paint();
+            if !pump() {
+                break;
+            }
+        }
+        self.running.set(false);
+    }
+
+    /// The mouse goes on with the window. The row leaves when they go away from it, and comes back with them.
+    pub fn take_to(&self, mouse: POINT) {
+        let whole = self.whole.get();
+        let (x, y) = ((mouse.x - whole.left) as f32, (mouse.y - whole.top) as f32);
+        self.pointer.set((x, y));
+        let m = self.shelf_on.get();
+        let more = if self.row.get() { SHELF_LEAVES } else { 0.0 } * self.scale_of(m);
+        self.show_row(self.monitor_at(x, y) == m && y < self.strip_bottom(m) + more);
+        if let Some(drag) = self.drag.get() {
+            self.hold_over(drag.window, x, y);
+        }
+    }
+
+    /// The mouse has no window. Returns what it has under it in the row, and whether it is over the row at all: out of it, it is
+    /// for the real windows.
+    pub fn look_at_row(&self, mouse: POINT) -> (Option<Spot>, bool) {
+        let whole = self.whole.get();
+        let (x, y) = ((mouse.x - whole.left) as f32, (mouse.y - whole.top) as f32);
+        self.pointer.set((x, y));
+        let m = self.shelf_on.get();
+        let over = self.monitor_at(x, y) == m && y < self.strip_bottom(m);
+        let spot = self.hit_space(x, y).filter(|_| over && self.row.get());
+        self.hover.set(spot);
+        self.let_through(!over);
+        (spot, over)
+    }
+
+    pub fn show_row(&self, on: bool) {
+        self.row.set(on);
+        self.clock.wake();
+    }
+
+    /// The window is in its true size, and nothing else is seen.
+    pub fn is_out_of_shelf(&self) -> bool {
+        let whole_size = self.drag.get().is_some_and(|d| (d.size.value - d.full).abs() < 0.004);
+        !self.row.get() && self.is_row_away() && whole_size
+    }
+
+    pub fn is_row_away(&self) -> bool {
+        self.open.get() < 0.01
+    }
+
+    /// The space where the window would go if the user let it go now.
+    pub fn space_under(&self) -> Option<usize> {
+        let (x, y) = self.pointer.get();
+        self.space_of(self.hit_space(x, y))
+    }
+
+    pub fn drop_from_hand(&self, space: usize) {
+        if let Some(drag) = self.drag.take() {
+            self.hover.set(None);
+            self.drop_in(drag.window, space);
+            self.clock.wake();
+        }
+    }
+
+    /// Nothing is on its way into the row, nor moves in it.
+    pub fn is_row_still(&self) -> bool {
+        let still = |i: &Item| i.small_now == i.small_goal;
+        self.dropped.get().is_none() && self.landed.borrow().is_none() && self.grown.get().value == self.count.get() as f32 && self.items.borrow().iter().all(still)
+    }
+
+    /// Where the window would be seen in its true size, on screen.
+    pub fn place_in_hand(&self) -> Option<RECT> {
+        let (drag, (x, y), whole) = (self.drag.get()?, self.pointer.get(), self.whole.get());
+        let home = self.items.borrow().iter().find(|i| i.owner == drag.window && i.part == window(drag.window)).map(|i| i.home)?;
+        let (w, h) = (home.right - home.left, home.bottom - home.top);
+        let (left, top) = ((x - drag.grip.0 * w).round() as i32 + whole.left, (y - drag.grip.1 * h).round() as i32 + whole.top);
+        Some(RECT { left, top, right: left + w.round() as i32, bottom: top + h.round() as i32 })
+    }
+
+    /// The window goes back to the screen, where it will be seen at `r`, and the row leaves.
+    pub fn take_back(&self, id: Id, r: &RECT) {
+        self.drag.set(None);
+        self.hover.set(None);
+        let r = self.local(r);
+        let mut items = self.items.borrow_mut();
+        let Some(home) = items.iter().find(|i| i.owner == id && i.part == window(id)).map(|i| i.home) else { return };
+        for item in items.iter_mut().filter(|i| i.owner == id) {
+            item.goal = laid(&item.home, &home, (r.left, r.top), (r.right - r.left) / (home.right - home.left).max(1.0));
+        }
+        drop(items);
+        self.show_row(false);
+    }
+
+    /// Whether it is already there.
+    pub fn is_back(&self, id: Id) -> bool {
+        self.is_row_away() && self.items.borrow().iter().filter(|i| i.owner == id).all(|i| i.shown == i.goal)
+    }
+
+    /// Whether the row of spaces of a monitor is on screen.
+    fn has_row(&self, monitor: usize) -> bool {
+        match self.mode.get() {
+            Mode::Overview | Mode::Leaving => true,
+            Mode::Shelf => monitor == self.shelf_on.get(),
+            Mode::Sliding => self.open.get() > 0.0 && monitor == self.shelf_on.get(),
+            _ => false,
+        }
+    }
+
+    /// The model changed while the overview is on screen. `places` are those of the windows that have another one because of
+    /// it, and the small ones are seen going there.
+    pub fn follow(&self, model: &Model, places: &[(Id, RECT)]) {
         let before = self.items.take();
         let kept: Vec<Moving> = before.iter().map(Item::moving).collect();
         self.collect(model, true, None, before, |_| true);
@@ -910,7 +1223,16 @@ impl Stage {
             // From where it was seen, if it was, and without stopping.
             if let Some(k) = kept.iter().find(|k| k.part == item.part) {
                 (item.shown, item.sides, item.icons) = (k.shown, k.sides, k.icons);
+                (item.small_now, item.small_sides) = k.small;
             }
+            if let Some((_, place)) = places.iter().find(|(id, _)| item.part == window(*id)) {
+                item.place = *place;
+                item.home = self.local(&pictured(item.part, place, &item.seen, item.size, true).0);
+                item.small_goal = item.home;
+            }
+        }
+        if self.mode.get() == Mode::Shelf {
+            self.show_only(None);
         }
         self.goal.set(model.current as f32);
         self.at.set(Spring::at(self.at.get().value.clamp(0.0, model.spaces.len() as f32 - 1.0)));
@@ -994,6 +1316,7 @@ impl Stage {
                 worst = worst.max(last.elapsed().as_millis());
                 last = Instant::now();
             }
+            self.tend_row();
             let moving = self.step() | self.deliver() | self.let_go();
             self.keep_up();
             self.place_pictures();
@@ -1041,7 +1364,7 @@ impl Stage {
         let sheet = view.as_ref().and_then(|v| v.sheet.as_ref());
         for item in self.items.borrow_mut().iter_mut() {
             let (now, zoomed) = (rect_of(item.part), resting::is_zoomed(item.part));
-            item.resizes |= self.mode.get() == Mode::Shifting && (width(&now), height(&now)) != (width(&item.seen), height(&item.seen));
+            item.resizes |= matches!(self.mode.get(), Mode::Shifting | Mode::Overview | Mode::Shelf) && (width(&now), height(&now)) != (width(&item.seen), height(&item.seen));
             // Windows 11 cuts the others always in the same way.
             if is_windows_11() && !item.held && !zoomed && !item.resizes {
                 continue;
@@ -1064,6 +1387,11 @@ impl Stage {
                 log!("picture: {e}");
                 continue;
             }
+            if let (Some(SmallPicture::Sheet(small)), Some(sheet)) = (&mut item.small, sheet)
+                && let Err(e) = small.renew(sheet, item.part, cut)
+            {
+                log!("picture in the row: {e}");
+            }
             (item.size, item.cut) = (size, cut);
             item.home = self.local(&home);
             match self.mode.get() {
@@ -1081,19 +1409,23 @@ impl Stage {
         let mut at = self.at.get();
         at.go(self.goal.get(), elapsed, 14.0, 0.0005);
         self.at.set(at);
-        let wanted = if matches!(self.mode.get(), Mode::Overview | Mode::Beside) { 1.0 } else { 0.0 };
+        let wanted = if matches!(self.mode.get(), Mode::Overview | Mode::Beside) || matches!(self.mode.get(), Mode::Shelf | Mode::Sliding) && self.row.get() { 1.0 } else { 0.0 };
         let mut opening = self.opening.get().resume(self.open.get());
         opening.go(wanted, elapsed, SOFT, 0.002);
         self.opening.set(opening);
         self.open.set(opening.value);
-        let count = self.count.get() as f32;
+        let goes = self.guest.get() == Guest::Goes;
+        let count = self.count.get() as f32 - if goes { 1.0 } else { 0.0 };
         let mut grown = self.grown.get();
-        if grown.value > count {
+        if grown.value > count && !goes {
             // One has gone.
             grown = Spring::at(count);
         }
         grown.go(count, elapsed, SOFT, 0.002);
         self.grown.set(grown);
+        if goes && grown == Spring::at(count) {
+            self.forget_guest();
+        }
         let mut moving = at != Spring::at(self.goal.get()) || opening != Spring::at(wanted) || grown != Spring::at(count);
         let drag = self.drag.get().filter(|d| d.moved);
         if let Some(mut drag) = drag {
@@ -1110,26 +1442,19 @@ impl Stage {
             item.used.go(used, elapsed, SOFT, 0.004);
             moving |= item.used != Spring::at(used);
             if drag.is_some_and(|d| d.window == item.owner) {
+                // It is not in the row, and will be at once where it is left.
+                (item.small_now, item.small_sides) = (item.small_goal, Default::default());
                 continue;
             }
-            let all = [
-                (&mut item.shown.left, item.goal.left),
-                (&mut item.shown.top, item.goal.top),
-                (&mut item.shown.right, item.goal.right),
-                (&mut item.shown.bottom, item.goal.bottom),
-            ];
-            for ((now, goal), side) in all.into_iter().zip(&mut item.sides) {
-                *side = side.resume(*now);
-                side.go(goal, elapsed, SOFT, 0.3);
-                *now = side.value;
-                moving |= *side != Spring::at(goal);
-            }
+            let goal = item.goal;
+            moving |= approach(&mut item.shown, &goal, &mut item.sides, elapsed);
             for (pose, goal) in item.pose.iter_mut().zip(item.pose_goal) {
                 pose.go(goal, elapsed, SOFT, 0.002);
                 moving |= *pose != Spring::at(goal);
             }
             item.icons.go(item.icons_goal, elapsed, SOFT, 0.004);
             moving |= item.icons != Spring::at(item.icons_goal);
+            moving |= item.small.is_some() && item.move_small(elapsed);
         }
         self.clock.keep(moving);
         moving
@@ -1144,6 +1469,11 @@ impl Stage {
             return tile;
         }
         let near = self.strip_bottom(monitor);
+        if self.mode.get() == Mode::Shelf {
+            let far = ((self.pointer.get().1 - near) / (SHELF_ENDS * self.scale_of(monitor))).clamp(0.0, 1.0);
+            let least = (tile * 1.8).min(drag.full);
+            return least + (drag.full - least) * far * far * (3.0 - 2.0 * far);
+        }
         let top = self.items.borrow().iter().find(|i| i.owner == drag.window && i.part == window(i.owner)).map_or(near, |i| i.goal.top);
         let far = ((self.pointer.get().1 - near) / (top.max(near + 1.0) - near)).clamp(0.0, 1.0);
         let least = (tile * 1.8).min(drag.full);
@@ -1157,7 +1487,10 @@ impl Stage {
         let mut items = self.items.borrow_mut();
         let Some(home) = items.iter().find(|i| i.owner == drag.window && i.part == window(drag.window)).map(|i| i.home) else { return };
         let size = drag.size.value;
-        let (left, top) = (x - drag.grip.0 * (home.right - home.left) * size, y - drag.grip.1 * (home.bottom - home.top) * size);
+        // One that comes from the screen is held by its title, and would hang from the mouse when it is small.
+        let middle = if self.mode.get() == Mode::Shelf { ((1.0 - size) / 0.7).clamp(0.0, 1.0) } else { 0.0 };
+        let grip = |at: f32| at + (0.5 - at) * middle;
+        let (left, top) = (x - grip(drag.grip.0) * (home.right - home.left) * size, y - grip(drag.grip.1) * (home.bottom - home.top) * size);
         for item in items.iter_mut().filter(|i| i.owner == drag.window) {
             item.shown = laid(&item.home, &home, (left, top), size);
         }
@@ -1168,13 +1501,14 @@ impl Stage {
     /// It stays on its monitor, so it always goes to the row of that one.
     fn drop_in(&self, id: Id, space: usize) {
         for item in self.items.borrow_mut().iter_mut().filter(|i| i.owner == id) {
-            let (tiles, plus) = self.tiles(item.monitor);
+            // Where they will be when they stop: a new one may be still growing.
+            let (tiles, plus) = self.tiles_when(item.monitor, self.count.get() as f32);
             // A space that does not exist yet begins in the middle of its button.
             let corner = tiles.get(space).map(|t| (t.left, t.top)).unwrap_or_else(|| {
                 let wide = tiles.first().map_or(plus.right - plus.left, |t| t.right - t.left);
                 ((plus.left + plus.right - wide) / 2.0, plus.top)
             });
-            let r = self.on_tile(item.monitor, &item.home);
+            let r = self.on_tile(item.monitor, &item.small_goal);
             item.goal = RectF { left: corner.0 + r.left, top: corner.1 + r.top, right: corner.0 + r.right, bottom: corner.1 + r.bottom };
         }
         self.dropped.set(Some((id, space)));
@@ -1183,7 +1517,11 @@ impl Stage {
 
     /// The window that is still on its way into a space, and the space. It is not any more.
     pub fn take_dropped(&self) -> Option<(Id, usize)> {
-        self.dropped.take()
+        let dropped = self.dropped.take();
+        if dropped.is_some() {
+            self.accept_guest();
+        }
+        dropped
     }
 
     /// Once the window is in its place, it really goes to that space. Returns whether it has just happened.
@@ -1197,6 +1535,7 @@ impl Stage {
         let (there, others) = self.items.take().into_iter().partition(|i| i.owner == id);
         self.items.replace(others);
         self.landed.replace(Some((there, Instant::now(), space)));
+        self.accept_guest();
         (self.listener)(Choice::Send(id, space));
         true
     }
@@ -1234,19 +1573,24 @@ impl Stage {
 
     /// Where the picture of each space goes in the row at the top of a monitor, and the button to add one.
     fn tiles(&self, monitor: usize) -> (Vec<RectF>, RectF) {
+        self.tiles_when(monitor, self.grown.get().value)
+    }
+
+    /// The same when so many of them have their place.
+    fn tiles_when(&self, monitor: usize, grown: f32) -> (Vec<RectF>, RectF) {
         let list = self.monitors.borrow();
         let Some(own) = list.get(monitor) else { return Default::default() };
         let (s, whole) = (own.scale, self.local(&own.rect));
-        let (w, h) = tile_size(own);
-        let (gap, plus) = (16.0 * s, h * 0.6);
+        let (w, h) = tile_size(own, self.count.get());
+        let (gap, plus) = (BETWEEN_TILES * s, h * 0.6);
         let top = (self.strip_top(monitor) - (1.0 - self.open.get()) * (TILE + LABEL + TOP + 60.0) * s).round();
-        row(self.count.get(), self.grown.get().value, (whole.left + whole.right) / 2.0, top, (w, h), gap, plus)
+        row(self.count.get(), grown, (whole.left + whole.right) / 2.0, top, (w, h), gap, plus)
     }
 
     /// The corner of the picture of a space as if it had all its size already. What is in it does not grow: the picture
     /// opens around it.
     fn corner(&self, monitor: usize, tile: &RectF) -> (f32, f32) {
-        let (w, h) = self.monitors.borrow().get(monitor).map_or((0.0, 0.0), tile_size);
+        let (w, h) = self.monitors.borrow().get(monitor).map_or((0.0, 0.0), |m| tile_size(m, self.count.get()));
         ((tile.left + tile.right - w) / 2.0, (tile.top + tile.bottom - h) / 2.0)
     }
 
@@ -1258,7 +1602,7 @@ impl Stage {
     /// How much smaller the picture of a space is.
     fn tile_scale(&self, monitor: usize) -> f32 {
         let list = self.monitors.borrow();
-        list.get(monitor).map_or(0.1, |m| (TILE * m.scale).round() / height(&m.rect) as f32)
+        list.get(monitor).map_or(0.1, |m| tile_size(m, self.count.get()).1 / height(&m.rect) as f32)
     }
 
     /// Where something of a monitor is on the picture of its space.
@@ -1293,6 +1637,8 @@ impl Stage {
             if let Some(SmallPicture::Sheet(small)) = &item.small {
                 // It is not there while the user has it.
                 small.show(!held && !dropped);
+                let r = self.on_tile(item.monitor, &item.small_now);
+                small.place(&r, bend(item, &r));
             }
             let held = held || dropped;
             let opacity = match () {
@@ -1313,7 +1659,7 @@ impl Stage {
             }
             // On the sheet they go with the picture of their space.
             if let (Some(SmallPicture::Plain(small)), Some(tile)) = (&item.small, item.space.and_then(|s| rows[item.monitor].get(s))) {
-                let place = self.on_tile(item.monitor, &item.home);
+                let place = self.on_tile(item.monitor, &item.small_now);
                 let (x, y) = self.corner(item.monitor, tile);
                 let place = RectF { left: place.left + x, top: place.top + y, right: place.right + x, bottom: place.bottom + y };
                 small.show_within(place, *tile, item.size, if open > 0.02 { 1.0 } else { 0.0 });
@@ -1323,9 +1669,10 @@ impl Stage {
             && let Some(sheet) = &view.sheet
         {
             let shown = open > 0.02 && !beside;
-            let window = if open > 0.0 { self.chosen(&view.theme, &list) } else { None };
-            sheet.surround(&view.gfx, window, open);
+            let window = if open > 0.0 { self.chosen(&view.theme, &list) } else { self.underlined() };
+            sheet.surround(&view.gfx, window, if open > 0.0 { open } else { 1.0 });
             for (m, tiles) in rows.iter().enumerate() {
+                let shown = shown && self.has_row(m);
                 (0..MOST).for_each(|i| sheet.place_tile(tile_number(m, i), tiles.get(i).filter(|_| shown).map(|t| (*t, self.corner(m, t)))));
             }
             // A window that has just gone into a space goes with the picture of it, which may still be on its way.
@@ -1333,7 +1680,7 @@ impl Stage {
                 for item in there {
                     if let (Picture::Card(card), Some(tile)) = (&item.picture, rows.get(item.monitor).and_then(|t| t.get(*space))) {
                         let (x, y) = self.corner(item.monitor, tile);
-                        let r = self.on_tile(item.monitor, &item.home);
+                        let r = self.on_tile(item.monitor, &item.small_goal);
                         let r = RectF { left: x + r.left, top: y + r.top, right: x + r.right, bottom: y + r.bottom };
                         card.pose(&Pose { r, turn: 0.0, opacity: 1.0, round: bend(item, &r) });
                     }
@@ -1359,6 +1706,17 @@ impl Stage {
 
     fn is_chosen(&self, item: &Item) -> bool {
         self.hover.get() == Some(Spot::Window(item.owner)) || self.selected.get() == Some(item.owner)
+    }
+
+    /// Says which window has a line around it while they change places, and how it is.
+    pub fn underline(&self, window: Option<(Id, Look)>) {
+        self.line.set(window);
+    }
+
+    fn underlined(&self) -> Option<(RectF, Look)> {
+        let (id, look) = self.line.get().filter(|_| self.mode.get() == Mode::Shifting)?;
+        let items = self.items.borrow();
+        items.iter().find(|i| i.owner == id && i.part == window(id)).map(|i| (i.shown, look))
     }
 
     /// Where the window that is chosen is seen, and how the line around it is.
@@ -1412,6 +1770,7 @@ impl Stage {
             let drawn = view.surface.draw(|c| {
                 match self.mode.get() {
                     Mode::Beside => self.draw_beside(c, view),
+                    Mode::Shelf | Mode::Sliding if self.open.get() > 0.0 => self.draw_shelf(c, view),
                     _ if self.open.get() > 0.0 => self.draw_overview(c, view),
                     _ => {}
                 }
@@ -1481,6 +1840,24 @@ impl Stage {
         }
     }
 
+    /// Only the row of spaces. It is darker behind, for it to be seen over any window.
+    fn draw_shelf(&self, c: &Canvas, view: &View) {
+        let (m, open) = (self.shelf_on.get(), self.open.get());
+        let Some(monitor) = self.monitors.borrow().get(m).map(|m| self.local(&m.rect)) else { return };
+        let s = self.scale_of(m);
+        let bottom = monitor.top + (self.strip_bottom(m) - monitor.top + 10.0 * s) * open;
+        let dark = Color::rgb(8, 12, 18);
+        c.fill(RectF { bottom, ..monitor }, dark.alpha(0.72 * open));
+        // Its end is soft.
+        const STEPS: i32 = 14;
+        let step = 3.0 * s;
+        for i in 0..STEPS {
+            let (top, left) = ((bottom + i as f32 * step).round(), 1.0 - (i as f32 + 0.5) / STEPS as f32);
+            c.fill(RectF { top, bottom: (bottom + (i + 1) as f32 * step).round(), ..monitor }, dark.alpha(0.72 * open * left * left));
+        }
+        self.draw_row(c, view, m);
+    }
+
     /// The spaces, at the top of a monitor.
     fn draw_row(&self, c: &Canvas, view: &View, m: usize) {
         let Some(fonts) = view.fonts.get(m) else { return };
@@ -1502,7 +1879,8 @@ impl Stage {
             let name = format!("{} {}", tr("Desktop", "Escritorio"), i + 1);
             let line = RectF { left: tile.left, right: tile.right, top: tile.bottom + 5.0 * s, bottom: tile.bottom + LABEL * s };
             self.write(c, &view.gfx, view.font(m, i == current), &name, line, white.faded(there * if i == current || hot { 1.0 } else { 0.75 }));
-            if hot && tiles.len() > 1 {
+            // With a window in the hand it is only a place to leave it.
+            if hot && tiles.len() > 1 && self.mode.get() == Mode::Overview && self.drag.get().is_none() && self.dropped.get().is_none() {
                 let r = remove_button(tile, s);
                 if hover == Some(Spot::RemoveSpace(i)) {
                     c.fill_round(r, 4.0 * s, white.faded(0.22));
@@ -1613,6 +1991,9 @@ impl Stage {
             self.fading.set(false);
         }
         self.dropped.set(None);
+        self.row.set(false);
+        self.draw_over(false);
+        self.forget_guest();
         self.given.set(false);
         self.mode.set(Mode::Hidden);
         self.tell_dock(false);
@@ -1638,12 +2019,12 @@ impl Stage {
     // The mouse and the keyboard.
 
     fn hit(&self, x: f32, y: f32) -> Option<Spot> {
-        if self.mode.get() == Mode::Overview {
+        if self.has_row(self.monitor_at(x, y)) {
             let monitor = self.monitor_at(x, y);
             let (tiles, plus) = self.tiles(monitor);
             let s = self.scale_of(monitor);
             for (i, tile) in tiles.iter().enumerate() {
-                if tiles.len() > 1 && contains(&remove_button(tile, s), x, y) {
+                if tiles.len() > 1 && self.mode.get() == Mode::Overview && contains(&remove_button(tile, s), x, y) {
                     return Some(Spot::RemoveSpace(i));
                 }
                 if contains(&RectF { bottom: tile.bottom + LABEL * s, ..*tile }, x, y) {
@@ -1676,7 +2057,7 @@ impl Stage {
             }
             self.drag.set(Some(drag));
             if drag.moved {
-                self.hover.set(self.hit_space(x, y));
+                self.hold_over(drag.window, x, y);
                 self.clock.wake();
                 self.run_and_tell();
             }
@@ -1689,7 +2070,77 @@ impl Stage {
         }
     }
 
+    /// The user holds a window there. Those of the space under it make room for it, and over the button to add one, the new
+    /// one comes.
+    fn hold_over(&self, id: Id, x: f32, y: f32) {
+        let mut over = self.hit_space(x, y);
+        let guest = self.guest.get();
+        // One that is going back can be stopped on its way.
+        let wanted = over == Some(Spot::AddSpace) || guest != Guest::None && over == Some(Spot::Space(self.count.get() - 1));
+        match (guest, wanted) {
+            (Guest::None, true) => {
+                over = Some(Spot::Space(self.count.get()));
+                self.count.set(self.count.get() + 1);
+                self.guest.set(Guest::Comes);
+            }
+            (Guest::Goes, true) => {
+                over = Some(Spot::Space(self.count.get() - 1));
+                self.guest.set(Guest::Comes);
+            }
+            (Guest::Comes, false) => self.guest.set(Guest::Goes),
+            _ => {}
+        }
+        if self.hover.replace(over) != over {
+            (self.listener)(Choice::Over(id, self.space_of(over)));
+        }
+    }
+
+    /// The space that something is for. One past the last is a new one.
+    fn space_of(&self, spot: Option<Spot>) -> Option<usize> {
+        match spot? {
+            Spot::Space(i) | Spot::RemoveSpace(i) => Some(i),
+            Spot::AddSpace => Some(self.count.get()),
+            Spot::Window(_) => None,
+        }
+    }
+
+    /// Where some windows would be if the user let go of the one in their hand. Only the small ones go there.
+    pub fn foresee(&self, places: &[(Id, RECT)]) {
+        for item in self.items.borrow_mut().iter_mut() {
+            if let Some((_, place)) = places.iter().find(|(id, _)| item.part == window(*id)) {
+                // It may have gone out of the screen since it was looked at.
+                item.small_goal = self.local(&pictured(item.part, place, &rect_of(item.part), item.size, true).0);
+            }
+        }
+        self.clock.wake();
+    }
+
+    /// The new space is one more, because the window is in it.
+    fn accept_guest(&self) {
+        self.guest.set(Guest::None);
+    }
+
+    /// There is no new space any more.
+    fn forget_guest(&self) {
+        if self.guest.replace(Guest::None) != Guest::None {
+            self.count.set(self.count.get() - 1);
+        }
+    }
+
+    /// Whether a point is on the new space, or on the button that it has pushed aside. Where they will be when they stop: on
+    /// its way it would slip from under the mouse.
+    fn is_on_guest(&self, x: f32, y: f32) -> bool {
+        let monitor = self.monitor_at(x, y);
+        let (tiles, plus) = self.tiles_when(monitor, self.count.get() as f32);
+        let (gap, label) = (BETWEEN_TILES * self.scale_of(monitor), LABEL * self.scale_of(monitor));
+        let Some(tile) = tiles.last().filter(|_| self.guest.get() == Guest::Comes && self.has_row(monitor)) else { return false };
+        contains(&RectF { left: tile.left - gap / 2.0, top: tile.top, right: plus.right, bottom: tile.bottom + label }, x, y)
+    }
+
     fn hit_space(&self, x: f32, y: f32) -> Option<Spot> {
+        if self.is_on_guest(x, y) {
+            return Some(Spot::Space(self.count.get() - 1));
+        }
         self.hit(x, y).and_then(|spot| match spot {
             Spot::RemoveSpace(i) => Some(Spot::Space(i)),
             Spot::Window(_) => None,
@@ -1831,11 +2282,29 @@ struct Moving {
     pose: [Spring; 2],
     used: Spring,
     icons: Spring,
+    small: (RectF, [Spring; 4]),
+}
+
+/// Takes the sides of something a little nearer to where they go. Whether they are still on their way.
+fn approach(now: &mut RectF, goal: &RectF, sides: &mut [Spring; 4], elapsed: f32) -> bool {
+    let all = [(&mut now.left, goal.left), (&mut now.top, goal.top), (&mut now.right, goal.right), (&mut now.bottom, goal.bottom)];
+    let mut moving = false;
+    for ((now, goal), side) in all.into_iter().zip(sides) {
+        *side = side.resume(*now);
+        side.go(goal, elapsed, SOFT, 0.3);
+        *now = side.value;
+        moving |= *side != Spring::at(goal);
+    }
+    moving
 }
 
 impl Item {
     fn moving(&self) -> Moving {
-        Moving { part: self.part, shown: self.shown, sides: self.sides, pose: self.pose, used: self.used, icons: self.icons }
+        Moving { part: self.part, shown: self.shown, sides: self.sides, pose: self.pose, used: self.used, icons: self.icons, small: (self.small_now, self.small_sides) }
+    }
+
+    fn move_small(&mut self, elapsed: f32) -> bool {
+        approach(&mut self.small_now, &self.small_goal, &mut self.small_sides, elapsed)
     }
 
     fn size_at_home(&self) -> (f32, f32) {
@@ -1880,9 +2349,13 @@ fn tile_number(monitor: usize, space: usize) -> usize {
 }
 
 /// How large the picture of a space is in the row at the top.
-fn tile_size(monitor: &Monitor) -> (f32, f32) {
-    let h = (TILE * monitor.scale).round();
-    ((h * width(&monitor.rect) as f32 / height(&monitor.rect) as f32).round(), h)
+///
+/// They are smaller when there are so many that they would not fit.
+fn tile_size(monitor: &Monitor, count: usize) -> (f32, f32) {
+    let shape = width(&monitor.rect) as f32 / height(&monitor.rect) as f32;
+    let room = width(&monitor.rect) as f32 - (40.0 + BETWEEN_TILES * count as f32) * monitor.scale;
+    let h = (TILE * monitor.scale).min(room / (count as f32 * shape + 0.6)).round();
+    ((h * shape).round(), h)
 }
 
 /// The row of spaces around `middle`, and the button at its end. `grown` is how many of the `count` have their place:
@@ -2044,6 +2517,18 @@ unsafe extern "system" fn glass_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM)
             WM_ERASEBKGND => return LRESULT(1),
             // Windows brings to the top the window in use, and this one would hide the bar and the dock.
             WM_WINDOWPOSCHANGING if !stage.rising.get() => (*(l.0 as *mut WINDOWPOS)).flags |= SWP_NOZORDER,
+            // The row of spaces alone does not take the keyboard from anybody.
+            WM_MOUSEACTIVATE if matches!(stage.mode.get(), Mode::Shelf | Mode::Sliding) => return LRESULT(MA_NOACTIVATE as isize),
+            WM_LBUTTONDOWN | WM_LBUTTONDBLCLK if stage.takes_clicks() => stage.press.set(stage.hit_space(point().0, point().1)),
+            WM_LBUTTONUP if stage.takes_clicks() => {
+                let spot = stage.hit_space(point().0, point().1);
+                match stage.press.take().filter(|was| spot == Some(*was)) {
+                    // Another one before the last has come.
+                    Some(Spot::Space(i)) if stage.keeps_row() => (stage.listener)(Choice::Space(i)),
+                    Some(spot) => stage.click.set(Some(spot)),
+                    None => {}
+                }
+            }
             WM_MOUSEMOVE if listens => stage.on_move(point().0, point().1),
             WM_LBUTTONDOWN | WM_LBUTTONDBLCLK if listens => {
                 SetCapture(hwnd);
@@ -2093,6 +2578,31 @@ mod tests {
         let (whole, narrow) = (RECT { left: 0, top: -11, right: 3840, bottom: 2160 }, RECT { left: 313, top: -11, right: 3840, bottom: 2160 });
         assert_eq!(cut_to(&whole, (3840, 2171), &screen), (screen, Some(RECT { left: 0, top: 11, right: 3840, bottom: 2171 })));
         assert_eq!(cut_to(&narrow, (3527, 2171), &screen), (RECT { left: 313, ..screen }, Some(RECT { left: 0, top: 11, right: 3527, bottom: 2171 })));
+    }
+
+    #[test]
+    fn ten_desktops_fit_in_any_screen() {
+        for (w, h, scale) in [(1920, 1080, 1.0), (1920, 1080, 1.5), (3840, 2160, 1.5), (1366, 768, 1.0), (3440, 1440, 1.0)] {
+            let m = Monitor { rect: r(0, 0, w, h), scale, primary: true };
+            for count in 1..=MOST {
+                let (wide, tall) = tile_size(&m, count);
+                let (all, plus) = row(count, count as f32, w as f32 / 2.0, 0.0, (wide, tall), BETWEEN_TILES * scale, tall * 0.6);
+                assert!(all[0].left > 0.0 && plus.right < w as f32, "{w} {scale} {count}: {} {}", all[0].left, plus.right);
+            }
+            // With a few, they are as large as always.
+            assert_eq!(tile_size(&m, 3).1, (TILE * scale).round());
+        }
+    }
+
+    #[test]
+    fn a_new_space_comes_under_the_mouse_that_was_on_the_button() {
+        for count in 1..8 {
+            let at = |count: usize| row(count, count as f32, 800.0, 40.0, (164.0, 92.0), 16.0, 55.0);
+            let (button, (tiles, pushed)) = (at(count).1, at(count + 1));
+            let new = tiles[count];
+            // Wherever it was on it, and the button goes to its right.
+            assert!(new.left <= button.left && new.right >= button.right && pushed.left > new.right, "{count}: {button:?} {new:?}");
+        }
     }
 
     #[test]
@@ -2162,6 +2672,13 @@ mod tests {
         for (area, size) in [(r(0, 0, 1920, 900), (1920, 1080)), (r(1920, 0, 3840, 1080), (1920, 1080)), (r(0, 32, 1920, 1080), (1900, 1080))] {
             assert_eq!(cut_to(&whole, size, &area), (whole, None));
         }
+    }
+
+    #[test]
+    fn nothing_else_begins_while_a_window_is_taken_to_a_desktop() {
+        use SpacesOrder::*;
+        assert!([Overview, Previous, Next, New].iter().all(|order| Mode::Shelf.makes_wait(*order, false) && Mode::Shelf.makes_wait(*order, true)));
+        assert!(!Mode::Shelf.takes_turns() && !Mode::Shelf.is_passing() && !Mode::Shelf.lets_come(true));
     }
 
     #[test]

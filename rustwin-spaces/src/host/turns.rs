@@ -86,7 +86,7 @@ pub struct Turns {
 }
 
 /// Where a window is when it is not minimized.
-fn normal_rect(hwnd: HWND) -> RECT {
+pub(super) fn normal_rect(hwnd: HWND) -> RECT {
     let mut placement = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
     if tasks::is_minimized(hwnd) && unsafe { GetWindowPlacement(hwnd, &mut placement) }.is_ok() { placement.rcNormalPosition } else { rect_of(hwnd) }
 }
@@ -290,7 +290,17 @@ impl Turns {
 impl Host {
     /// Whether a window is on screen: in this space, and not at the side.
     pub(super) fn on_screen(&self, id: Id) -> bool {
-        self.model.borrow().is_here(id) && self.turns.stays(id)
+        self.model.borrow().is_here(id) && self.stays(id)
+    }
+
+    /// Whether a window of the space on screen is there, for who organizes them.
+    pub(super) fn stays(&self, id: Id) -> bool {
+        self.turns.stays(id) && self.tiles.stays(id) && !self.is_on_shelf(id)
+    }
+
+    /// Whether windows are somewhere because of RustWin, and not only because of the user.
+    pub(super) fn organizes(&self) -> bool {
+        self.turns.is_on() || self.tiles.is_on()
     }
 
     /// Does what the settings say about stage mode.
@@ -356,7 +366,7 @@ impl Host {
 
     fn on_birth(&self, window: HWND) {
         // Nearly all of them are known already, or are something inside another one.
-        if self.turns.knows(id(window)) || unsafe { GetAncestor(window, GA_ROOT) } != window || !is_application(window) || !is_movable(window) {
+        if self.turns.knows(id(window)) || self.tiles.knows(id(window)) || unsafe { GetAncestor(window, GA_ROOT) } != window || !is_application(window) || !is_movable(window) {
             return;
         }
         if window == root(unsafe { GetForegroundWindow() }) && !self.stage.is_shown() {
@@ -577,7 +587,7 @@ impl Host {
     }
 
     /// Gives the keyboard to a window that does not have it.
-    fn hand_over(&self, front: Option<Id>) {
+    pub(super) fn hand_over(&self, front: Option<Id>) {
         if front.is_some_and(|f| f != id(root(unsafe { GetForegroundWindow() }))) {
             self.focus(front);
         }
@@ -658,6 +668,9 @@ impl Host {
 
     /// Windows have come, gone or been minimized without anybody going to another one.
     pub(super) fn look_again(&self) {
+        if self.tiles.is_on() {
+            return self.look_at_tiles();
+        }
         if !self.turns.is_on() {
             return;
         }
@@ -682,7 +695,7 @@ impl Host {
 
     pub(super) fn look_soon(&self) {
         // When a lot happens it does not wait for all of it to end.
-        if self.turns.is_on() && !self.turns.soon.replace(true) {
+        if self.organizes() && !self.turns.soon.replace(true) {
             unsafe { SetTimer(Some(self.hwnd), TIMER_NOTICE, 130, None) };
         }
     }
@@ -720,6 +733,9 @@ impl Host {
     /// is still seen.
     pub(super) fn on_minimize(&self, window: HWND) {
         let owner = id(root(window));
+        if self.refuse_minimize(window) {
+            return;
+        }
         if self.turns.is_on() && self.stage.mode.get().takes_turns() && window == hwnd(owner) && self.turns.knows(owner) && self.on_screen(owner) && resting::begin(window) {
             self.drop_hand();
             self.sync();
@@ -744,6 +760,11 @@ impl Host {
     pub(super) fn on_restore(&self, window: HWND) {
         if resting::has_gone(window) && self.turns.is_on() && self.stage.mode.get().takes_turns() {
             return self.turn_to(id(window), false);
+        }
+        let owner = id(root(window));
+        let elsewhere = self.model.borrow().index_of(owner).is_some_and(|space| space != self.model.borrow().current);
+        if elsewhere && window == hwnd(owner) && !moved_by_us(Duration::from_millis(500)) {
+            return self.come(owner, "comes back in another space");
         }
         self.look_soon();
     }

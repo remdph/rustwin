@@ -31,6 +31,7 @@ pub mod menu;
 pub mod miniature;
 pub mod mirror;
 pub mod openers;
+pub mod mosaic;
 pub mod net;
 pub mod notices;
 mod pace;

@@ -4,14 +4,18 @@
 
 mod arrange;
 mod corners;
+mod grip;
 mod hand;
 mod host;
+mod marks;
 mod model;
 mod resting;
+mod ring;
 mod scene;
 mod sheet;
 mod side;
 mod stage;
+mod tiles;
 mod tiling;
 mod windows_now;
 mod zones;

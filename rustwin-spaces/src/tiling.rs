@@ -303,7 +303,7 @@ impl Tiling {
         self.hide_preview();
     }
 
-    fn hide_preview(&self) {
+    pub fn hide_preview(&self) {
         let hwnd = self.preview.take();
         self.glass.replace(None);
         if !hwnd.is_invalid() {
@@ -313,7 +313,23 @@ impl Tiling {
 
     /// Shows where the window would go, right under it.
     fn preview(&self, drag: &Drag, monitor: &Monitor) {
-        let Some((_, target)) = drag.zone else { return self.hide_preview() };
+        match drag.zone {
+            Some((_, target)) => self.point_to(window(drag.window), target, monitor),
+            None => self.hide_preview(),
+        }
+    }
+
+    /// The same for whoever knows where it goes. The first time it grows from the window.
+    pub fn show_at(&self, window: HWND, target: RECT, monitor: &Monitor) {
+        if self.preview.get().is_invalid() {
+            let r = visible_frame(window).unwrap_or(target);
+            self.shown.set(RectF { left: r.left as f32, top: r.top as f32, right: r.right as f32, bottom: r.bottom as f32 });
+            self.clock.wake();
+        }
+        self.point_to(window, target, monitor);
+    }
+
+    fn point_to(&self, under: HWND, target: RECT, monitor: &Monitor) {
         let elapsed = self.clock.frame();
         let mut r = self.shown.get();
         for (now, goal) in [(&mut r.left, target.left), (&mut r.top, target.top), (&mut r.right, target.right), (&mut r.bottom, target.bottom)] {
@@ -339,7 +355,7 @@ impl Tiling {
             self.preview.set(hwnd);
         }
         let flags = SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW;
-        let _ = unsafe { SetWindowPos(self.preview.get(), Some(window(drag.window)), area.left, area.top, width(&area), height(&area), flags) };
+        let _ = unsafe { SetWindowPos(self.preview.get(), Some(under), area.left, area.top, width(&area), height(&area), flags) };
         if let Some(material) = &*self.glass.borrow() {
             material.resize(width(&area) as f32, height(&area) as f32);
         }
@@ -459,7 +475,7 @@ pub fn can_change_size(hwnd: HWND) -> bool {
 }
 
 /// The rectangle that leaves the visible part of a window at `r`: it has an invisible border to resize it.
-fn with_border(hwnd: HWND, r: &RECT) -> RECT {
+pub fn with_border(hwnd: HWND, r: &RECT) -> RECT {
     let (outer, seen) = (rect_of(hwnd), visible_frame(hwnd).unwrap_or(*r));
     RECT {
         left: r.left - (seen.left - outer.left),

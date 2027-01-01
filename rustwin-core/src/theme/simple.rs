@@ -334,6 +334,26 @@ pub const SPACES: &[Block] = &[
         ],
     },
     Block {
+        title: ("Tiling mode", "Modo mosaico"),
+        items: &[
+            same("tiles.on"),
+            same("tiles.layout"),
+            looks("tiles-space", ("Space between windows", "Espacio entre las ventanas"), NOTHING, &[
+                (("None", "Ninguno"), &[(C, "tiles.gap", N(0.0)), (C, "tiles.margin", N(0.0))]),
+                (("Small", "Poco"), &[(C, "tiles.gap", N(10.0)), (C, "tiles.margin", N(10.0))]),
+                (("Medium", "Medio"), &[(C, "tiles.gap", N(18.0)), (C, "tiles.margin", N(18.0))]),
+                (("Large", "Mucho"), &[(C, "tiles.gap", N(30.0)), (C, "tiles.margin", N(30.0))]),
+            ]),
+            looks("tiles-line", ("Line around the one in use", "Línea alrededor de la que se usa"), NOTHING, &[
+                (("None", "Ninguna"), &[(C, "tiles.line", N(0.0))]),
+                (("Thin", "Fina"), &[(C, "tiles.line", N(2.0))]),
+                (("Thick", "Gruesa"), &[(C, "tiles.line", N(4.0))]),
+            ]),
+            same("tiles.square"),
+            same("tiles.follow_mouse"),
+        ],
+    },
+    Block {
         title: ("Stage mode", "Modo escena"),
         items: &[
             same("stage.on"),
@@ -349,7 +369,7 @@ pub const SPACES: &[Block] = &[
             same("stage.click"),
         ],
     },
-    Block { title: ("Desktops", "Escritorios"), items: &[same("spaces.animation"), same("spaces.carry"), same("spaces.follow")] },
+    Block { title: ("Desktops", "Escritorios"), items: &[same("spaces.animation"), same("spaces.carry"), same("spaces.reveal"), same("spaces.follow")] },
 ];
 
 pub const FILES: &[Block] = &[

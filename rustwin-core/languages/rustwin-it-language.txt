@@ -492,6 +492,8 @@ Windows keeps those keys for itself.	Windows se reserva esas teclas.	Windows ris
 5 seconds	5 segundos	5 secondi
 A part of the screen	Una parte de la pantalla	Una parte dello schermo
 A part, in three seconds	Una parte, dentro de tres segundos	Una parte, tra tre secondi
+A window on its own is square	Una ventana sola es cuadrada	Una finestra da sola è quadrata
+A window on its own is square, or fills the screen	Una ventana sola es cuadrada, o llena la pantalla	Una finestra da sola è quadrata, o riempie lo schermo
 Across every monitor	A lo largo de todos los monitores	Su tutti i monitor
 Acrylic	Acrílico	Acrilico
 Acrylic (blurred)	Acrílico (desenfocado)	Acrilico (sfocato)
@@ -515,6 +517,7 @@ Application switcher (Alt+Tab)	Selector de aplicaciones (Alt+Tab)	Selettore dell
 Arranging windows	Ordenar ventanas	Disposizione delle finestre
 As in Linux: user@computer:~$	Como en Linux: usuario@equipo:~$	Come in Linux: utente@computer:~$
 As in Windows	Como en Windows	Come in Windows
+As large as it can be with the bar on screen	Tan grande como se pueda sin tapar la barra	Il più grande possibile con la barra sullo schermo
 As on screen	Como en pantalla	Come sullo schermo
 As set in each agent	Como diga cada agente	Come impostato in ogni agente
 As small pages, instead of a list	Como páginas pequeñas, en vez de una lista	A pagine piccole, invece che in elenco
@@ -526,6 +529,7 @@ Ask before pasting several lines, or closing something running	Preguntar antes d
 Ask me about a report	Preguntarme por el informe	Chiedimi del report
 Ask me every time	Preguntarme siempre	Chiedimi ogni volta
 Asking for attention	Pide atención	Richiesta di attenzione
+Back to the desktop where you were	Volver al escritorio donde estabas	Torna al desktop dove eri
 Back to where it was	Volver a donde estaba	Torna dov'era
 Background	Fondo	Sfondo
 Balanced	Equilibrada	Bilanciata
@@ -554,6 +558,10 @@ Captures	Capturas	Catture
 Catppuccin Mocha	Catppuccin Mocha	Catppuccin Mocha
 Centre	Centrar	Centra
 Change files without asking	Cambiar archivos sin preguntar	Modificare i file senza chiedere
+Change places with the one above	Cambiarla por la de arriba	Scambiala con quella di sopra
+Change places with the one at the left	Cambiarla por la de la izquierda	Scambiala con quella a sinistra
+Change places with the one at the right	Cambiarla por la de la derecha	Scambiala con quella a destra
+Change places with the one below	Cambiarla por la de abajo	Scambiala con quella di sotto
 Change the sign	Cambiar el signo	Cambia segno
 Changes the language	Cambia el idioma	Cambia la lingua
 Choose another part	Elegir otra parte	Scegli un'altra parte
@@ -565,8 +573,10 @@ Clear	Nítido	Nitido
 Clear the memory	Borrar la memoria	Cancella la memoria
 Click the wallpaper to see the desktop	Clic en el fondo para ver el escritorio	Clic sullo sfondo per vedere il desktop
 Clicking the active application minimizes it	Un clic en la aplicación activa la minimiza	Un clic sull'applicazione attiva la riduce a icona
+Close every window	Cerrar todas las ventanas	Chiudi tutte le finestre
 Close the application	Cerrar la aplicación	Chiudi l'applicazione
 Close the program	Cerrar el programa	Chiudi il programma
+Close the window	Cerrar la ventana	Chiudi la finestra
 Closer	Acercar	Avvicina
 Code background	Fondo del código	Sfondo del codice
 Code font	Fuente del código	Carattere del codice
@@ -655,6 +665,7 @@ Folder; empty for that of RustWin. In OneDrive they reach your other computers	C
 Folder; empty for the camera roll of Windows	Carpeta; vacía para el álbum de cámara de Windows	Cartella; vuota per il rullino fotocamera di Windows
 Font	Fuente	Carattere
 Fonts and shape	Fuentes y forma	Caratteri e forma
+Full screen inside its tile	Pantalla completa dentro de su hueco	Schermo intero nel suo riquadro
 Further	Alejar	Allontana
 Further in	Más adentro	Rientra
 Further out	Más afuera	Riduci rientro
@@ -666,8 +677,15 @@ General colours	Colores generales	Colori generali
 Git Bash	Git Bash	Git Bash
 GitHub Dark	GitHub Dark	GitHub Dark
 GitHub Light	GitHub Light	GitHub Light
+Give it the width that was remembered	Darle el ancho recordado	Dalle la larghezza ricordata
 Go back to the page where each document was left	Volver a la página donde se dejó cada documento	Torna alla pagina in cui era stato lasciato ogni documento
+Go to the next monitor	Ir al monitor siguiente	Vai al monitor successivo
 Go to the one of a window that comes to the front	Ir al de una ventana que pasa delante	Vai a quella di una finestra che passa in primo piano
+Go to the previous monitor	Ir al monitor anterior	Vai al monitor precedente
+Go to the window above	Ir a la ventana de arriba	Vai alla finestra di sopra
+Go to the window at the left	Ir a la ventana de la izquierda	Vai alla finestra a sinistra
+Go to the window at the right	Ir a la ventana de la derecha	Vai alla finestra a destra
+Go to the window below	Ir a la ventana de abajo	Vai alla finestra di sotto
 Golden ratio	Proporción áurea	Sezione aurea
 Greatest height	Altura máxima	Altezza massima
 Greatest: slower	Máximo: más lento	Massimo: più lento
@@ -693,6 +711,7 @@ Hide the application	Ocultar la aplicación	Nascondi l'applicazione
 Hide the other applications	Ocultar las demás aplicaciones	Nascondi le altre applicazioni
 High: hardly anything is lost	Alta: apenas se pierde nada	Alta: quasi non si perde nulla
 Horizontal spacing	Separación horizontal	Spaziatura orizzontale
+How a desktop begins	Cómo empieza un escritorio	Come inizia un desktop
 How it fits	Cómo se ajusta	Come si adatta
 Icon colour	Color de los iconos	Colore delle icone
 Icon size	Tamaño de los iconos	Dimensione delle icone
@@ -708,6 +727,7 @@ In dark mode	En modo oscuro	In modalità scura
 In groups: today, yesterday, this week…	En grupos: hoy, ayer, esta semana…	A gruppi: oggi, ieri, questa settimana…
 In light mode	En modo claro	In modalità chiara
 In the panel of the clock	En el panel del reloj	Nel pannello dell'orologio
+In tiles	En mosaico	In riquadri
 Include the pointer	Incluir el puntero	Includi il puntatore
 Indicators	Indicadores	Indicatori
 Information	Información	Informazioni
@@ -718,12 +738,18 @@ Interface font	Fuente de la interfaz	Carattere dell'interfaccia
 Item under the pointer	Elemento bajo el puntero	Elemento sotto il puntatore
 Its command line	Su línea de comandos	La sua riga di comando
 JPG: smaller	JPG: pesa menos	JPG: pesa meno
+Join the group above	Unirla al grupo de arriba	Unirla al gruppo di sopra
+Join the group at the left	Unirla al grupo de la izquierda	Unirla al gruppo a sinistra
+Join the group at the right	Unirla al grupo de la derecha	Unirla al gruppo a destra
+Join the group below	Unirla al grupo de abajo	Unirla al gruppo di sotto
+Keep the window apart	Guardar la ventana aparte	Tenere la finestra da parte
 Keep them under the calendar	Guardarlos bajo el calendario	Tenerli sotto il calendario
 Keyboards	Teclados	Tastiere
 Language of RustWin	Idioma de RustWin	Lingua di RustWin
 Language of the keyboard	Idioma del teclado	Lingua della tastiera
 Last changed	Última modificación	Ultima modifica
 Left	Izquierda	Sinistra
+Line around the one in use	Línea alrededor de la que se usa	Linea attorno a quella in uso
 Line at the bottom	Línea inferior	Linea inferiore
 Line thickness	Grosor de las líneas	Spessore delle linee
 Lines and borders	Líneas y bordes	Linee e bordi
@@ -740,6 +766,7 @@ Look at everything every	Mirarlo todo cada	Aggiorna tutto ogni
 Looking	Ver	Visualizzazione
 Low: faster	Bajo: más rápido	Basso: più veloce
 Magnifying glass while choosing	Lupa mientras se elige	Lente d'ingrandimento durante la scelta
+Make a group with the window, or undo it	Hacer un grupo con la ventana, o deshacerlo	Fare un gruppo con la finestra, o annullarlo
 Margin around the text	Margen alrededor del texto	Margine attorno al testo
 Mark how each command ended	Marcar cómo acabó cada comando	Segna come è terminato ogni comando
 Mark the line as done	Marcar la línea como hecha	Segna la riga come fatta
@@ -756,6 +783,10 @@ Monokai	Monokai	Monokai
 More folders, separated by ;	Más carpetas, separadas por ;	Altre cartelle, separate da ;
 More than one account	Más de una cuenta	Più di un account
 Most recent first	Lo más reciente primero	Prima i più recenti
+Move the dividing line down	Bajar la línea divisoria	Abbassare la linea divisoria
+Move the dividing line to the left	Mover la línea divisoria a la izquierda	Spostare la linea divisoria a sinistra
+Move the dividing line to the right	Mover la línea divisoria a la derecha	Spostare la linea divisoria a destra
+Move the dividing line up	Subir la línea divisoria	Alzare la linea divisoria
 Move the line down	Bajar la línea	Sposta la riga in giù
 Move the line up	Subir la línea	Sposta la riga in su
 My own	La que yo diga	Personalizzata
@@ -768,14 +799,17 @@ Next desktop	Escritorio siguiente	Desktop successivo
 Next file	Archivo siguiente	File successivo
 Next filter	Filtro siguiente	Filtro successivo
 Next language of the keyboard	Idioma siguiente del teclado	Lingua successiva della tastiera
+Next layout: tiles, free or on a tape	Disposición siguiente: mosaico, libre o en cinta	Disposizione successiva: riquadri, libera o su nastro
 Next mode	Modo siguiente	Modalità successiva
 Next tab	Pestaña siguiente	Scheda successiva
 Next window of the application, or of the set in stage mode	Ventana siguiente de la aplicación, o del grupo en el modo escena	Finestra successiva dell'applicazione, o del gruppo in modalità scena
+Next window of the group	Ventana siguiente del grupo	Finestra successiva del gruppo
 Nord	Nord	Nord
 Not while something fills the screen or is being recorded	No mientras algo ocupa toda la pantalla o se está grabando	Non mentre qualcosa occupa tutto lo schermo o si sta registrando
 Nothing: opaque	Nada: opaco	Niente: opaco
 Octal	Octal	Ottale
 Offer what to put on the free side	Ofrecer qué poner en el lado libre	Proponi cosa mettere nel lato libero
+On a tape that goes to the sides	En una cinta que se mueve a los lados	Su un nastro che scorre di lato
 On click, if there is more than one	Al hacer clic, si hay más de una	Al clic, se ce n'è più di una
 On every monitor	En todos los monitores	Su tutti i monitor
 On hover, if there is any	Al pasar el ratón, si hay alguna	Al passaggio del mouse, se ce n'è almeno una
@@ -824,11 +858,14 @@ Pressed	Pulsado	Premuto
 Previous desktop	Escritorio anterior	Desktop precedente
 Previous file	Archivo anterior	File precedente
 Previous filter	Filtro anterior	Filtro precedente
+Previous layout	Disposición anterior	Disposizione precedente
 Previous mode	Modo anterior	Modalità precedente
 Previous tab	Pestaña anterior	Scheda precedente
+Previous window of the group	Ventana anterior del grupo	Finestra precedente del gruppo
 Program	Programa	Programma
 Program icon size	Tamaño de los iconos de programas	Dimensione delle icone dei programmi
 Program icon spacing	Separación de los iconos de programas	Spaziatura delle icone dei programmi
+Programs that are never in tiles, separated by commas	Programas que nunca van en mosaico, separados por comas	Programmi che non vanno mai nei riquadri, separati da virgole
 Programs that never appear, separated by commas	Programas que nunca aparecen, separados por comas	Programmi che non compaiono mai, separati da virgole
 Prompt	Indicador	Prompt
 Purple	Morado	Viola
@@ -841,6 +878,7 @@ Recall the memory	Recuperar la memoria	Richiama la memoria
 Record the screen, or stop	Grabar la pantalla, o parar	Registra lo schermo, o interrompi
 Recording	Grabación	Registrazione
 Red	Rojo	Rosso
+Remember the width of the window	Recordar el ancho de la ventana	Ricorda la larghezza della finestra
 Remove a background	Quitar un fondo	Rimuovi uno sfondo
 Remove the desktop	Quitar el escritorio	Rimuovi il desktop
 Rename	Cambiar el nombre	Rinomina
@@ -864,6 +902,7 @@ Search only files	Buscar solo archivos	Cerca solo file
 Search the web with	Buscar en la web con	Cerca sul web con
 Second	Segundo	Secondo
 Secondary text	Texto secundario	Testo secondario
+See through the window, or not	Ver a través de la ventana, o no	Vedere attraverso la finestra, o no
 See yourself as in a mirror	Verte como en un espejo	Vedersi come in uno specchio
 Selected	Seleccionado	Selezionato
 Selected, under the pointer	Seleccionado, bajo el puntero	Selezionato, sotto il puntatore
@@ -890,6 +929,7 @@ Show the logo	Mostrar el logotipo	Mostra il logo
 Show the processes of everybody, not only mine	Mostrar los procesos de todos, no solo los míos	Mostra i processi di tutti, non solo i miei
 Show the recent applications at the side	Mostrar las aplicaciones recientes a un lado	Mostra le applicazioni recenti ai lati
 Show the result in a corner	Mostrar el resultado en una esquina	Mostra il risultato in un angolo
+Show the windows kept apart, or hide them	Mostrar las ventanas guardadas aparte, o esconderlas	Mostra le finestre tenute da parte, o nascondile
 Show them as	Mostrarlas en	Mostrale come
 Show where it is	Mostrar dónde está	Mostra dov'è
 Side bar: bookmarks	Barra lateral: marcadores	Barra laterale: segnalibri
@@ -897,6 +937,7 @@ Side bar: contact sheet	Barra lateral: hoja de contactos	Barra laterale: provini
 Side bar: notes	Barra lateral: notas	Barra laterale: note
 Side bar: table of contents	Barra lateral: índice	Barra laterale: indice
 Side bar: thumbnails	Barra lateral: miniaturas	Barra laterale: miniature
+Side by side, or one over the other	Una al lado de otra, o una sobre otra	Una accanto all'altra, o una sopra l'altra
 Side panel icon size	Tamaño de los iconos del panel lateral	Dimensione icone del pannello laterale
 Side panel row height	Alto de fila del panel lateral	Altezza riga del pannello laterale
 Size and spacing	Tamaño y espacios	Dimensione e spaziatura
@@ -907,6 +948,7 @@ Size of what is typed	Tamaño de lo que se escribe	Dimensione di ciò che si scr
 Slide from one to another	Deslizarse de uno a otro	Scorrere da uno all'altro
 Slideshow: how long each one lasts	Presentación: lo que dura cada una	Presentazione: durata di ognuna
 Slightly round	Poco redondas	Poco arrotondati
+Small, over the others and in every desktop	Pequeña, sobre las demás y en todos los escritorios	Piccola, sopra le altre e in tutti i desktop
 Small: to send it	Ligera: para enviarlo	Leggera: per inviarlo
 Smallest	Mínima: pesa lo menos posible	Minima: pesa il meno possibile
 Solarized Dark	Solarized Dark	Solarized Dark
@@ -918,6 +960,7 @@ Space around text	Espacio alrededor del texto	Spazio attorno al testo
 Space around the icons	Espacio alrededor de los iconos	Spazio attorno alle icone
 Space around the options	Espacio alrededor de las opciones	Spazio attorno alle opzioni
 Space at the ends	Espacio en los extremos	Spazio alle estremità
+Space at the sides of the screen	Espacio en los bordes de la pantalla	Spazio ai bordi dello schermo
 Space between icons	Espacio entre iconos	Spazio tra le icone
 Space between large icons	Espacio entre iconos grandes	Spazio tra icone grandi
 Space between lines	Espacio entre líneas	Spazio tra le righe
@@ -928,6 +971,7 @@ Space per item	Espacio por elemento	Spazio per elemento
 Special keys	Teclas especiales	Tasti speciali
 Square	Cuadradas	Squadrati
 Square	Cuadrado	Quadrato
+Stage mode and tiling mode	Modo escena y modo mosaico	Modalità scena e modalità riquadri
 Stage mode: one application in the middle, the others at the side	Modo escena: una aplicación en el centro y las demás a un lado	Modalità scena: un'applicazione al centro e le altre ai lati
 Start RustWin when signing in	Iniciar RustWin al iniciar sesión	Avvia RustWin all'accesso
 Start page	Página inicial	Pagina iniziale
@@ -948,8 +992,17 @@ Switch between RustWin and Explorer	Cambiar entre RustWin y el Explorador	Passa 
 Symbol font	Fuente de símbolos	Carattere dei simboli
 System shortcuts	Atajos del sistema	Scorciatoie di sistema
 Take a colour from the screen	Tomar un color de la pantalla	Prendi un colore dallo schermo
-Take a window to the next one by holding it at the side of the screen	Llevar una ventana al de al lado sosteniéndola en el borde	Spostare una finestra alla successiva tenendola sul bordo dello schermo
+Take a window to another desktop by holding it at the side of the screen, or at the top	Llevar una ventana a otro escritorio sosteniéndola en un lado de la pantalla, o arriba	Portare una finestra su un'altra scrivania tenendola su un lato dello schermo o in alto
+Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	Mostrare le scrivanie quando il mouse è tutto in alto, dove la barra di stato è vuota
+Take all of them to the monitor at the left	Llevarlas todas al monitor de la izquierda	Portale tutte sul monitor a sinistra
+Take all of them to the monitor at the right	Llevarlas todas al monitor de la derecha	Portale tutte sul monitor a destra
+Take it out of the tiles, or put it back	Sacarla del mosaico, o devolverla	Toglila dai riquadri, o rimettila
+Take it to the monitor above	Llevarla al monitor de arriba	Portala sul monitor di sopra
+Take it to the monitor at the left	Llevarla al monitor de la izquierda	Portala sul monitor a sinistra
+Take it to the monitor at the right	Llevarla al monitor de la derecha	Portala sul monitor a destra
+Take it to the monitor below	Llevarla al monitor de abajo	Portala sul monitor di sotto
 Take the photo, or record	Hacer la foto, o grabar	Scatta la foto, o registra
+Take the window out of its group	Sacar la ventana de su grupo	Togli la finestra dal suo gruppo
 Take the window to the next desktop	Llevar la ventana al escritorio siguiente	Sposta la finestra al desktop successivo
 Take the window to the previous desktop	Llevar la ventana al escritorio anterior	Sposta la finestra al desktop precedente
 Taking pictures	Hacer fotos	Scattare foto
@@ -987,6 +1040,8 @@ This PC	Este equipo	Questo PC
 Tile height	Alto de los mosaicos	Altezza dei riquadri
 Tile icon size	Tamaño de los iconos en mosaicos	Dimensione icone nei riquadri
 Tile width	Ancho de los mosaicos	Larghezza dei riquadri
+Tiling mode with the keys of a Mac	Modo mosaico con teclas de Mac	Modalità riquadri con i tasti di Mac
+Tiling mode: windows share the screen, and none covers another	Modo mosaico: las ventanas se reparten la pantalla y ninguna tapa a otra	Modalità riquadri: le finestre si dividono lo schermo e nessuna copre un'altra
 Time format	Formato de la hora	Formato dell'ora
 Tint	Tinte	Tinta
 Tint strength	Intensidad del tinte	Intensità della tinta
@@ -1030,13 +1085,17 @@ Where they are	Dónde están	Dove si trovano
 Where they are kept	Dónde se guardan	Dove vengono salvati
 While you type	Mientras escribes	Mentre si scrive
 White	Blanco	Bianco
+Whole screen	Pantalla completa	Schermo intero
 Width, active application	Ancho, aplicación activa	Larghezza, applicazione attiva
 Width, open application	Ancho, aplicación abierta	Larghezza, applicazione aperta
 Window material	Material de las ventanas	Materiale delle finestre
 Windows	Ventanas	Finestre
 Windows PowerShell	Windows PowerShell	Windows PowerShell
 Windows of an application	Ventanas de una aplicación	Finestre di un'applicazione
+With free windows	Con las ventanas libres	Con finestre libere
 With several monitors, on the one where the pointer is	Con varios monitores, en el que esté el ratón	Con più monitor, su quello dove si trova il puntatore
+With space between them, or without	Con espacio entre ellas, o sin él	Con spazio tra loro, o senza
+Without any space or line	Sin espacio ni línea	Senza spazio né linea
 Work	Trabajo	Lavoro
 Work out what ends in an equals sign	Calcular lo que termina en un signo igual	Calcola ciò che termina con un segno di uguale
 Work with the shortcuts of	Usar los atajos de	Usa le scorciatoie di
@@ -1099,7 +1158,9 @@ The bar	La barra	La barra
 The bar, the Dock, icons, menus, search box and windows.	Barra, Dock, iconos, menús, buscador y ventanas.	Barra, Dock, icone, menu, casella di ricerca e finestre.
 Their icons, their names and the window.	Sus iconos, sus nombres y la ventana.	Le loro icone, i loro nomi e la finestra.
 They come back with the mouse at the left edge.	Vuelven al llevar el ratón al borde izquierdo.	Tornano portando il mouse al bordo sinistro.
+Thick	Gruesa	Spessa
 Thick	Gruesas	Spesse
+Thin	Fina	Sottile
 Thin	Finas	Sottili
 To read them over any wallpaper.	Para leerlos sobre cualquier fondo.	Per leggerli su qualsiasi sfondo.
 Transparency	Transparencia	Trasparenza
@@ -1166,6 +1227,7 @@ Desktop {} of {}	Escritorio {} de {}	Desktop {} di {}
 Desktops and open windows	Escritorios y ventanas abiertas	Desktop e finestre aperte
 Do not disturb · Click to turn it off	No molestar · Clic para quitarlo	Non disturbare · Clic per disattivarlo
 Fill the screen	Llenar la pantalla	Riempi lo schermo
+Free windows	Ventanas libres	Finestre libere
 Hide the icons of other programs	Ocultar los iconos de otros programas	Nascondi le icone di altri programmi
 Left half	Mitad izquierda	Metà sinistra
 Maximize	Maximizar	Ingrandisci
@@ -1177,12 +1239,22 @@ Recording · Click to stop	Grabando · Clic para detener	In registrazione · Cli
 Restore	Restaurar	Ripristina
 Right half	Mitad derecha	Metà destra
 Settings of stage mode…	Configuración del modo escena…	Impostazioni della modalità scena…
+Settings of tiling mode…	Configuración del modo mosaico…	Impostazioni della modalità riquadri…
 Show the desktop, or bring the windows back	Mostrar el escritorio, o recuperar las ventanas	Mostra il desktop, o ripristina le finestre
 Show the icons of other programs	Mostrar los iconos de otros programas	Mostra le icone di altri programmi
 Show the recent applications	Mostrar las aplicaciones recientes	Mostra le applicazioni recenti
+Space between windows	Espacio entre las ventanas	Spazio tra le finestre
 Stage mode	Modo escena	Modalità scena
 Stage mode · Off	Modo escena · Desactivado	Modalità scena · disattiva
 Stage mode · On	Modo escena · Activado	Modalità scena · attiva
+The window under the mouse is the one in use	La ventana bajo el ratón es la que se usa	La finestra sotto il mouse è quella in uso
+This desktop in tiles	Este escritorio en mosaico	Questo desktop a riquadri
+This desktop on a tape	Este escritorio en cinta	Questo desktop su nastro
+This desktop with free windows	Este escritorio con ventanas libres	Questo desktop con finestre libere
+Tiling mode	Modo mosaico	Modalità riquadri
+Tiling mode · Free windows	Modo mosaico · Ventanas libres	Modalità riquadri · Finestre libere
+Tiling mode · In tiles	Modo mosaico · En mosaico	Modalità riquadri · A riquadri
+Tiling mode · On a tape	Modo mosaico · En cinta	Modalità riquadri · Su nastro
 Balanced	Equilibrado	Bilanciata
 Battery	Batería	Batteria
 Best performance	Máximo rendimiento	Prestazioni migliori
@@ -2164,6 +2236,8 @@ Apple keyboard	Teclado de Apple	Tastiera Apple
 As on a Mac: Alt is Command	Como en un Mac: Alt es Cmd	Come su un Mac: Alt è Cmd
 As printed: Windows is Command	Lo impreso: Windows es Cmd	Come stampato: Windows è Cmd
 Asking each agent for its account…	Preguntando a cada agente por su cuenta…	Richiesta dell'account a ogni agente…
+Besides, Control and Option with a number go to a desktop. With Shift they take the window there, and with Cmd too you stay where you are. With Cmd and no Shift, the number is that of a window of the group. Dividing lines move less with Cmd.	Además, Control y Option con un número van a un escritorio. Con Mayús se llevan la ventana, y si añades Cmd tú te quedas donde estás. Con Cmd y sin Mayús, el número es el de una ventana del grupo. Las líneas divisorias se mueven menos con Cmd.	Inoltre, Control e Option con un numero vanno a un desktop. Con Shift si porta lì la finestra, e con Cmd anche tu resti dove sei. Con Cmd e senza Shift, il numero è quello di una finestra del gruppo. Le linee divisorie si spostano meno con Cmd.
+Besides, Win with a number goes to a desktop. With Shift it takes the window there, and with Alt too you stay where you are. With Win and Alt, the number is that of a window of the group. Dividing lines move less with Alt, and more with Ctrl.	Además, Win con un número va a un escritorio. Con Mayús se lleva la ventana, y si añades Alt tú te quedas donde estás. Con Win y Alt, el número es el de una ventana del grupo. Las líneas divisorias se mueven menos con Alt, y más con Ctrl.	Inoltre, Win con un numero va a un desktop. Con Shift si porta lì la finestra, e con Alt anche tu resti dove sei. Con Win e Alt, il numero è quello di una finestra del gruppo. Le linee divisorie si spostano meno con Alt, e di più con Ctrl.
 Built-in keyboard	Teclado integrado	Tastiera integrata
 Change account	Cambiar de cuenta	Cambia account
 Choose a picture…	Elegir una imagen…	Scegli un'immagine…
@@ -2225,6 +2299,7 @@ There are no reports: nothing has failed.	No hay ningún informe: nada ha fallad
 There is a newer version of this part.	Hay una versión más nueva de esta parte.	È disponibile una versione più recente di questa parte.
 There is none. Install Claude Code, Codex, Gemini or Antigravity.	No hay ninguno. Instala Claude Code, Codex, Gemini o Antigravity.	Non ce n'è nessuno. Installa Claude Code, Codex, Gemini o Antigravity.
 They are off: Keyboard has the shortcuts of Windows on.	Están apagados: en Teclado están elegidos los de Windows.	Sono disattivati: in Tastiera sono attive le scorciatoie di Windows.
+They are off: tiling mode is turned on in Desktops and windows.	Están apagados: el modo mosaico se activa en Escritorios y ventanas.	Sono disattivati: la modalità riquadri si attiva in Desktop e finestre.
 Those of macOS on Apple keyboards, and those of Windows on the rest.	Los de macOS en los teclados de Apple, y los de Windows en los demás.	Quelle di macOS sulle tastiere Apple, e quelle di Windows sulle altre.
 Those that move windows are off, in Desktops and windows.	Los que mueven ventanas están apagados, en Escritorios y ventanas.	Quelli che spostano le finestre sono disattivati, in Desktop e finestre.
 Update	Actualizar	Aggiorna

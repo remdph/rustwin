@@ -4,7 +4,7 @@
 //! They are only brought back when the user wants them, behind the stage: for a moment they have nothing painted.
 
 use crate::model::Id;
-use crate::windows_now::{hwnd, id};
+use crate::windows_now::{hwnd, id, we_move};
 use rustwin_core::backdrop::monitors;
 use rustwin_core::tasks::is_minimized;
 use rustwin_core::win::{overlap, visible_frame};
@@ -112,6 +112,7 @@ pub fn wake(h: HWND) {
     if RESTING.with_borrow_mut(|all| all.remove(&id(h))).is_none() {
         return;
     }
+    we_move();
     let at_once = |on: bool| {
         let on = BOOL::from(on);
         let _ = unsafe { DwmSetWindowAttribute(h, DWMWA_TRANSITIONS_FORCEDISABLED, (&raw const on).cast(), size_of::<BOOL>() as u32) };
