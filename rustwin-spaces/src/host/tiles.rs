@@ -767,12 +767,21 @@ impl Host {
     /// Windows have gone from one desktop to another behind the overview, or behind the row of desktops: each one takes its
     /// place there. Those that are seen wait until the row goes.
     pub(super) fn arrange_behind(&self) {
+        self.arrange(self.stage.mode.get() == Mode::Overview);
+    }
+
+    /// The same, without waiting for the stage to take them there.
+    pub(super) fn arrange_at_once(&self) {
+        self.arrange(true);
+    }
+
+    fn arrange(&self, at_once: bool) {
         if !self.tiles.is_on() {
             return;
         }
         self.take_in();
         for (id, place) in self.lay_out() {
-            if self.stage.mode.get() == Mode::Overview {
+            if at_once {
                 put(hwnd(id), &place);
             } else {
                 self.tiles.asked.borrow_mut().remove(&id);
@@ -1099,6 +1108,7 @@ impl Host {
         if !ticks.is_multiple_of(WINDOWS) || is_pressed() {
             return;
         }
+        self.look_for_gone();
         let mut moved = false;
         for (_, spot) in self.tiles.spots.borrow().iter().filter(|(_, s)| s.seen) {
             let window = hwnd(spot.id);

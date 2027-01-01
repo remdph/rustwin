@@ -925,6 +925,7 @@ Show or hide the options	Mostrar u ocultar las opciones	옵션 표시 또는 숨
 Show seconds	Mostrar los segundos	초 표시
 Show the date	Mostrar la fecha	날짜 표시
 Show the desktop	Mostrar el escritorio	바탕 화면 표시
+Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	마우스를 화면 맨 위, 상태 표시줄의 빈 곳에 두면 데스크톱 표시
 Show the logo	Mostrar el logotipo	로고 표시
 Show the processes of everybody, not only mine	Mostrar los procesos de todos, no solo los míos	내 프로세스뿐 아니라 모든 사용자의 프로세스 표시
 Show the recent applications at the side	Mostrar las aplicaciones recientes a un lado	최근 앱을 옆에 표시
@@ -993,7 +994,6 @@ Symbol font	Fuente de símbolos	기호 글꼴
 System shortcuts	Atajos del sistema	시스템 단축키
 Take a colour from the screen	Tomar un color de la pantalla	화면에서 색 가져오기
 Take a window to another desktop by holding it at the side of the screen, or at the top	Llevar una ventana a otro escritorio sosteniéndola en un lado de la pantalla, o arriba	창을 화면 옆쪽이나 위쪽 가장자리에 대고 있어 다른 데스크톱으로 옮기기
-Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	마우스를 화면 맨 위, 상태 표시줄의 빈 곳에 두면 데스크톱 표시
 Take all of them to the monitor at the left	Llevarlas todas al monitor de la izquierda	모두 왼쪽 모니터로 옮기기
 Take all of them to the monitor at the right	Llevarlas todas al monitor de la derecha	모두 오른쪽 모니터로 옮기기
 Take it out of the tiles, or put it back	Sacarla del mosaico, o devolverla	타일에서 빼기, 또는 다시 넣기
@@ -1303,7 +1303,6 @@ No city with that name.	Ninguna ciudad con ese nombre.	그 이름의 도시가 �
 Set date and time…	Ajustar fecha y hora…	날짜 및 시간 설정…
 Today	Hoy	오늘
 Tomorrow	Mañana	내일
-Turn pages with the wheel, or drag them	Pasa las hojas con la rueda, o arrástralas	휠로 페이지를 넘기거나 드래그하세요.
 Week {} · day {}	Semana {} · día {}	{}주 · {}일
 World clock	Hora mundial	세계 시계
 Yesterday	Ayer	어제

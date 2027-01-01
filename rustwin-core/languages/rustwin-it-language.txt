@@ -925,6 +925,7 @@ Show or hide the options	Mostrar u ocultar las opciones	Mostra o nascondi le opz
 Show seconds	Mostrar los segundos	Mostra i secondi
 Show the date	Mostrar la fecha	Mostra la data
 Show the desktop	Mostrar el escritorio	Mostra il desktop
+Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	Mostrare le scrivanie quando il mouse è tutto in alto, dove la barra di stato è vuota
 Show the logo	Mostrar el logotipo	Mostra il logo
 Show the processes of everybody, not only mine	Mostrar los procesos de todos, no solo los míos	Mostra i processi di tutti, non solo i miei
 Show the recent applications at the side	Mostrar las aplicaciones recientes a un lado	Mostra le applicazioni recenti ai lati
@@ -993,7 +994,6 @@ Symbol font	Fuente de símbolos	Carattere dei simboli
 System shortcuts	Atajos del sistema	Scorciatoie di sistema
 Take a colour from the screen	Tomar un color de la pantalla	Prendi un colore dallo schermo
 Take a window to another desktop by holding it at the side of the screen, or at the top	Llevar una ventana a otro escritorio sosteniéndola en un lado de la pantalla, o arriba	Portare una finestra su un'altra scrivania tenendola su un lato dello schermo o in alto
-Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	Mostrare le scrivanie quando il mouse è tutto in alto, dove la barra di stato è vuota
 Take all of them to the monitor at the left	Llevarlas todas al monitor de la izquierda	Portale tutte sul monitor a sinistra
 Take all of them to the monitor at the right	Llevarlas todas al monitor de la derecha	Portale tutte sul monitor a destra
 Take it out of the tiles, or put it back	Sacarla del mosaico, o devolverla	Toglila dai riquadri, o rimettila
@@ -1303,7 +1303,6 @@ No city with that name.	Ninguna ciudad con ese nombre.	Nessuna città con quel n
 Set date and time…	Ajustar fecha y hora…	Imposta data e ora…
 Today	Hoy	Oggi
 Tomorrow	Mañana	Domani
-Turn pages with the wheel, or drag them	Pasa las hojas con la rueda, o arrástralas	Gira le pagine con la rotella, o trascinale
 Week {} · day {}	Semana {} · día {}	Settimana {} · giorno {}
 World clock	Hora mundial	Orologio mondiale
 Yesterday	Ayer	Ieri

@@ -11,7 +11,7 @@
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-2d8cf0.svg)](LICENSE)
 [![Platform: Windows 10 & 11](https://img.shields.io/badge/Windows-10%20%26%2011-0078d6.svg)](#install)
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust%20100%25-dea584.svg)](#build-from-source)
-[![Version 0.10.0](https://img.shields.io/badge/version-0.10.0-22a56b.svg)](https://github.com/remdph/rustwin/releases)
+[![Version 0.10.1](https://img.shields.io/badge/version-0.10.1-22a56b.svg)](https://github.com/remdph/rustwin/releases)
 [![11 languages](https://img.shields.io/badge/languages-11-8a63d2.svg)](#languages)
 
 **🌐 [rustwin.dev](https://rustwin.dev)**
@@ -19,6 +19,10 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/stage-dark.webp"><img src="docs/images/stage-light.webp" alt="Stage mode: turning it on, going from one app to another, and putting two together"></picture>
 
 **[Stage mode](#stage-mode)** — one app in the middle, the others waiting at the side
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tiling-dark.webp"><img src="docs/images/tiling-light.webp" alt="Tiling mode: turning it on, moving the line between two windows, taking one to another place and opening one more"></picture>
+
+**[Tiling mode](#tiling-mode)** — every window in its place, and none over another
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/spaces-dark.webp"><img src="docs/images/spaces-light.webp" alt="The overview: every window at once, and one of them dragged into another desktop"></picture>
 
@@ -36,7 +40,7 @@ RustWin is a complete graphical shell for Windows. It shuts down the Windows des
 
 Nothing here is a web view or an Electron wrapper. Every pixel is drawn in Rust with Direct2D, and on Windows 11 every window uses the real acrylic material. Everything that stays running — desktop, Dock, spaces, search, keyboard and agents — takes about 150 MB of private memory in total (measured on one Windows 11 PC with a 4K screen). You keep Windows' colours, fonts and translucency; you gain the Dock, the spaces, the keyboard model and the polish of a Mac.
 
-> **Status: 0.10.0, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
+> **Status: 0.10.1, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
 
 <div align="center">
 
@@ -327,7 +331,7 @@ Links to the Store (`ms-windows-store:`) opened from RustWin go there too.
 
 Click any bar icon for a panel — no Windows applets involved:
 
-- **Sound** — output and input device, per-app volume, balance, live level, mic test.
+- **Sound** — what is playing, with its cover, its buttons and a line to go to any moment of it; output and input device, per-app volume, balance, live level, mic test. The **multimedia keys** of the keyboard go to what is heard, in any program.
 - **Network** — Wi-Fi connect/forget, mobile hotspot, adapter details, static or automatic IP & DNS, VPNs.
 - **Bluetooth** — toggle, connected devices and their battery, pair and remove.
 - **Clipboard** — the last thing you copied and twenty more before it: text, pictures and files. A click puts one back in the clipboard, with its format. It is only kept in memory, what password managers mark as private is left out, and it can be turned off in *Settings → Status bar*.

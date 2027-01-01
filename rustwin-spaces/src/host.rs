@@ -49,6 +49,7 @@ const TIMER_DRAWER: usize = 13;
 const TIMER_ORDERED: usize = 14;
 const TIMER_WEIGH: usize = 15;
 const TIMER_ROW: usize = 16;
+const TIMER_UNSEEN: usize = 17;
 /// What Windows says to the shell when a window blinks.
 const BLINKS: u32 = HSHELL_REDRAW | HSHELL_HIGHBIT;
 
@@ -627,7 +628,8 @@ impl Host {
                 self.model.borrow_mut().remove(i);
                 let current = self.model.borrow().current;
                 self.commit(current);
-                self.arrange_behind();
+                // With only the row, the windows that come from there are seen at once.
+                if self.stage.mode.get() == Mode::Shelf { self.arrange_at_once() } else { self.arrange_behind() }
                 self.changed();
             }
             Choice::Over(id, to) => self.stage.foresee(&self.foresee(to.map(|to| (id, to)))),
@@ -801,6 +803,9 @@ impl Host {
 
     fn on_front(&self, window: HWND) {
         self.weigh_front_soon();
+        if !self.sees_front(window) {
+            return;
+        }
         let owner = id(root(window));
         // While things move it counts too: the user has not waited for them to end.
         if matches!(self.stage.mode.get(), Mode::Overview | Mode::Beside) || self.turns.hold.borrow().is_some() || window.is_invalid() {
@@ -1039,6 +1044,7 @@ impl Host {
             TIMER_ORDERED => self.look_at_order(),
             TIMER_WEIGH => self.weigh_front(),
             TIMER_ROW => self.open_row(),
+            TIMER_UNSEEN => self.take_from_unseen(),
             TIMER_DRAWER => self.tile_order(rustwin_core::mosaic::TileOrder::Drawer),
             TIMER_ORDER => {
                 if let Some(order) = self.next.take() {

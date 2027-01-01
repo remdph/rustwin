@@ -13,7 +13,7 @@ use crate::windows_now::is_pressed;
 use rustwin_core::backdrop::Monitor;
 use rustwin_core::config;
 use rustwin_core::gfx::Gfx;
-use rustwin_core::tasks::{Identifier, Identity, is_filled};
+use rustwin_core::tasks::{Filled, Identifier, Identity, is_filled};
 use rustwin_core::win::{cursor, is_out_of_reach, width};
 
 /// How often it looks whether the side is covered, or the mouse calls it. In milliseconds.
@@ -81,6 +81,8 @@ pub struct Turns {
     astray: Cell<i32>,
     /// It is going to look at the windows in a moment.
     pub(super) soon: Cell<bool>,
+    /// Since when something fills each monitor.
+    filled: Filled,
     /// Those that tell when a window is seen, has a name or stops being kept hidden.
     births: Cell<[HWINEVENTHOOK; 3]>,
 }
@@ -693,6 +695,14 @@ impl Host {
         self.tell_desktop();
     }
 
+    /// Windows tells when a window closes, but not when its program is cut short, and its place would stay empty until
+    /// something else happened.
+    pub(super) fn look_for_gone(&self) {
+        if self.model.borrow().windows.keys().any(|id| !unsafe { IsWindow(Some(hwnd(*id))) }.as_bool()) {
+            self.look_soon();
+        }
+    }
+
     pub(super) fn look_soon(&self) {
         // When a lot happens it does not wait for all of it to end.
         if self.organizes() && !self.turns.soon.replace(true) {
@@ -854,7 +864,7 @@ impl Host {
     /// window somewhere it is always there, to leave it in it.
     fn is_side_wanted(&self, i: usize, side: &Side) -> bool {
         let monitor = side.monitor();
-        if is_filled(&monitor.rect) {
+        if self.turns.filled.is_it(&monitor.rect) {
             return false;
         }
         if self.turns.reached.get() == Some(i) {
@@ -912,6 +922,7 @@ impl Host {
             return;
         }
         self.mend();
+        self.look_for_gone();
         resting::remember(self.model.borrow().windows.keys().copied());
         let carrying = self.turns.is_carrying();
         let (p, pressed) = (cursor(), is_pressed());

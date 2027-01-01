@@ -9,6 +9,7 @@ use crate::bar::{self, Bar};
 use crate::desktop::Desktop;
 use crate::clippings::Clippings;
 use crate::clips::Clips;
+use crate::playing::{Order, Playing};
 use crate::gauge::{self, Gauge, Reading};
 use crate::input::Input;
 use crate::items;
@@ -76,6 +77,7 @@ const TIMER_ASKED: usize = 7;
 const TIMER_OFFER: usize = 8;
 const TIMER_STARTUP: usize = 9;
 const TIMER_KEYS: usize = 11;
+const TIMER_FILLED: usize = 12;
 pub const TIMER_WINDOW_KEY: usize = 6;
 
 /// Start page of RustWin Files.
@@ -167,6 +169,7 @@ pub struct App {
     pub banners: Banners,
     pub gauge: Gauge,
     pub clips: Clips,
+    pub playing: Playing,
     /// Nobody appears before this time, besides what the options say.
     hush: Cell<i64>,
     /// How many things were told that the user has not looked at.
@@ -189,6 +192,8 @@ pub struct App {
     watch: Watch,
     /// The monitors where a window fills everything.
     filled: RefCell<Vec<RECT>>,
+    /// Since when.
+    fills: tasks::Filled,
     /// A newer version waits for this one to go.
     successor: Cell<bool>,
     /// It is asking whether to change to Explorer.
@@ -281,6 +286,7 @@ pub fn start(preview: Option<Monitor>, first: bool) -> std::result::Result<(), S
         banners: Banners::default(),
         gauge: Gauge::default(),
         clips: Clips::default(),
+        playing: Playing::default(),
         hush: Cell::default(),
         unseen: Cell::default(),
         loader: ImageLoader::new(hwnd, MSG_ICON, 1),
@@ -293,6 +299,7 @@ pub fn start(preview: Option<Monitor>, first: bool) -> std::result::Result<(), S
         recording: Cell::default(),
         watch: Watch::default(),
         filled: RefCell::default(),
+        fills: tasks::Filled::default(),
         successor: Cell::default(),
         offering: Cell::default(),
         then: Cell::default(),
@@ -891,7 +898,21 @@ impl App {
 
     /// The monitors where a window fills everything.
     fn look_filled(&self) -> Vec<RECT> {
-        self.scene().monitors.iter().map(|m| m.rect).filter(tasks::is_filled).collect()
+        let mut soon = None;
+        let yes = |m: &RECT| match self.fills.look(m) {
+            tasks::Fill::Yes => true,
+            tasks::Fill::No => false,
+            tasks::Fill::Soon(left) => {
+                soon = Some(left);
+                false
+            }
+        };
+        let filled = self.scene().monitors.iter().map(|m| m.rect).filter(yes).collect();
+        if let Some(left) = soon {
+            // Nobody tells that it is still there.
+            unsafe { SetTimer(Some(self.hwnd), TIMER_FILLED, left.as_millis() as u32 + 20, None) };
+        }
+        filled
     }
 
     fn is_filled(&self) -> bool {
@@ -1234,6 +1255,10 @@ impl App {
                 self.repaint_bars();
                 self.schedule_clock();
             }
+            TIMER_FILLED => {
+                let _ = unsafe { KillTimer(Some(self.hwnd), TIMER_FILLED) };
+                self.check_active();
+            }
             TIMER_REBUILD => {
                 let _ = unsafe { KillTimer(Some(self.hwnd), TIMER_REBUILD) };
                 self.rebuild();
@@ -1291,6 +1316,13 @@ impl App {
                     APPCOMMAND_VOLUME_UP => self.change_volume(0.02),
                     APPCOMMAND_VOLUME_DOWN => self.change_volume(-0.02),
                     APPCOMMAND_VOLUME_MUTE => self.toggle_mute(),
+                    // And those of what is playing.
+                    APPCOMMAND_MEDIA_PLAY_PAUSE => self.playing.key(Order::Toggle),
+                    APPCOMMAND_MEDIA_PLAY => self.playing.key(Order::Play),
+                    APPCOMMAND_MEDIA_PAUSE => self.playing.key(Order::Pause),
+                    APPCOMMAND_MEDIA_STOP => self.playing.key(Order::Stop),
+                    APPCOMMAND_MEDIA_NEXTTRACK => self.playing.key(Order::Next),
+                    APPCOMMAND_MEDIA_PREVIOUSTRACK => self.playing.key(Order::Previous),
                     // The key with a calculator on it.
                     APPCOMMAND_LAUNCH_APP2 => drop(process::open_component(process::CALCULATOR)),
                     _ => {}

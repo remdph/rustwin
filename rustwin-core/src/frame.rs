@@ -38,13 +38,21 @@ thread_local! {
     static PRESSED: Cell<u32> = const { Cell::new(0) };
 }
 
-/// The caption button at a position of the client area, as a hit test code.
-fn button_at(p: POINT, width: i32, s: f32, tall: f32) -> Option<u32> {
+/// Whether the window can only be closed. In tiling mode RustWin Spaces takes the two other buttons out of it, and Windows
+/// stops drawing its own. One without a frame fills the screen, and has them all.
+fn only_closes(hwnd: HWND) -> bool {
+    let style = WINDOW_STYLE(unsafe { GetWindowLongPtrW(hwnd, GWL_STYLE) } as u32);
+    style.contains(WS_THICKFRAME) && (style & (WS_MINIMIZEBOX | WS_MAXIMIZEBOX)).0 == 0
+}
+
+/// The caption button at a position of the client area, as a hit test code. `alone`: there is only the one that closes.
+fn button_at(p: POINT, width: i32, s: f32, tall: f32, alone: bool) -> Option<u32> {
     let from_right = (width - p.x) as f32;
     if p.y < 0 || p.y as f32 >= tall * s || from_right <= 0.0 {
         return None;
     }
-    [HTCLOSE, HTMAXBUTTON, HTMINBUTTON].get((from_right / (EACH * s)).ceil() as usize - 1).copied()
+    let codes = [HTCLOSE, HTMAXBUTTON, HTMINBUTTON];
+    codes[..if alone { 1 } else { 3 }].get((from_right / (EACH * s)).ceil() as usize - 1).copied()
 }
 
 fn is_button(code: usize) -> bool {
@@ -60,7 +68,7 @@ unsafe fn handle_buttons(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM, tall: f32) 
                 let (mut p, mut r) = (point_from(l), RECT::default());
                 let _ = ScreenToClient(hwnd, &mut p);
                 GetClientRect(hwnd, &mut r).ok()?;
-                button_at(p, r.right, scale(hwnd), tall).map(|code| LRESULT(code as isize))
+                button_at(p, r.right, scale(hwnd), tall, only_closes(hwnd)).map(|code| LRESULT(code as isize))
             }
             WM_NCLBUTTONDOWN | WM_NCLBUTTONDBLCLK => {
                 PRESSED.set(if is_button(w.0) { w.0 as u32 } else { 0 });
@@ -186,6 +194,8 @@ impl Buttons {
             WM_NCMOUSELEAVE | WM_MOUSEMOVE => self.hot.take() != 0,
             // They are paler while another window is in use.
             WM_NCACTIVATE => true,
+            // It may have lost some of them, or have them back.
+            WM_STYLECHANGED => w.0 as i32 == GWL_STYLE.0,
             _ => false,
         }
     }
@@ -218,7 +228,8 @@ impl Buttons {
         let active = unsafe { GetForegroundWindow() } == hwnd;
         let middle = if zoomed { "\u{E923}" } else { "\u{E922}" };
         let mut right = width;
-        for (code, glyph) in [(HTCLOSE, "\u{E8BB}"), (HTMAXBUTTON, middle), (HTMINBUTTON, "\u{E921}")] {
+        let all = [(HTCLOSE, "\u{E8BB}"), (HTMAXBUTTON, middle), (HTMINBUTTON, "\u{E921}")];
+        for (code, glyph) in all.into_iter().take(if only_closes(hwnd) { 1 } else { 3 }) {
             right -= EACH * s;
             let r = rect(right, 0.0, EACH * s, (tall * s).round());
             let hot = self.hot.get() == code;
@@ -253,10 +264,13 @@ mod tests {
     #[test]
     fn buttons_are_found_up_to_the_corner_of_the_screen() {
         // A window of 3840 pixels at 150 %: each button is 69 wide and 48 tall.
-        let at = |x: i32, y: i32| button_at(POINT { x, y }, 3840, 1.5, TALL);
+        let at = |x: i32, y: i32| button_at(POINT { x, y }, 3840, 1.5, TALL, false);
         assert_eq!([at(3839, 0), at(3772, 47), at(3770, 10), at(3702, 0), at(3701, 20), at(3633, 47)], [
             Some(HTCLOSE), Some(HTCLOSE), Some(HTMAXBUTTON), Some(HTMAXBUTTON), Some(HTMINBUTTON), Some(HTMINBUTTON),
         ]);
         assert_eq!([at(3632, 10), at(3800, 48), at(3800, -1), at(3840, 5), at(0, 0)], [None; 5]);
+        // In a tile it can only be closed, and where the others were moves the window.
+        let alone = |x: i32| button_at(POINT { x, y: 10 }, 3840, 1.5, TALL, true);
+        assert_eq!([alone(3839), alone(3772), alone(3770), alone(3640)], [Some(HTCLOSE), Some(HTCLOSE), None, None]);
     }
 }

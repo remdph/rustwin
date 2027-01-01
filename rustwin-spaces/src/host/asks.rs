@@ -5,9 +5,14 @@
 //! has been told: RustWin takes that wait away while it is here. Others put their window over all the rest on their own, and
 //! then only the order of the windows says so. One that only blinks does not ask for the front: that is what those of
 //! messages do with each one, and it is for the dock to show it.
+//!
+//! There are also programs that put in front a window that is not seen, such as the one of WSL each time that it starts. The
+//! user would write for nobody, so the one that had the keyboard has it again.
 
 use super::*;
-use rustwin_core::win::{fullscreen, process_path, window_pid};
+use rustwin_core::win::{process_path, window_pid};
+use windows::Win32::UI::WindowsAndMessaging::{GUI_INMENUMODE, GUI_POPUPMENUMODE, GUI_SYSTEMMENUMODE, GUITHREADINFO, GetGUIThreadInfo};
+use windows::core::BOOL;
 
 /// How long it waits for the order of the windows to stop changing, and for a window that has come to the front to take the
 /// whole screen.
@@ -15,6 +20,12 @@ const SOON: u32 = 80;
 const SETTLED: u32 = 1200;
 /// For how long after moving windows itself it does not take it for something of their programs.
 const OWN: Duration = Duration::from_millis(500);
+/// How long a window that is in front has to be seen, and how long it waits to look again at one with a menu.
+const UNSEEN: u32 = 200;
+const AGAIN: u32 = 400;
+/// How many times in a row the keyboard is taken from the same program. One that insists knows what it does.
+const TIMES: u32 = 3;
+const IN_A_ROW: Duration = Duration::from_secs(10);
 
 #[derive(Default)]
 pub struct Asks {
@@ -26,6 +37,10 @@ pub struct Asks {
     usual: Cell<Option<u32>>,
     lifted: Cell<bool>,
     blinked: Cell<Option<(Id, Instant)>>,
+    /// The last window in front that was seen.
+    last: Cell<Option<Id>>,
+    /// The program from which the keyboard has been taken, how many times in a row, and when.
+    unseen: Cell<Option<(u32, u32, Instant)>>,
 }
 
 /// A window in the order they are now.
@@ -55,7 +70,41 @@ fn program_of(id: Id) -> String {
 fn is_busy() -> bool {
     let front = root(unsafe { GetForegroundWindow() });
     let ours = front == unsafe { GetShellWindow() } || class_name(front).starts_with("RustWin.");
-    !ours && fullscreen(front).is_some()
+    !ours && tasks::fills(front).is_some()
+}
+
+/// Whether a window is hidden. One that is minimized or in another space is not: the user knows where it is.
+fn is_hidden(window: HWND) -> bool {
+    !window.is_invalid() && window != unsafe { GetShellWindow() } && !unsafe { IsWindowVisible(window) }.as_bool()
+}
+
+/// Whether the program of a hidden window shows something that hangs from it: a menu, or a small window of its own over the
+/// others. Those of the notification area do it so, and they close when the keyboard goes.
+fn has_menu(window: HWND) -> bool {
+    unsafe {
+        let mut pid = 0;
+        let thread = GetWindowThreadProcessId(window, Some(&mut pid));
+        let mut info = GUITHREADINFO { cbSize: size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+        if GetGUIThreadInfo(thread, &mut info).is_ok() && (info.flags & (GUI_INMENUMODE | GUI_POPUPMENUMODE | GUI_SYSTEMMENUMODE)).0 != 0 {
+            return true;
+        }
+        unsafe extern "system" fn look(hwnd: HWND, data: LPARAM) -> BOOL {
+            let (pid, found) = unsafe { &mut *(data.0 as *mut (u32, bool)) };
+            let over = || WINDOW_EX_STYLE(unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } as u32).contains(WS_EX_TOPMOST);
+            let large = || { let r = rect_of(hwnd); width(&r) > 1 && height(&r) > 1 };
+            *found = window_pid(hwnd) == *pid && tasks::is_on_sight(hwnd) && over() && large();
+            (!*found).into()
+        }
+        let mut data = (pid, false);
+        let _ = EnumWindows(Some(look), LPARAM(&raw mut data as isize));
+        data.1
+    }
+}
+
+/// How many times in a row it has been done with a program, with this one. Nothing if it has to be left alone.
+fn again(before: Option<(u32, u32, Instant)>, pid: u32, now: Instant) -> Option<u32> {
+    let times = before.filter(|(p, _, when)| *p == pid && now - *when < IN_A_ROW).map_or(0, |(_, times, _)| times);
+    (times < TIMES).then_some(times + 1)
 }
 
 fn refusal() -> Option<u32> {
@@ -120,6 +169,42 @@ impl Host {
         self.let_them_ask(!is_busy());
     }
 
+    /// Another window is in front. Returns whether it is seen: one that is not has a moment to be, and nothing moves for it.
+    pub(super) fn sees_front(&self, window: HWND) -> bool {
+        let owner = root(window);
+        if is_hidden(owner) {
+            unsafe { SetTimer(Some(self.hwnd), TIMER_UNSEEN, UNSEEN, None) };
+            return false;
+        }
+        if !owner.is_invalid() {
+            self.asks.last.set(Some(id(owner)));
+        }
+        true
+    }
+
+    /// The one in front is still hidden: the one that was before it has the keyboard again.
+    pub(super) fn take_from_unseen(&self) {
+        let front = root(unsafe { GetForegroundWindow() });
+        if !is_hidden(front) {
+            return;
+        }
+        if self.stage.is_shown() || self.has_shelf() || has_menu(front) {
+            unsafe { SetTimer(Some(self.hwnd), TIMER_UNSEEN, AGAIN, None) };
+            return;
+        }
+        let (pid, now) = (window_pid(front), Instant::now());
+        let Some(times) = again(self.asks.unseen.get(), pid, now) else { return };
+        self.asks.unseen.set(Some((pid, times, now)));
+        let desktop = unsafe { GetShellWindow() };
+        let last = self.asks.last.get().filter(|last| tasks::is_on_sight(hwnd(*last)));
+        log!("{} was in front without being seen, and {} has the keyboard again", program_of(id(front)), last.map(program_of).unwrap_or_default());
+        match last {
+            Some(last) if hwnd(last) == desktop => tasks::take_foreground(desktop),
+            Some(last) if applications().iter().all(|(known, _)| *known != last) => tasks::take_foreground(hwnd(last)),
+            last => self.focus(last.filter(|last| self.on_screen(*last))),
+        }
+    }
+
     /// Another window is in front, which may take the whole screen in a moment.
     pub(super) fn weigh_front_soon(&self) {
         self.weigh_front();
@@ -165,6 +250,17 @@ impl Host {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_program_that_insists_is_left_alone() {
+        let now = Instant::now();
+        assert_eq!(again(None, 7, now), Some(1));
+        assert_eq!(again(Some((7, 1, now)), 7, now), Some(2));
+        assert_eq!(again(Some((7, 3, now)), 7, now + Duration::from_secs(1)), None);
+        // Another one, or the same much later, as the one of WSL.
+        assert_eq!(again(Some((7, 3, now)), 8, now), Some(1));
+        assert_eq!(again(Some((7, 3, now)), 7, now + Duration::from_secs(100)), Some(1));
+    }
 
     fn now(list: &[Id]) -> Vec<Seen> {
         list.iter().map(|id| Seen { id: *id, over_all: false, minimized: false }).collect()

@@ -925,6 +925,7 @@ Show or hide the options	Mostrar u ocultar las opciones	显示或隐藏选项
 Show seconds	Mostrar los segundos	显示秒
 Show the date	Mostrar la fecha	显示日期
 Show the desktop	Mostrar el escritorio	显示桌面
+Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	鼠标移到屏幕最上方、状态栏空白处时显示桌面
 Show the logo	Mostrar el logotipo	显示徽标
 Show the processes of everybody, not only mine	Mostrar los procesos de todos, no solo los míos	显示所有用户的进程，而不仅是我的
 Show the recent applications at the side	Mostrar las aplicaciones recientes a un lado	在一侧显示最近使用的应用
@@ -993,7 +994,6 @@ Symbol font	Fuente de símbolos	符号字体
 System shortcuts	Atajos del sistema	系统快捷键
 Take a colour from the screen	Tomar un color de la pantalla	从屏幕取色
 Take a window to another desktop by holding it at the side of the screen, or at the top	Llevar una ventana a otro escritorio sosteniéndola en un lado de la pantalla, o arriba	按住窗口靠在屏幕两侧或顶部，将其移到其他桌面
-Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	鼠标移到屏幕最上方、状态栏空白处时显示桌面
 Take all of them to the monitor at the left	Llevarlas todas al monitor de la izquierda	将它们全部移到左侧的显示器
 Take all of them to the monitor at the right	Llevarlas todas al monitor de la derecha	将它们全部移到右侧的显示器
 Take it out of the tiles, or put it back	Sacarla del mosaico, o devolverla	移出平铺，或放回
@@ -1303,7 +1303,6 @@ No city with that name.	Ninguna ciudad con ese nombre.	没有该名称的城市�
 Set date and time…	Ajustar fecha y hora…	设置日期和时间…
 Today	Hoy	今天
 Tomorrow	Mañana	明天
-Turn pages with the wheel, or drag them	Pasa las hojas con la rueda, o arrástralas	用滚轮翻页，或拖动页面
 Week {} · day {}	Semana {} · día {}	第 {} 周 · 第 {} 天
 World clock	Hora mundial	世界时钟
 Yesterday	Ayer	昨天

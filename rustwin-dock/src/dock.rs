@@ -16,7 +16,7 @@ use rustwin_core::carry::{self, Slot, Step};
 use rustwin_core::gfx::{self, Bitmap, Canvas, Gfx, Pixels, RectF, Surface, rect};
 use rustwin_core::i18n::tr;
 use rustwin_core::ipc::{self, Command, Room};
-use rustwin_core::tasks::{app_windows, ask_to_close, bring_forward, focus, is_covered, is_filled, is_minimized, minimize};
+use rustwin_core::tasks::{Fill, Filled, app_windows, ask_to_close, bring_forward, focus, is_covered, is_filled, is_minimized, minimize};
 use rustwin_core::material::{self, Applied, Material, Shape};
 use rustwin_core::config::{self, Config, DockOptions};
 use rustwin_core::menu::{self, Menu};
@@ -209,6 +209,7 @@ pub struct Dock {
     menu_open: Cell<bool>,
     tooltip_shown: Cell<bool>,
     fullscreen: Cell<bool>,
+    filled: Filled,
     /// 0 when visible, 1 when completely below the screen edge.
     hidden: Cell<f32>,
     hide: Cell<bool>,
@@ -274,6 +275,7 @@ impl Dock {
             menu_open: Cell::default(),
             tooltip_shown: Cell::default(),
             fullscreen: Cell::default(),
+            filled: Filled::default(),
             hidden: Cell::new(0.0),
             hide: Cell::default(),
             hiding: Glide::default(),
@@ -583,7 +585,13 @@ impl Dock {
             self.active.set(root);
             self.attention.borrow_mut().remove(&(root.0 as isize));
         }
-        let covered = !class.starts_with("RustWin.") && !self.is_called() && self.view.borrow().as_ref().is_some_and(|v| is_filled(&v.monitor.rect));
+        let looks = !class.starts_with("RustWin.") && !self.is_called();
+        let fill = self.view.borrow().as_ref().filter(|_| looks).map_or(Fill::No, |v| self.filled.look(&v.monitor.rect));
+        if let Fill::Soon(left) = fill {
+            // Nobody tells that it is still there.
+            unsafe { SetTimer(Some(self.hwnd), TIMER_REFRESH, left.as_millis() as u32 + 20, None) };
+        }
+        let covered = fill == Fill::Yes;
         if self.fullscreen.replace(covered) != covered {
             self.note(|| format!("{} by something that fills the screen", if covered { "covered" } else { "no longer covered" }));
             let _ = unsafe { ShowWindow(self.hwnd, if covered { SW_HIDE } else { SW_SHOWNOACTIVATE }) };

@@ -56,10 +56,6 @@ pub trait Content {
     fn moving(&self) -> bool {
         false
     }
-    /// The wheel turned, up when positive, with the mouse at a place. Returns false to scroll the panel instead.
-    fn wheel(&self, _turns: f32, _at: (f32, f32)) -> bool {
-        false
-    }
     /// A key that no text box wanted.
     fn key(&self, _key: VIRTUAL_KEY) -> bool {
         false
@@ -623,9 +619,6 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
                 let _ = ReleaseCapture();
                 panel.pointer.set(point());
                 panel.react(Event::Release);
-            }
-            WM_MOUSEWHEEL if panel.content.wheel(hiword(w) as f32 / WHEEL_DELTA as f32, panel.pointer.get()) => {
-                panel.invalidate();
             }
             WM_MOUSEWHEEL => {
                 let last = (panel.length.get() - panel.size.get().1 as f32).max(0.0);

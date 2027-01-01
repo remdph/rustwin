@@ -2,6 +2,19 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.10.1 — 2027-01-01
+
+- **The windows at the side do not blink any more in stage mode**, nor the Dock, when a program fills the screen for a moment, as the one of WSL does each time that it starts. They only step aside for what is really seen, and when it has been there for half a second. Hidden windows do not count, nor transparent ones, such as those that draw over a game.
+- **A window that is not seen does not keep the keyboard.** Some programs put in front one that is hidden, and what was written went nowhere until the next click. Now it goes back at once to the window that had it. This came with 0.10.0, which lets programs come to the front.
+- When the program of a window ends suddenly, the others take its place at once, in tiling mode and in stage mode. Before, its gap stayed until something else happened.
+- Files, Notes and Terminal do not show the buttons to minimize and maximize in tiling mode, as the other windows, and get them back when they leave it.
+- **The multimedia keys of the keyboard work**: play or pause, stop, next and previous go to what is heard, be it a page of a browser, Spotify or any other program that tells Windows what it plays. Explorer is who does it in Windows, and nobody did it without it.
+- **The sound panel shows what is playing**: its cover, its title and who it is by, with the buttons to go back, pause and go on, and a line to go to another moment. With the panel open, the space bar pauses, the left and right arrows change song, and the other two the volume.
+- In the sound panel, each device is above its volume, in the output and in the input.
+- The row of desktops at the top of the screen has the button to close each one, as in the overview. Its windows go to the one beside. Pressing the mouse wheel on a desktop closes it too, in both places.
+- That row only comes where the status bar is empty. It also came over its icons with the mouse at the very edge of the screen, and there the icons did not answer to a click: now they do.
+- The calendar only changes month with its buttons, or the keys. The mouse wheel does not turn its pages any more, and neither does dragging them: the wheel moves the panel, as anywhere else in it.
+
 ## 0.10.0 — 2027-01-01
 
 - **Tiling mode.** Windows share the screen on their own and none covers another, as in Hyprland and Omarchy, with the movement of the rest of RustWin. Each desktop can be in tiles, on a tape of columns that moves to where you are, or with free windows. There are groups of windows in one tile, windows kept apart that are called with a key, small ones that go with you to every desktop, and ten desktops with their numbers. The window under the mouse is the one in use, and dividing lines move with the keys or the mouse. It is turned on with the menu of its icon in the status bar, or in *Settings → Desktops and windows*, and takes the place of stage mode.

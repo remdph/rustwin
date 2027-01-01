@@ -5,14 +5,16 @@ use crate::win::{
     Handle, class_name, file_description, from_wide, fullscreen, overlap, process_path, take_pwstr, visible_frame, window_pid,
     window_text,
 };
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, RECT, WPARAM};
+use std::time::{Duration, Instant};
+use windows::Win32::Foundation::{COLORREF, HANDLE, HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Storage::EnhancedStorage::PKEY_AppUserModel_ID;
 use windows::Win32::System::Com::StructuredStorage::PropVariantToStringAlloc;
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
-use windows::Win32::UI::Input::KeyboardAndMouse::{INPUT, INPUT_MOUSE, SendInput};
+use windows::Win32::UI::Input::KeyboardAndMouse::{INPUT, INPUT_MOUSE, IsWindowEnabled, SendInput};
 use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 use windows::Win32::UI::Shell::{IShellItem, SHCreateItemFromParsingName, SIGDN_NORMALDISPLAY};
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -80,10 +82,106 @@ pub fn is_filled(monitor: &RECT) -> bool {
     let class = class_name(front);
     // The desktop fills the screen too, but it is what is seen when there is nothing else.
     let ours = class.starts_with("RustWin.") || class == "Progman" || class == "WorkerW";
-    if !front.is_invalid() && !ours && fullscreen(front) == Some(*monitor) {
+    if !front.is_invalid() && !ours && fills(front) == Some(*monitor) {
         return true;
     }
-    first_there(monitor).is_some_and(|h| fullscreen(h) == Some(*monitor))
+    first_there(monitor).is_some_and(|h| fills(h) == Some(*monitor))
+}
+
+/// The monitor that a window fills with something that is seen. Programs also put there windows that are not for the user:
+/// hidden ones that they use to attend messages, and transparent ones to draw over the others, as those of NVIDIA or
+/// Discord over a game.
+pub fn fills(hwnd: HWND) -> Option<RECT> {
+    fullscreen(hwnd).filter(|m| is_on_sight(hwnd) && !is_transparent(hwnd) && has_the_mouse(hwnd, m))
+}
+
+/// Whether Windows shows it: one that is hidden can be in front too, and then nobody sees who has the keyboard.
+pub fn is_on_sight(hwnd: HWND) -> bool {
+    unsafe {
+        let mut cloaked = 0u32;
+        let _ = DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, (&raw mut cloaked).cast(), 4);
+        IsWindowVisible(hwnd).as_bool() && cloaked == 0 && !is_minimized(hwnd)
+    }
+}
+
+/// Whether what is behind a window is seen through it, as Windows knows it.
+fn is_transparent(hwnd: HWND) -> bool {
+    /// From 0 to 255. With less than this nearly nothing is seen of it.
+    const FAINT: u8 = 40;
+    let ex = WINDOW_EX_STYLE(unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } as u32);
+    if !ex.contains(WS_EX_LAYERED) {
+        return false;
+    }
+    // The mouse goes through it.
+    if ex.contains(WS_EX_TRANSPARENT) {
+        return true;
+    }
+    let (mut key, mut alpha, mut how) = (COLORREF(0), 255u8, LAYERED_WINDOW_ATTRIBUTES_FLAGS(0));
+    match unsafe { GetLayeredWindowAttributes(hwnd, Some(&mut key), Some(&mut alpha), Some(&mut how)) } {
+        Ok(()) => how.contains(LWA_COLORKEY) || how.contains(LWA_ALPHA) && alpha < FAINT,
+        // Each of its points has its own transparency. Nothing that fills the screen to be seen is made so.
+        Err(_) => true,
+    }
+}
+
+/// Whether the mouse finds the window where it is, or only what is behind it. What RustWin has over it does not count.
+fn has_the_mouse(hwnd: HWND, r: &RECT) -> bool {
+    // Windows does not look at those that are waiting for a dialog of their own.
+    if !unsafe { IsWindowEnabled(hwnd) }.as_bool() {
+        return true;
+    }
+    let (w, h, pid) = (r.right - r.left, r.bottom - r.top, window_pid(hwnd));
+    let mut asked = false;
+    for (x, y) in (0..9).map(|i| (r.left + w * (1 + 2 * (i % 3)) / 6, r.top + h * (1 + 2 * (i / 3)) / 6)) {
+        let there = unsafe { GetAncestor(WindowFromPoint(POINT { x, y }), GA_ROOT) };
+        if there == hwnd || window_pid(there) == pid {
+            return true;
+        }
+        asked |= !class_name(there).starts_with("RustWin.");
+    }
+    !asked
+}
+
+/// How long something has to fill the screen for the rest to go: what comes and goes in less is not for the user, and
+/// everything would blink with it.
+const LASTS: Duration = Duration::from_millis(500);
+
+/// What fills each monitor, for those who step aside.
+#[derive(Default)]
+pub struct Filled(RefCell<Vec<(RECT, Instant)>>);
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Fill {
+    No,
+    /// It may be nothing. It has to be looked at again after this time.
+    Soon(Duration),
+    Yes,
+}
+
+impl Filled {
+    pub fn look(&self, monitor: &RECT) -> Fill {
+        self.see(monitor, is_filled(monitor), Instant::now())
+    }
+
+    pub fn is_it(&self, monitor: &RECT) -> bool {
+        self.look(monitor) == Fill::Yes
+    }
+
+    fn see(&self, monitor: &RECT, filled: bool, now: Instant) -> Fill {
+        let mut since = self.0.borrow_mut();
+        if !filled {
+            since.retain(|(m, _)| m != monitor);
+            return Fill::No;
+        }
+        let begun = since.iter().find(|(m, _)| m == monitor).map(|(_, when)| *when).unwrap_or_else(|| {
+            since.push((*monitor, now));
+            now
+        });
+        match LASTS.checked_sub(now - begun).filter(|left| !left.is_zero()) {
+            Some(left) => Fill::Soon(left),
+            None => Fill::Yes,
+        }
+    }
 }
 
 /// The application window that is in front of the others in a monitor. The ones that are always on top do not count:
@@ -96,7 +194,8 @@ fn first_there(monitor: &RECT) -> Option<HWND> {
             && !is_minimized(hwnd)
             && !over()
             && visible_frame(hwnd).is_some_and(|frame| overlap(&frame, inner))
-            && is_app_window(hwnd);
+            && is_app_window(hwnd)
+            && !is_transparent(hwnd);
         if seen {
             *found = Some(hwnd);
         }
@@ -362,10 +461,49 @@ pub fn bring_forward(windows: &[HWND]) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Identity, real_program};
+    use super::*;
 
     fn id(aumid: &str, exe: &str) -> Identity {
         Identity { aumid: aumid.into(), exe: exe.into(), listed: !aumid.is_empty() && !aumid.contains("Profile") }
+    }
+
+    #[test]
+    fn what_fills_the_screen_has_to_last() {
+        let (one, other) = (RECT { right: 100, bottom: 100, ..Default::default() }, RECT { left: 100, right: 200, bottom: 100, ..Default::default() });
+        let (filled, begun) = (Filled::default(), Instant::now());
+        let at = |ms: u64| begun + Duration::from_millis(ms);
+        assert_eq!(filled.see(&one, false, at(0)), Fill::No);
+        assert_eq!(filled.see(&one, true, at(0)), Fill::Soon(LASTS));
+        assert_eq!(filled.see(&one, true, at(400)), Fill::Soon(Duration::from_millis(100)));
+        // Each monitor has its own time.
+        assert_eq!(filled.see(&other, true, at(400)), Fill::Soon(LASTS));
+        assert_eq!(filled.see(&one, true, at(500)), Fill::Yes);
+        // It goes at once, and begins again.
+        assert_eq!(filled.see(&one, false, at(600)), Fill::No);
+        assert_eq!(filled.see(&one, true, at(700)), Fill::Soon(LASTS));
+        assert_eq!(filled.see(&other, true, at(900)), Fill::Yes);
+    }
+
+    /// Writes down what fills the screen in this computer, as it was known before and as it is now. It only looks.
+    #[test]
+    #[ignore = "it takes as long as RUSTWIN_LOOK says, in seconds"]
+    fn a_real_screen() {
+        let seconds = std::env::var("RUSTWIN_LOOK").ok().and_then(|s| s.parse().ok()).unwrap_or(20);
+        let (filled, begun) = (Filled::default(), Instant::now());
+        let monitor = crate::backdrop::monitors()[0].rect;
+        let mut last = None;
+        while begun.elapsed() < Duration::from_secs(seconds) {
+            let front = unsafe { GetForegroundWindow() };
+            let class = class_name(front);
+            let ours = class.starts_with("RustWin.") || class == "Progman" || class == "WorkerW";
+            let before = !front.is_invalid() && !ours && fullscreen(front) == Some(monitor);
+            let now = (before, is_filled(&monitor), filled.is_it(&monitor), is_on_sight(front));
+            if last.replace(now) != Some(now) {
+                let program = process_path(window_pid(front)).and_then(|p| Some(p.file_name()?.to_string_lossy().into_owned()));
+                println!("{:>8} ms  before={} filled={} for long={} | in front {} seen={}", begun.elapsed().as_millis(), now.0, now.1, now.2, program.unwrap_or_default(), now.3);
+            }
+            std::thread::sleep(Duration::from_millis(8));
+        }
     }
 
     #[test]

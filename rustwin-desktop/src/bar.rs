@@ -12,7 +12,7 @@ use rustwin_core::anim::{Clock, Glide};
 use rustwin_core::backdrop::Monitor;
 use rustwin_core::config::BarOptions;
 use rustwin_core::flyout::Flyout;
-use rustwin_core::gfx::{self, Canvas, Font, RectF, Surface, contains, rect};
+use rustwin_core::gfx::{self, Canvas, Font, RectF, Surface, rect};
 use rustwin_core::i18n::{fill, locale, tr};
 use rustwin_core::ipc::{self, CaptureOrder, Recording, SpacesOrder};
 use rustwin_core::log;
@@ -40,6 +40,8 @@ pub fn height_px(theme: &Theme, scale: f32) -> i32 {
 
 /// For the desktops to come when the mouse stays at the top.
 const TIMER_TOP: usize = 1;
+/// How far from anything of the bar the mouse has to be for the desktops to come, in device-independent pixels.
+const NEAR: f32 = 14.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Zone {
@@ -107,6 +109,11 @@ pub struct Bar {
 /// Is there while the icons of the other programs are hidden, so that they stay so the next time.
 fn fold_note() -> std::path::PathBuf {
     log::data_dir().join("bar-folded")
+}
+
+/// Whether a place of the bar is over something, or at less than `near` from it.
+fn is_beside(r: &RectF, x: f32, near: f32) -> bool {
+    r.right > r.left && x >= r.left - near && x < r.right + near
 }
 
 impl Bar {
@@ -499,8 +506,11 @@ impl Bar {
 
     // Input.
 
+    /// What there is under the mouse, from the edge of the screen to the bottom of the bar: what is painted of each thing is
+    /// not as tall, and the mouse is easily taken to the edge.
     fn hit(&self, p: POINT) -> Option<Zone> {
-        self.zones.borrow().iter().find(|(_, r)| contains(r, p.x as f32, p.y as f32)).map(|(zone, _)| *zone)
+        let inside = (0..self.height.get()).contains(&p.y);
+        self.zones.borrow().iter().find(|(_, r)| inside && is_beside(r, p.x as f32, 0.0)).map(|(zone, _)| *zone)
     }
 
     /// Bottom-left corner of a zone, on screen.
@@ -512,7 +522,9 @@ impl Bar {
     /// Whether the mouse is as far up as it goes, where the bar has nothing and no button is down.
     fn is_at_top(&self, p: POINT) -> bool {
         let pressed = [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].iter().any(|b| unsafe { GetAsyncKeyState(b.0 as i32) } < 0);
-        p.y <= 1 && !pressed && self.hit(p).is_none()
+        // Between two icons there is nothing either, but it is not where the bar is empty.
+        let near = NEAR * self.monitor.scale;
+        p.y <= 1 && !pressed && !self.zones.borrow().iter().any(|(_, r)| is_beside(r, p.x as f32, near))
     }
 
     /// The desktops come when the mouse stays at the top, and not when it only goes by.
@@ -903,5 +915,23 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             _ => return DefWindowProcW(hwnd, msg, w, l),
         }
         LRESULT(0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn desktops_only_come_where_the_bar_is_empty() {
+        // Two icons with a little between them, painted four pixels under the edge of the screen.
+        let icons = [RectF { left: 100.0, top: 4.0, right: 130.0, bottom: 28.0 }, RectF { left: 138.0, top: 4.0, right: 168.0, bottom: 28.0 }];
+        let has = |x: f32, near: f32| icons.iter().any(|r| is_beside(r, x, near));
+        assert!([100.0, 129.0, 150.0].iter().all(|x| has(*x, 0.0)));
+        // Between them a click is for nobody, but the desktops do not come there.
+        assert!(!has(134.0, 0.0) && has(134.0, NEAR));
+        assert!(!has(80.0, NEAR) && !has(190.0, NEAR));
+        // What is hidden is nowhere.
+        assert!(!is_beside(&RectF { left: 50.0, top: 0.0, right: 50.0, bottom: 28.0 }, 50.0, NEAR));
     }
 }

@@ -1134,7 +1134,7 @@ impl Stage {
         self.pointer.set((x, y));
         let m = self.shelf_on.get();
         let over = self.monitor_at(x, y) == m && y < self.strip_bottom(m);
-        let spot = self.hit_space(x, y).filter(|_| over && self.row.get());
+        let spot = self.hit_row(x, y).filter(|_| over && self.row.get());
         self.hover.set(spot);
         self.let_through(!over);
         (spot, over)
@@ -1880,7 +1880,7 @@ impl Stage {
             let line = RectF { left: tile.left, right: tile.right, top: tile.bottom + 5.0 * s, bottom: tile.bottom + LABEL * s };
             self.write(c, &view.gfx, view.font(m, i == current), &name, line, white.faded(there * if i == current || hot { 1.0 } else { 0.75 }));
             // With a window in the hand it is only a place to leave it.
-            if hot && tiles.len() > 1 && self.mode.get() == Mode::Overview && self.drag.get().is_none() && self.dropped.get().is_none() {
+            if hot && tiles.len() > 1 && self.offers_to_remove() && self.drag.get().is_none() && self.dropped.get().is_none() {
                 let r = remove_button(tile, s);
                 if hover == Some(Spot::RemoveSpace(i)) {
                     c.fill_round(r, 4.0 * s, white.faded(0.22));
@@ -2024,7 +2024,7 @@ impl Stage {
             let (tiles, plus) = self.tiles(monitor);
             let s = self.scale_of(monitor);
             for (i, tile) in tiles.iter().enumerate() {
-                if tiles.len() > 1 && self.mode.get() == Mode::Overview && contains(&remove_button(tile, s), x, y) {
+                if tiles.len() > 1 && self.offers_to_remove() && contains(&remove_button(tile, s), x, y) {
                     return Some(Spot::RemoveSpace(i));
                 }
                 if contains(&RectF { bottom: tile.bottom + LABEL * s, ..*tile }, x, y) {
@@ -2135,6 +2135,31 @@ impl Stage {
         let (gap, label) = (BETWEEN_TILES * self.scale_of(monitor), LABEL * self.scale_of(monitor));
         let Some(tile) = tiles.last().filter(|_| self.guest.get() == Guest::Comes && self.has_row(monitor)) else { return false };
         contains(&RectF { left: tile.left - gap / 2.0, top: tile.top, right: plus.right, bottom: tile.bottom + label }, x, y)
+    }
+
+    /// Whether the spaces of the row can be closed. Not the one that only comes if a window is left in it.
+    fn offers_to_remove(&self) -> bool {
+        match self.mode.get() {
+            Mode::Overview => true,
+            Mode::Shelf => self.guest.get() == Guest::None,
+            _ => false,
+        }
+    }
+
+    /// The space of the row under the wheel of the mouse, which closes it when it is pressed. There is always one left.
+    fn space_to_remove(&self, x: f32, y: f32) -> Option<usize> {
+        let free = self.offers_to_remove() && self.drag.get().is_none() && self.dropped.get().is_none() && self.count.get() > 1;
+        match self.hit(x, y).filter(|_| free) {
+            Some(Spot::Space(i) | Spot::RemoveSpace(i)) => Some(i),
+            _ => None,
+        }
+    }
+
+    /// What there is in the row for a click. With a window in the hand, a space is only a place to leave it.
+    fn hit_row(&self, x: f32, y: f32) -> Option<Spot> {
+        let removes = || self.hit(x, y).filter(|s| matches!(s, Spot::RemoveSpace(_)));
+        let free = self.mode.get() == Mode::Shelf && self.drag.get().is_none() && self.dropped.get().is_none();
+        free.then(removes).flatten().or_else(|| self.hit_space(x, y))
     }
 
     fn hit_space(&self, x: f32, y: f32) -> Option<Spot> {
@@ -2519,14 +2544,19 @@ unsafe extern "system" fn glass_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM)
             WM_WINDOWPOSCHANGING if !stage.rising.get() => (*(l.0 as *mut WINDOWPOS)).flags |= SWP_NOZORDER,
             // The row of spaces alone does not take the keyboard from anybody.
             WM_MOUSEACTIVATE if matches!(stage.mode.get(), Mode::Shelf | Mode::Sliding) => return LRESULT(MA_NOACTIVATE as isize),
-            WM_LBUTTONDOWN | WM_LBUTTONDBLCLK if stage.takes_clicks() => stage.press.set(stage.hit_space(point().0, point().1)),
+            WM_LBUTTONDOWN | WM_LBUTTONDBLCLK if stage.takes_clicks() => stage.press.set(stage.hit_row(point().0, point().1)),
             WM_LBUTTONUP if stage.takes_clicks() => {
-                let spot = stage.hit_space(point().0, point().1);
+                let spot = stage.hit_row(point().0, point().1);
                 match stage.press.take().filter(|was| spot == Some(*was)) {
                     // Another one before the last has come.
                     Some(Spot::Space(i)) if stage.keeps_row() => (stage.listener)(Choice::Space(i)),
                     Some(spot) => stage.click.set(Some(spot)),
                     None => {}
+                }
+            }
+            WM_MBUTTONUP if stage.takes_clicks() => {
+                if let Some(i) = stage.space_to_remove(point().0, point().1) {
+                    stage.click.set(Some(Spot::RemoveSpace(i)));
                 }
             }
             WM_MOUSEMOVE if listens => stage.on_move(point().0, point().1),
@@ -2541,6 +2571,8 @@ unsafe extern "system" fn glass_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM)
             WM_MBUTTONUP if listens => {
                 if let Some(Spot::Window(id)) = stage.hit(point().0, point().1) {
                     (stage.listener)(Choice::Close(id));
+                } else if let Some(i) = stage.space_to_remove(point().0, point().1) {
+                    (stage.listener)(Choice::RemoveSpace(i));
                 }
             }
             WM_KEYDOWN | WM_SYSKEYDOWN if listens => stage.on_key(VIRTUAL_KEY(w.0 as u16)),

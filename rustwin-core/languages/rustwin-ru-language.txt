@@ -925,6 +925,7 @@ Show or hide the options	Mostrar u ocultar las opciones	Показать или 
 Show seconds	Mostrar los segundos	Показывать секунды
 Show the date	Mostrar la fecha	Показывать дату
 Show the desktop	Mostrar el escritorio	Показать рабочий стол
+Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	Показывать рабочие столы, когда мышь в самом верху, где в строке состояния ничего нет
 Show the logo	Mostrar el logotipo	Показывать логотип
 Show the processes of everybody, not only mine	Mostrar los procesos de todos, no solo los míos	Показывать процессы всех пользователей, а не только мои
 Show the recent applications at the side	Mostrar las aplicaciones recientes a un lado	Показывать недавние приложения сбоку
@@ -993,7 +994,6 @@ Symbol font	Fuente de símbolos	Шрифт символов
 System shortcuts	Atajos del sistema	Системные сочетания
 Take a colour from the screen	Tomar un color de la pantalla	Взять цвет с экрана
 Take a window to another desktop by holding it at the side of the screen, or at the top	Llevar una ventana a otro escritorio sosteniéndola en un lado de la pantalla, o arriba	Перенести окно на другой рабочий стол, удерживая его у бокового или верхнего края экрана
-Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	Показывать рабочие столы, когда мышь в самом верху, где в строке состояния ничего нет
 Take all of them to the monitor at the left	Llevarlas todas al monitor de la izquierda	Перенести все на монитор слева
 Take all of them to the monitor at the right	Llevarlas todas al monitor de la derecha	Перенести все на монитор справа
 Take it out of the tiles, or put it back	Sacarla del mosaico, o devolverla	Вынуть из плиток или вернуть
@@ -1303,7 +1303,6 @@ No city with that name.	Ninguna ciudad con ese nombre.	Города с таки�
 Set date and time…	Ajustar fecha y hora…	Установить дату и время…
 Today	Hoy	Сегодня
 Tomorrow	Mañana	Завтра
-Turn pages with the wheel, or drag them	Pasa las hojas con la rueda, o arrástralas	Листайте колесом мыши или перетаскивайте страницы
 Week {} · day {}	Semana {} · día {}	Неделя {} · день {}
 World clock	Hora mundial	Мировое время
 Yesterday	Ayer	Вчера

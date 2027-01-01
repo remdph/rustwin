@@ -13,7 +13,7 @@ use rustwin_core::gfx::{self, Canvas, Font, Gfx, RectF, rect};
 use rustwin_core::i18n::{fill, locale, plural, tr};
 use rustwin_core::process;
 use rustwin_core::theme::{Color, Theme};
-use rustwin_core::ui::{Align, Event, id};
+use rustwin_core::ui::{Align, id};
 use rustwin_core::win::from_wide;
 use windows::Win32::Foundation::SYSTEMTIME;
 use windows::Win32::Globalization::*;
@@ -53,12 +53,6 @@ pub struct Calendar {
     at: Cell<f32>,
     goal: Cell<i32>,
     clock: Clock,
-    /// Where the mouse was pressed on the pages, where the page was then, and whether it has moved since.
-    grip: Cell<Option<(f32, f32, bool)>>,
-    /// Top and bottom of the calendar, where the wheel turns its pages.
-    pages: Cell<(f32, f32)>,
-    /// Turns of the wheel that do not make a page yet.
-    wheel: Cell<f32>,
     /// Appears when the zoom changes, from 0 to 1.
     fade: Cell<f32>,
     turning: Glide,
@@ -129,9 +123,6 @@ impl Calendar {
             at: Cell::new(dates::month(today) as f32),
             goal: Cell::new(dates::month(today)),
             clock: Clock::default(),
-            grip: Cell::default(),
-            pages: Cell::default(),
-            wheel: Cell::default(),
             fade: Cell::new(1.0),
             turning: Glide::default(),
             fading: Glide::default(),
@@ -287,34 +278,8 @@ impl Calendar {
         let r = p.row(CELL * ROWS as f32);
         let area = RectF { left, ..r };
 
-        // Dragging turns pages, and a click without moving chooses.
-        let touch = p.ui.touch(id("pages"), RectF { left: r.left, ..area });
-        let x = p.ui.pointer.0;
-        let mut clicked = false;
-        match p.ui.event {
-            Event::Press if touch.moved => self.grip.set(Some((x, self.at.get(), false))),
-            Event::Drag => {
-                if let Some((from, page, moved)) = self.grip.get() {
-                    let moved = moved || (x - from).abs() > 6.0 * s;
-                    if moved {
-                        self.at.set((page - (x - from) / p.w).clamp(page - 1.0, page + 1.0));
-                    }
-                    self.grip.set(Some((from, page, moved)));
-                }
-            }
-            Event::Release => {
-                if let Some((from, page, moved)) = self.grip.take() {
-                    let pulled = (from - x) / p.w;
-                    match moved {
-                        true => self.go(page.round() as i32 + if pulled.abs() > 0.18 { pulled.signum() as i32 } else { 0 }),
-                        false => clicked = touch.clicked,
-                    }
-                    self.clock.wake();
-                }
-            }
-            _ => {}
-        }
 
+        // Only the buttons turn pages, and the keys: the wheel is for the panel.
         let at = self.at.get();
         let draw = |pass: &Pass| {
             for page in [at.floor() as i32, at.floor() as i32 + 1] {
@@ -322,8 +287,8 @@ impl Calendar {
                 if shift.abs() < pass.w {
                     let page_area = RectF { left: area.left + shift, right: area.right + shift, ..area };
                     match zoom {
-                        Zoom::Days => self.days(pass, page, page_area, clicked, numbers.then_some(r.left + shift)),
-                        _ => self.blocks(pass, page, page_area, clicked),
+                        Zoom::Days => self.days(pass, page, page_area, numbers.then_some(r.left + shift)),
+                        _ => self.blocks(pass, page, page_area),
                     }
                 }
             }
@@ -334,12 +299,11 @@ impl Calendar {
         }
     }
 
-    fn days(&self, p: &Pass, month: i32, area: RectF, clicked: bool, weeks: Option<f32>) {
+    fn days(&self, p: &Pass, month: i32, area: RectF, weeks: Option<f32>) {
         let (s, t, today) = (p.s(), p.ui.t, today());
         let first = dates::first_of(month);
         let start = first - (dates::weekday(first) - self.first).rem_euclid(7);
         let each = (area.right - area.left) / COLUMNS as f32;
-        let dragging = self.grip.get().is_some_and(|g| g.2);
         let fade = self.fade.get();
         for row in 0..ROWS {
             let top = area.top + row as f32 * CELL * s;
@@ -352,7 +316,7 @@ impl Calendar {
                 let cell = rect(area.left + column as f32 * each, top, each, CELL * s);
                 let side = 32.0 * s;
                 let mark = rect((cell.left + cell.right - side) / 2.0, top + (CELL * s - side) / 2.0, side, side);
-                let hover = !dragging && gfx::contains(&cell, p.ui.pointer.0, p.ui.pointer.1);
+                let touch = p.ui.touch(id(("day", month, day)), cell);
                 let inside = dates::month(day) == month;
                 let weekend = dates::weekday(day) >= 5;
                 let mut color = match (inside, weekend) {
@@ -363,7 +327,7 @@ impl Calendar {
                 if day == today {
                     p.ui.fill(mark, 16.0, t.colors.accent.faded(fade * if inside { 1.0 } else { 0.4 }));
                     color = rustwin_core::ui::on(t.colors.accent);
-                } else if hover {
+                } else if touch.hover {
                     p.ui.fill(mark, 16.0, t.colors.hover);
                 }
                 if day == self.chosen.get() && day != today && inside {
@@ -372,7 +336,7 @@ impl Calendar {
                 }
                 let font = if day == today { &p.ui.fonts.strong } else { &p.ui.fonts.text };
                 p.ui.text(&dates::parts(day).2.to_string(), font, cell, color.faded(fade), Align::Center);
-                if hover && clicked {
+                if touch.clicked {
                     self.choose(day);
                 }
             }
@@ -380,10 +344,9 @@ impl Calendar {
     }
 
     /// Months of a year, or years.
-    fn blocks(&self, p: &Pass, page: i32, area: RectF, clicked: bool) {
+    fn blocks(&self, p: &Pass, page: i32, area: RectF) {
         let (s, t, zoom) = (p.s(), p.ui.t, self.zoom.get());
         let (wide, tall) = ((area.right - area.left) / 3.0, (area.bottom - area.top) / 4.0);
-        let dragging = self.grip.get().is_some_and(|g| g.2);
         let fade = self.fade.get();
         let step = zoom.page() / 12;
         let now = dates::month(today()).div_euclid(step);
@@ -391,17 +354,17 @@ impl Calendar {
             let block = page * 12 + i;
             let cell = rect(area.left + (i % 3) as f32 * wide, area.top + (i / 3) as f32 * tall, wide, tall);
             let mark = rustwin_core::ui::inset(cell, 4.0 * s, 6.0 * s);
-            let hover = !dragging && gfx::contains(&cell, p.ui.pointer.0, p.ui.pointer.1);
+            let touch = p.ui.touch(id(("block", page, i)), cell);
             let mut color = t.colors.text;
             if block == now {
                 p.ui.fill(mark, 8.0, t.colors.accent.faded(fade));
                 color = rustwin_core::ui::on(t.colors.accent);
-            } else if hover {
+            } else if touch.hover {
                 p.ui.fill(mark, 8.0, t.colors.hover);
             }
             let name = if zoom == Zoom::Months { capital(&written(dates::first_of(block), "MMMM")) } else { block.to_string() };
             p.ui.text(&name, &p.ui.fonts.text, cell, color.faded(fade), Align::Center);
-            if hover && clicked {
+            if touch.clicked {
                 self.see(if zoom == Zoom::Months { Zoom::Days } else { Zoom::Months }, block * step);
             }
         }
@@ -411,17 +374,14 @@ impl Calendar {
     fn distance(&self, p: &mut Pass) {
         let (day, today) = (self.chosen.get(), today());
         let text = match day - today {
-            0 => tr("Turn pages with the wheel, or drag them", "Pasa las hojas con la rueda, o arrástralas").to_owned(),
+            0 => tr("Today", "Hoy").to_owned(),
             1 => tr("Tomorrow", "Mañana").to_owned(),
             -1 => tr("Yesterday", "Ayer").to_owned(),
             n if n > 0 => fill(plural(n as u64, ("In {} day", "Dentro de {} día"), ("In {} days", "Dentro de {} días")), &[&n.to_string()]),
             n => fill(plural(-n as u64, ("{} day ago", "Hace {} día"), ("{} days ago", "Hace {} días")), &[&(-n).to_string()]),
         };
-        let text = if day == today { text } else { {
-            let week = fill(tr("week {}", "semana {}"), &[&dates::week(day, self.first).to_string()]);
-            format!("{} · {text} · {week}", capital(&written(day, tr("dddd, MMMM d", "dddd d 'de' MMMM"))))
-        } };
-        p.note(&text);
+        let week = fill(tr("week {}", "semana {}"), &[&dates::week(day, self.first).to_string()]);
+        p.note(&format!("{} · {text} · {week}", capital(&written(day, tr("dddd, MMMM d", "dddd d 'de' MMMM")))));
     }
 
     fn cities(&self, p: &mut Pass) {
@@ -522,11 +482,9 @@ impl Content for Calendar {
     fn draw(&self, p: &mut Pass) {
         self.now(p);
         p.line();
-        let top = p.y;
         self.header(p);
         self.grid(p);
         self.distance(p);
-        self.pages.set((top, p.y));
         p.line();
         if let Some(notices) = &self.notices {
             notices.draw(p);
@@ -553,26 +511,8 @@ impl Content for Calendar {
     /// The second hand never stops, and pages slide.
     fn moving(&self) -> bool {
         let elapsed = self.clock.frame();
-        if self.grip.get().is_none_or(|g| !g.2) {
-            self.at.set(self.turning.go(self.at.get(), self.goal.get() as f32, elapsed, 22.0, 0.001));
-        }
+        self.at.set(self.turning.go(self.at.get(), self.goal.get() as f32, elapsed, 22.0, 0.001));
         self.fade.set(self.fading.go(self.fade.get(), 1.0, elapsed, 22.0, 0.005));
-        true
-    }
-
-    fn wheel(&self, turns: f32, at: (f32, f32)) -> bool {
-        // Only over the calendar: the rest may need to scroll.
-        let (top, bottom) = self.pages.get();
-        if !(top..bottom).contains(&at.1) {
-            return false;
-        }
-        let total = self.wheel.get() - turns;
-        let pages = total.trunc();
-        self.wheel.set(total - pages);
-        if pages != 0.0 {
-            // A fast wheel must not go through years.
-            self.turn(pages.clamp(-3.0, 3.0) as i32);
-        }
         true
     }
 

@@ -288,6 +288,7 @@ impl Host {
         match self.stage.take_click() {
             Some(Spot::Space(to)) if to != self.model.borrow().current => return self.end_shelf(Then::Go(to)),
             Some(Spot::AddSpace) => self.chosen(Choice::AddSpace),
+            Some(Spot::RemoveSpace(i)) => self.chosen(Choice::RemoveSpace(i)),
             _ => {}
         }
         let goes = leaves || out.is_some_and(|since| since.elapsed() >= OUT);
@@ -317,6 +318,10 @@ impl Host {
                 return self.end_shelf(Then::Go(to));
             }
             Some(Spot::AddSpace) => self.chosen(Choice::AddSpace),
+            Some(Spot::RemoveSpace(i)) => {
+                self.deliver();
+                self.chosen(Choice::RemoveSpace(i));
+            }
             _ => {}
         }
         if !busy && since.elapsed() >= if over { STAYS } else { SEEN } {

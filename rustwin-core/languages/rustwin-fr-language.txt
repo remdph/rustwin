@@ -925,6 +925,7 @@ Show or hide the options	Mostrar u ocultar las opciones	Afficher ou masquer les 
 Show seconds	Mostrar los segundos	Afficher les secondes
 Show the date	Mostrar la fecha	Afficher la date
 Show the desktop	Mostrar el escritorio	Afficher le bureau
+Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	Afficher les bureaux quand la souris est tout en haut, là où la barre d'état est vide
 Show the logo	Mostrar el logotipo	Afficher le logo
 Show the processes of everybody, not only mine	Mostrar los procesos de todos, no solo los míos	Afficher les processus de tout le monde, pas seulement les miens
 Show the recent applications at the side	Mostrar las aplicaciones recientes a un lado	Afficher les applications récentes sur le côté
@@ -993,7 +994,6 @@ Symbol font	Fuente de símbolos	Police des symboles
 System shortcuts	Atajos del sistema	Raccourcis du système
 Take a colour from the screen	Tomar un color de la pantalla	Prendre une couleur à l'écran
 Take a window to another desktop by holding it at the side of the screen, or at the top	Llevar una ventana a otro escritorio sosteniéndola en un lado de la pantalla, o arriba	Envoyer une fenêtre vers un autre bureau en la maintenant sur un côté de l'écran ou en haut
-Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	Afficher les bureaux quand la souris est tout en haut, là où la barre d'état est vide
 Take all of them to the monitor at the left	Llevarlas todas al monitor de la izquierda	Envoyer toutes à l'écran de gauche
 Take all of them to the monitor at the right	Llevarlas todas al monitor de la derecha	Envoyer toutes à l'écran de droite
 Take it out of the tiles, or put it back	Sacarla del mosaico, o devolverla	La sortir de la mosaïque, ou la remettre
@@ -1303,7 +1303,6 @@ No city with that name.	Ninguna ciudad con ese nombre.	Aucune ville portant ce n
 Set date and time…	Ajustar fecha y hora…	Régler la date et l'heure…
 Today	Hoy	Aujourd'hui
 Tomorrow	Mañana	Demain
-Turn pages with the wheel, or drag them	Pasa las hojas con la rueda, o arrástralas	Tournez les pages avec la molette, ou faites-les glisser
 Week {} · day {}	Semana {} · día {}	Semaine {} · jour {}
 World clock	Hora mundial	Horloge mondiale
 Yesterday	Ayer	Hier

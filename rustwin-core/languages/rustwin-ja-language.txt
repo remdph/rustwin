@@ -925,6 +925,7 @@ Show or hide the options	Mostrar u ocultar las opciones	オプションを表示
 Show seconds	Mostrar los segundos	秒を表示
 Show the date	Mostrar la fecha	日付を表示
 Show the desktop	Mostrar el escritorio	デスクトップを表示
+Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	マウスを画面の最上部、ステータスバーの何もない所に置くとデスクトップを表示
 Show the logo	Mostrar el logotipo	ロゴを表示
 Show the processes of everybody, not only mine	Mostrar los procesos de todos, no solo los míos	自分だけでなく全員のプロセスを表示
 Show the recent applications at the side	Mostrar las aplicaciones recientes a un lado	最近使ったアプリを側面に表示
@@ -993,7 +994,6 @@ Symbol font	Fuente de símbolos	記号フォント
 System shortcuts	Atajos del sistema	システム ショートカット
 Take a colour from the screen	Tomar un color de la pantalla	画面から色を取得
 Take a window to another desktop by holding it at the side of the screen, or at the top	Llevar una ventana a otro escritorio sosteniéndola en un lado de la pantalla, o arriba	画面の左右の端または上端でウィンドウを押さえ、別のデスクトップへ移動
-Show the desktops when the mouse is at the very top, over nothing of the status bar	Mostrar los escritorios con el ratón arriba del todo, donde la barra de estado no tenga nada	マウスを画面の最上部、ステータスバーの何もない所に置くとデスクトップを表示
 Take all of them to the monitor at the left	Llevarlas todas al monitor de la izquierda	すべてを左のモニターへ移動
 Take all of them to the monitor at the right	Llevarlas todas al monitor de la derecha	すべてを右のモニターへ移動
 Take it out of the tiles, or put it back	Sacarla del mosaico, o devolverla	タイルから取り出す、または戻す
@@ -1303,7 +1303,6 @@ No city with that name.	Ninguna ciudad con ese nombre.	その名前の都市は�
 Set date and time…	Ajustar fecha y hora…	日付と時刻の設定…
 Today	Hoy	今日
 Tomorrow	Mañana	明日
-Turn pages with the wheel, or drag them	Pasa las hojas con la rueda, o arrástralas	ホイールでページをめくるか、ドラッグしてください
 Week {} · day {}	Semana {} · día {}	{}週 · {}日目
 World clock	Hora mundial	世界時計
 Yesterday	Ayer	昨日
