@@ -259,7 +259,7 @@ pub fn group(path: &str) -> &str {
 
 /// Whether those of a group work whatever is in front.
 pub fn is_everywhere(group: &str) -> bool {
-    matches!(group, "general" | "windows" | "desktops" | "tiles" | "capture")
+    matches!(group, "general" | "windows" | "desktops" | "tiles" | "capture" | "game")
 }
 
 /// Whether they are of the layer that brings the shortcuts of macOS.

@@ -4,47 +4,11 @@
 
 use rustwin_core::i18n::tr;
 use rustwin_core::log;
+use rustwin_core::games;
+pub use rustwin_core::modes::Mode;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Mode {
-    /// As Windows does it.
-    #[default]
-    Normal,
-    Performance,
-    Gaming,
-}
-
-impl Mode {
-    pub const ALL: [Self; 3] = [Self::Normal, Self::Performance, Self::Gaming];
-
-    pub fn title(self) -> &'static str {
-        match self {
-            Self::Normal => tr("Normal", "Normal"),
-            Self::Performance => tr("Performance", "Performance"),
-            Self::Gaming => "Ultra Gaming",
-        }
-    }
-
-    pub fn about(self) -> &'static str {
-        match self {
-            Self::Normal => tr("Windows shares the computer out on its own.", "Windows reparte el equipo a su manera."),
-            Self::Performance => tr("All the power for what you use. What only waits in the background goes slower.", "Toda la potencia para lo que usas. Lo que solo espera de fondo va más lento."),
-            Self::Gaming => tr("The game and the voice chat go first. While you play, the rest sleeps.", "El juego y el chat de voz van primero. Mientras juegas, lo demás duerme."),
-        }
-    }
-
-    pub fn glyph(self) -> char {
-        match self {
-            Self::Normal => '\u{E9E9}',
-            Self::Performance => '\u{EC4A}',
-            Self::Gaming => '\u{E7FC}',
-        }
-    }
-}
 
 /// What is done with an application.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -106,15 +70,6 @@ const HELPERS: [&str; 121] = [
     "vmtoolsd", "vboxtray", "prl_", "parsec", "sunshine",
 ];
 
-/// Where the stores put the games.
-const LIBRARIES: [&str; 12] = [
-    r"\steamapps\common\", r"\epic games\", r"\xboxgames\", r"\riot games\", r"\gog galaxy\games\", r"\gog games\", r"\ubisoft game launcher\games\", r"\ea games\",
-    r"\origin games\", r"\rockstar games\", r"\battle.net games\", r"\world of warcraft\",
-];
-
-/// In those folders, but not games.
-const NOT_GAMES: [&str; 9] = [r"\launcher\", r"\riot client\", r"\wallpaper_engine\", r"\steamvr\", r"\directxredist\", r"\soundpad\", r"\borderless", r"\crashreport", r"\redist\"];
-
 /// The name an application is known by, whatever the version and the folder it is in.
 pub fn key(name: &str) -> String {
     name.to_lowercase()
@@ -129,7 +84,7 @@ pub fn nature(key: &str, path: &str) -> Nature {
     if VOICE.iter().any(|v| key.starts_with(v)) {
         return Nature::Voice;
     }
-    if LIBRARIES.iter().any(|l| path.contains(l)) && !NOT_GAMES.iter().any(|n| path.contains(n)) && !HELPERS.iter().any(|h| key.starts_with(h)) {
+    if games::is_in_a_library(&path) && !HELPERS.iter().any(|h| key.starts_with(h)) {
         return Nature::Game;
     }
     if HELPERS.iter().any(|h| key.starts_with(h)) || [r"\nvidia corporation\", r"\amd\", r"\realtek\", r"\intel\"].iter().any(|m| path.contains(m)) {

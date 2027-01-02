@@ -1,9 +1,9 @@
 //! The graphics cards: use, memory, temperature and power.
 
-use crate::counters::{Counter, Counters};
+use super::counters::{Counter, Counters};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
-use rustwin_core::win::from_wide;
+use crate::win::from_wide;
 use windows::Win32::Foundation::{HMODULE, LUID};
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, IDXGIFactory1};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
@@ -186,6 +186,12 @@ fn instance(name: &str) -> Option<Instance<'_>> {
         engine: part("eng_").unwrap_or_default(),
         kind: after("engtype_").unwrap_or_default(),
     })
+}
+
+impl Default for Graphics {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Graphics {

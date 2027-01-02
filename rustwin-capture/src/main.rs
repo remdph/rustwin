@@ -5,9 +5,7 @@
 mod draw;
 mod editor;
 mod glass;
-mod grab;
 mod host;
-mod image;
 mod live;
 mod marks;
 mod notice;
@@ -16,7 +14,7 @@ mod pin;
 mod store;
 
 use rustwin_core::ipc::{self, CAPTURE_CLASS, CaptureOrder, Command};
-use rustwin_core::{log, process};
+use rustwin_core::{grab, log, process};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 
 fn main() {

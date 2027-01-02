@@ -27,6 +27,23 @@ thread_local! {
     /// What some controls are doing: they have no memory of their own.
     static MOVES: RefCell<HashMap<u64, (Spring, Instant)>> = RefCell::default();
     static RESTLESS: Cell<bool> = const { Cell::new(false) };
+    static SPOTS: RefCell<Option<Vec<Spot>>> = const { RefCell::new(None) };
+}
+
+/// Something that can be clicked, for who goes through them without a mouse.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Spot {
+    pub id: u64,
+    pub place: RectF,
+    /// Where it is, from 0 to 1, when it is moved and not clicked.
+    pub level: Option<f32>,
+}
+
+/// Does a pass, and says what could be clicked in it, also out of sight.
+pub fn spots(pass: impl FnOnce()) -> Vec<Spot> {
+    SPOTS.set(Some(Vec::new()));
+    pass();
+    SPOTS.take().unwrap_or_default()
 }
 
 /// Where a control is on its way to `goal`, only while painting. One that was not there a moment ago is already there.
@@ -168,6 +185,7 @@ impl Ui<'_> {
 
     pub fn touch(&self, id: u64, r: RectF) -> Touch {
         let (x, y) = self.pointer;
+        SPOTS.with_borrow_mut(|spots| spots.iter_mut().for_each(|s| s.push(Spot { id, place: r, level: None })));
         let hover = contains(&r, x, y) && contains(&self.clip, x, y);
         if self.event == Event::Press && hover {
             self.active.set(Some(id));
@@ -282,6 +300,7 @@ impl Ui<'_> {
         let s = self.s;
         let middle = (r.top + r.bottom) / 2.0;
         let touch = self.touch(id, r);
+        SPOTS.with_borrow_mut(|spots| spots.iter_mut().filter_map(|s| s.last_mut()).for_each(|s| s.level = Some(at)));
         let (left, right) = (r.left + 10.0 * s, r.right - 10.0 * s);
         let track = rect(left, middle - 2.0 * s, right - left, 4.0 * s);
         self.fill(track, 2.0, self.t.colors.text_disabled);

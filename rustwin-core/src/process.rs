@@ -383,6 +383,18 @@ pub fn ask_capture(order: ipc::CaptureOrder) -> bool {
         && component(CAPTURE).is_some_and(|p| spawn(&p, order.argument()).inspect_err(|e| crate::log!("capture: {e}")).is_ok())
 }
 
+pub const GAME: &str = "rustwin-game.exe";
+
+/// Asks the game bar for something about a window, opening it when it is not there.
+pub fn ask_game(order: ipc::GameOrder, front: HWND) -> bool {
+    let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
+    if ipc::post(ipc::GAME_CLASS, ipc::game_message(), WPARAM(order as usize), LPARAM(front.0 as isize)) {
+        return true;
+    }
+    order != ipc::GameOrder::Stop
+        && component(GAME).is_some_and(|p| spawn(&p, &format!("{} {}", order.argument(), front.0 as isize)).inspect_err(|e| crate::log!("game bar: {e}")).is_ok())
+}
+
 pub const TERMINAL: &str = "rustwin-terminal.exe";
 
 /// Opens the terminal in a folder, or where it is set to start.

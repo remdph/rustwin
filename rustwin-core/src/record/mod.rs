@@ -1,7 +1,9 @@
 //! Recording: takes frames at an even pace, wherever they come from, joins the sound, and hands both to ffmpeg.
 
 pub mod encoder;
+pub mod screen;
 mod sound;
+pub mod tape;
 mod time;
 
 use crate::config::RecordOptions;
@@ -19,6 +21,7 @@ use std::sync::mpsc::{Receiver, TrySendError, sync_channel};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
+use tape::Tape;
 use time::{SECOND, Timeline};
 use windows::Win32::Foundation::{ERROR_PIPE_CONNECTED, INVALID_HANDLE_VALUE, RECT};
 use windows::Win32::Media::{timeBeginPeriod, timeEndPeriod};
@@ -132,6 +135,15 @@ impl Plan {
     }
 }
 
+/// What else a recording may be told.
+#[derive(Clone, Default)]
+pub struct More {
+    /// Of what the computer plays, only what this program does, with those it has opened.
+    pub only: Option<u32>,
+    /// Instead of a file: it has the last seconds, and the recording does not end.
+    pub tape: Option<Arc<Tape>>,
+}
+
 /// What does the compression on this computer. It takes a moment the first time.
 pub fn engine(options: &RecordOptions) -> Engine {
     static FOUND: Mutex<Vec<(encoder::Codec, Engine)>> = Mutex::new(Vec::new());
@@ -161,13 +173,18 @@ pub struct Recorder {
 impl Recorder {
     /// `open` is called in the thread that reads the frames.
     pub fn start(plan: Plan, open: impl FnOnce(&Plan) -> Result<Box<dyn Frames>, String> + Send + 'static, done: impl FnOnce() + Send + 'static) -> Self {
+        Self::start_with(plan, More::default(), open, done)
+    }
+
+    /// The same, with something more.
+    pub fn start_with(plan: Plan, more: More, open: impl FnOnce(&Plan) -> Result<Box<dyn Frames>, String> + Send + 'static, done: impl FnOnce() + Send + 'static) -> Self {
         let shared = Arc::new(Shared::default());
         shared.sound.store(plan.options.sound, Relaxed);
         shared.microphone.store(plan.options.microphone, Relaxed);
         let has_sound = plan.options.sound || plan.options.microphone;
         let (mine, copy) = (shared.clone(), plan.clone());
         let work = std::thread::spawn(move || {
-            if let Err(e) = run(&mine, &copy, open, has_sound) {
+            if let Err(e) = run(&mine, &copy, &more, open, has_sound) {
                 mine.fail(e);
             }
             done();
@@ -194,6 +211,11 @@ impl Recorder {
 
     pub fn stop(&self) {
         self.shared.stop.store(true, Relaxed);
+    }
+
+    /// Whether it has ended without being asked, because something went wrong.
+    pub fn is_over(&self) -> bool {
+        self.work.as_ref().is_none_or(JoinHandle::is_finished)
     }
 
     /// Waits for the file to be complete. Returns how long it is, in seconds.
@@ -274,9 +296,10 @@ impl Drop for Fine {
     }
 }
 
-fn run(shared: &Arc<Shared>, plan: &Plan, open: impl FnOnce(&Plan) -> Result<Box<dyn Frames>, String>, has_sound: bool) -> Result<(), String> {
+fn run(shared: &Arc<Shared>, plan: &Plan, more: &More, open: impl FnOnce(&Plan) -> Result<Box<dyn Frames>, String>, has_sound: bool) -> Result<(), String> {
     let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-    let (fps, size, live) = (plan.fps(), plan.size(), plan.is_live());
+    // Pieces have to be ready as they come.
+    let (fps, size, live) = (plan.fps(), plan.size(), plan.is_live() || more.tape.is_some());
     let mut image = open(plan)?;
     let layout = image.layout();
     // Read before anything else starts: it is the slowest one, and time runs from here.
@@ -290,14 +313,24 @@ fn run(shared: &Arc<Shared>, plan: &Plan, open: impl FnOnce(&Plan) -> Result<Box
     let mut child = encoder::ffmpeg()?
         .args(encoder::input(layout, size, fps, has_sound.then_some(name.as_str())))
         .args(if live { plan.how(true) } else { encoder::draft(fps) })
-        .args(encoder::output(&to))
+        .args(match &more.tape {
+            Some(_) => encoder::in_pieces(fps),
+            None => encoder::output(&to),
+        })
         .stdin(Stdio::piped())
-        .stdout(Stdio::null())
+        .stdout(if more.tape.is_some() { Stdio::piped() } else { Stdio::null() })
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("ffmpeg: {e}"))?;
     let said = encoder::listen(&mut child);
     let stdin = child.stdin.take().ok_or("ffmpeg does not listen")?;
+    let winder = more.tape.clone().zip(child.stdout.take()).map(|(tape, from)| {
+        std::thread::spawn(move || {
+            if let Err(e) = tape.fill(from) {
+                log!("pieces: {e}");
+            }
+        })
+    });
 
     let (send, orders) = sync_channel::<Order>(4);
     let (free, spare) = std::sync::mpsc::channel();
@@ -307,8 +340,8 @@ fn run(shared: &Arc<Shared>, plan: &Plan, open: impl FnOnce(&Plan) -> Result<Box
     });
     shared.time.start();
     let speaker = sound_pipe.map(|pipe| {
-        let shared = shared.clone();
-        std::thread::spawn(move || sound::run(&shared, || wait_for_reader(pipe)))
+        let (shared, only) = (shared.clone(), more.only);
+        std::thread::spawn(move || sound::run(&shared, only, || wait_for_reader(pipe)))
     });
 
     let _fine = Fine::new();
@@ -359,6 +392,9 @@ fn run(shared: &Arc<Shared>, plan: &Plan, open: impl FnOnce(&Plan) -> Result<Box
     drop(send);
     let _ = writer.join();
     let status = child.wait().map_err(|e| e.to_string())?;
+    if let Some(winder) = winder {
+        let _ = winder.join();
+    }
     if let Some(speaker) = speaker {
         // If ffmpeg never came for the sound, somebody has to, or it would wait for ever.
         let _ = File::open(&name);

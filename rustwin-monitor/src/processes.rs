@@ -1,6 +1,6 @@
 //! Who is using the computer: every process, whose it is, and how to close it.
 
-use crate::graphics::Share;
+use rustwin_core::meters::graphics::Share;
 use crate::system::Process;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;

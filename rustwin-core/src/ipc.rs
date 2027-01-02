@@ -207,6 +207,57 @@ pub fn capture_message() -> u32 {
     *ID.get_or_init(|| unsafe { RegisterWindowMessageW(w!("RustWin.Capture.Order")) })
 }
 
+/// Hidden window that receives orders for the game bar, while it has something to do.
+pub const GAME_CLASS: PCWSTR = if cfg!(debug_assertions) { w!("RustWin.Game.Host.Dev") } else { w!("RustWin.Game.Host") };
+
+/// What the game bar is asked for.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(usize)]
+pub enum GameOrder {
+    /// Shows it over the game, or puts it away.
+    Bar = 1,
+    Picture = 2,
+    /// Records the game, or stops.
+    Record = 3,
+    /// Only stops.
+    Stop = 4,
+    /// Keeps the last seconds.
+    Replay = 5,
+    Microphone = 6,
+    /// Begins to have the last seconds ready, or not, and shows what was left over the game: when the session begins.
+    Follow = 7,
+}
+
+impl GameOrder {
+    const ALL: [(Self, &str); 7] = [
+        (Self::Bar, "--bar"),
+        (Self::Picture, "--picture"),
+        (Self::Record, "--record"),
+        (Self::Stop, "--stop"),
+        (Self::Replay, "--replay"),
+        (Self::Microphone, "--microphone"),
+        (Self::Follow, "--follow"),
+    ];
+
+    pub fn from_wparam(w: WPARAM) -> Option<Self> {
+        Self::ALL.into_iter().map(|(order, _)| order).find(|o| *o as usize == w.0)
+    }
+
+    pub fn from_argument(argument: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|(_, name)| *name == argument).map(|(order, _)| order)
+    }
+
+    pub fn argument(self) -> &'static str {
+        Self::ALL.into_iter().find(|(order, _)| *order == self).map_or("", |(_, name)| name)
+    }
+}
+
+/// To the game bar. `wParam`: a [`GameOrder`]. `lParam`: the window that was in front.
+pub fn game_message() -> u32 {
+    static ID: OnceLock<u32> = OnceLock::new();
+    *ID.get_or_init(|| unsafe { RegisterWindowMessageW(w!("RustWin.Game.Order")) })
+}
+
 /// How a recording is going.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[repr(usize)]
@@ -223,7 +274,7 @@ impl Recording {
     }
 }
 
-/// To Desktop, from RustWin Capture, every second and when it changes. `wParam`: a [`Recording`]. `lParam`: seconds.
+/// To Desktop, from RustWin Capture or the game bar, every second and when it changes. `wParam`: a [`Recording`]. `lParam`: seconds.
 pub fn recording_message() -> u32 {
     static ID: OnceLock<u32> = OnceLock::new();
     *ID.get_or_init(|| unsafe { RegisterWindowMessageW(w!("RustWin.Capture.Recording")) })

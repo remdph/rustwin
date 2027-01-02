@@ -410,6 +410,7 @@ Capture	Capturas	Catture
 Control	Control	Controllo
 Files	Files	Files
 Flow	Flow	Flow
+Game Bar	Barra de juegos	Barra di gioco
 Intelligence	Inteligencia	Intelligenza
 Search	Buscador	Ricerca
 Spaces	Escritorios	Desktop
@@ -417,6 +418,14 @@ Cancel	Cancelar	Annulla
 It could not be done.	No se pudo hacer.	Non è stato possibile.
 The name has 1 to 32 characters.	El nombre tiene de 1 a 32 caracteres.	Il nome contiene da 1 a 32 caratteri.
 The password has 8 to 63 characters, without accents.	La contraseña tiene de 8 a 63 caracteres, sin acentos.	La password contiene da 8 a 63 caratteri, senza accenti.
+There is no microphone.	No hay ningún micrófono.	Non c'è alcun microfono.
+There is nowhere to play sound.	No hay por dónde sonar.	Non c'è dove riprodurre il suono.
+Windows sounds	Sonidos de Windows	Suoni di Windows
+All the power for what you use. What only waits in the background goes slower.	Toda la potencia para lo que usas. Lo que solo espera de fondo va más lento.	Tutta la potenza per ciò che usi. Ciò che aspetta solo in background va più piano.
+Normal	Normal	Normale
+Performance	Performance	Prestazioni
+The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	Il gioco e la chat vocale vanno per primi. Mentre giochi, il resto si sospende.
+Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows ripartisce il PC a modo suo.
 Capture	Captura	Cattura
 GitHub answered something unexpected.	GitHub contestó algo inesperado.	GitHub ha risposto in modo imprevisto.
 GitHub answered with the error	GitHub contestó con el error	GitHub ha risposto con l'errore
@@ -484,11 +493,15 @@ Space	Espacio	Spazio
 That key is for writing. Hold Ctrl or Alt too.	Esa tecla es para escribir. Mantén también Ctrl o Alt.	Quel tasto serve per scrivere. Tieni premuto anche Ctrl o Alt.
 Those with the Windows key are only for what works everywhere.	Las de la tecla Windows son solo para lo que funciona en todas partes.	Quelle con il tasto Windows sono solo per ciò che funziona ovunque.
 Windows keeps those keys for itself.	Windows se reserva esas teclas.	Windows riserva quei tasti per sé.
+1 minute	1 minuto	1 minuto
 10 seconds	10 segundos	10 secondi
 12 hours	12 horas	12 ore
+15 seconds	15 segundos	15 secondi
+2 minutes	2 minutos	2 minuti
 2 seconds	2 segundos	2 secondi
 24 hours	24 horas	24 ore
 3 seconds	3 segundos	3 secondi
+30 seconds	30 segundos	30 secondi
 5 seconds	5 segundos	5 secondi
 A part of the screen	Una parte de la pantalla	Una parte dello schermo
 A part, in three seconds	Una parte, dentro de tres segundos	Una parte, tra tre secondi
@@ -506,6 +519,7 @@ All the applications	Todas las aplicaciones	Tutte le applicazioni
 Also read QR codes while taking pictures	Leer también códigos QR al hacer fotos	Leggi anche i codici QR mentre si scattano foto
 Alt+Tab brings all the windows of the application	Alt+Tab trae todas las ventanas de la aplicación	Alt+Tab porta tutte le finestre dell'applicazione
 Alt+Tab on every monitor, and not only where the pointer is	Alt+Tab en todos los monitores, y no solo donde está el ratón	Alt+Tab su tutti i monitor, e non solo dove si trova il puntatore
+Always keep them ready, at some cost in performance	Tenerlos siempre listos, a costa de algo de rendimiento	Tenerli sempre pronti, con un certo costo in prestazioni
 Always the pages	Siempre las páginas	Sempre le pagine
 An API key	Una clave de API	Una chiave API
 Analog	Analógico	Analogico
@@ -554,7 +568,6 @@ CPU	CPU	CPU
 Caps Lock	Bloq Mayús	Bloc Maiusc
 Capture a part of the screen	Capturar una parte de la pantalla	Cattura una parte dello schermo
 Capture the whole screen	Capturar toda la pantalla	Cattura l'intero schermo
-Captures	Capturas	Catture
 Catppuccin Mocha	Catppuccin Mocha	Catppuccin Mocha
 Centre	Centrar	Centra
 Change files without asking	Cambiar archivos sin preguntar	Modificare i file senza chiedere
@@ -611,6 +624,7 @@ Ctrl+Alt and the arrows	Ctrl+Alt y las flechas	Ctrl+Alt e le frecce
 Ctrl+Alt+T opens it from anywhere	Ctrl+Alt+T la abre desde cualquier sitio	Ctrl+Alt+T la apre da qualsiasi punto
 Cursor	Cursor	Cursore
 Cyan	Cian	Ciano
+Darken the game behind it	Oscurecer el juego que queda detrás	Oscurare il gioco dietro
 Darken what stays out	Oscurecer lo que queda fuera	Oscura ciò che resta fuori
 Date format	Formato de la fecha	Formato della data
 Decide when to ask	Decidir cuándo preguntar	Decidere quando chiedere
@@ -649,6 +663,7 @@ Evenness	Uniformidad	Uniformità
 Every option	Todas las opciones	Tutte le opzioni
 Everything but what needs an administrator	Todo, salvo lo de administrador	Tutto tranne ciò che richiede un amministratore
 Everything it can do	Todo lo que puede hacer	Tutto ciò che può fare
+Everything the computer plays	Todo lo que suena en el equipo	Tutto ciò che riproduce il computer
 Everything, without asking	Todo, sin preguntar	Tutto, senza chiedere
 Everywhere	En todas partes	Ovunque
 F1 to F12	De F1 a F12	Da F1 a F12
@@ -665,11 +680,13 @@ Folder; empty for that of RustWin. In OneDrive they reach your other computers	C
 Folder; empty for the camera roll of Windows	Carpeta; vacía para el álbum de cámara de Windows	Cartella; vuota per il rullino fotocamera di Windows
 Font	Fuente	Carattere
 Fonts and shape	Fuentes y forma	Caratteri e forma
+Frames per second and temperatures always over the game	Fotogramas por segundo y temperaturas siempre sobre el juego	Fotogrammi al secondo e temperature sempre sopra il gioco
 Full screen inside its tile	Pantalla completa dentro de su hueco	Schermo intero nel suo riquadro
 Further	Alejar	Allontana
 Further in	Más adentro	Rientra
 Further out	Más afuera	Riduci rientro
 GPU	GPU	GPU
+Game bar	Barra de juegos	Barra di gioco
 Gemini	Gemini	Gemini
 Gemini model	Modelo de Gemini	Modello di Gemini
 General	General	Generale
@@ -713,6 +730,7 @@ High: hardly anything is lost	Alta: apenas se pierde nada	Alta: quasi non si per
 Horizontal spacing	Separación horizontal	Spaziatura orizzontale
 How a desktop begins	Cómo empieza un escritorio	Come inizia un desktop
 How it fits	Cómo se ajusta	Come si adatta
+How many	Cuántos	Quanti
 Icon colour	Color de los iconos	Colore delle icone
 Icon size	Tamaño de los iconos	Dimensione delle icone
 Icon size in lists	Tamaño de los iconos en listas	Dimensione icone negli elenchi
@@ -742,6 +760,7 @@ Join the group above	Unirla al grupo de arriba	Unirla al gruppo di sopra
 Join the group at the left	Unirla al grupo de la izquierda	Unirla al gruppo a sinistra
 Join the group at the right	Unirla al grupo de la derecha	Unirla al gruppo a destra
 Join the group below	Unirla al grupo de abajo	Unirla al gruppo di sotto
+Keep the last seconds	Guardar los últimos segundos	Salva gli ultimi secondi
 Keep the window apart	Guardar la ventana aparte	Tenere la finestra da parte
 Keep them under the calendar	Guardarlos bajo el calendario	Tenerli sotto il calendario
 Keyboards	Teclados	Tastiere
@@ -775,6 +794,7 @@ Material	Material	Materiale
 Menus	Menús	Menu
 Mica	Mica	Mica
 Mica, stronger	Mica intensa	Mica più intenso
+Microphone on or off while it records	Micrófono sí o no mientras graba	Microfono acceso o spento durante la registrazione
 Mine, from my profile	El mío, el de mi perfil	Il mio, dal profilo
 Minimum width	Ancho mínimo	Larghezza minima
 Monday	Lunes	Lunedì
@@ -824,12 +844,14 @@ Only copy	Solo copian	Solo copia
 Only files	Solo archivos	Solo file
 Only look and propose	Solo mirar y proponer	Solo osservare e proporre
 Only save	Solo guardan	Solo salva
+Only the game	Solo el juego	Solo il gioco
 Open Files	Abrir Files	Apri Files
 Open PDFs and pictures in Preview	Abrir los PDF y las imágenes en Preview	Apri PDF e immagini in Preview
 Open Settings	Abrir Configuración	Apri Impostazioni
 Open application	Aplicación abierta	Applicazione aperta
 Open as administrator	Abrir como administrador	Apri come amministratore
 Open in a new tab	Abrir en una pestaña nueva	Apri in una nuova scheda
+Open it over the game with its keys	Abrirla sobre el juego con sus teclas	Aprila sopra il gioco con i suoi tasti
 Open the monitor	Abrir el monitor	Apri il monitor
 Open the terminal	Abrir la terminal	Apri il terminale
 Opening	Abrir	Apertura
@@ -848,6 +870,7 @@ Pause the video	Pausar el vídeo	Metti in pausa il video
 Pay with	Usar	Usa
 Permissions	Permisos	Permessi
 Picture files	Archivos de imagen	File di immagini
+Picture of the game	Captura del juego	Screenshot del gioco
 Pictures of the windows of an application	Miniaturas de las ventanas de una aplicación	Anteprime delle finestre di un'applicazione
 Place	Lugar	Posizione
 PowerShell with the commands of Linux	PowerShell con los comandos de Linux	PowerShell con i comandi di Linux
@@ -874,6 +897,7 @@ Quality of videos	Calidad de los vídeos	Qualità dei video
 Quick look	Vista rápida	Anteprima rapida
 Read the text of pictures and scanned pages	Leer el texto de imágenes y páginas escaneadas	Leggi il testo delle immagini e delle pagine scansionate
 Recall the memory	Recuperar la memoria	Richiama la memoria
+Record the game, or stop	Grabar el juego, o parar	Registra il gioco, o interrompi
 Record the screen, or stop	Grabar la pantalla, o parar	Registra lo schermo, o interrompi
 Recording	Grabación	Registrazione
 Red	Rojo	Rosso
@@ -921,6 +945,7 @@ Show it whole	Mostrarlo entero	Mostrarlo intero
 Show layouts when dragging to the top	Mostrar distribuciones al arrastrar arriba	Mostra le disposizioni trascinando in alto
 Show names	Mostrar los nombres	Mostra i nomi
 Show or hide the options	Mostrar u ocultar las opciones	Mostra o nascondi le opzioni
+Show over the game how long it has been recording	Mostrar sobre el juego cuánto lleva grabando	Mostra sopra il gioco da quanto tempo registra
 Show seconds	Mostrar los segundos	Mostra i secondi
 Show the date	Mostrar la fecha	Mostra la data
 Show the desktop	Mostrar el escritorio	Mostra il desktop
@@ -1017,6 +1042,7 @@ That of the active theme	El del tema activo	Quello del tema attivo
 The Print Screen key opens it	La tecla Impr Pant la abre	Il tasto Stamp la apre
 The Windows key opens	La tecla Windows abre	Il tasto Windows apre
 The Xbox button of a controller offers to open Xbox on the Windows desktop	El botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	Il pulsante Xbox del controller propone di aprire Xbox sul desktop di Windows
+The Xbox button of a controller opens it while there is a game	El botón de Xbox del mando la abre mientras hay un juego	Il pulsante Xbox del controller la apre mentre c'è un gioco
 The applications	Las aplicaciones	Le applicazioni
 The arrows go through the pictures of the same folder	Las flechas pasan por las imágenes de la misma carpeta	Le frecce scorrono le immagini della stessa cartella
 The best for each one	El mejor para cada uno	La migliore per ognuna
@@ -1024,6 +1050,7 @@ The cursor and the text glide	El cursor y el texto se deslizan	Il cursore e il t
 The cursor blinks	El cursor parpadea	Il cursore lampeggia
 The first one installed	El primero instalado	Il primo installato
 The graphics card, if it can	La tarjeta gráfica, si puede	La scheda grafica, se può
+The last seconds	Los últimos segundos	Gli ultimi secondi
 The left	La izquierda	La sinistra
 The list	La lista	Elenco
 The logo menu	El menú del logotipo	Il menu del logo
@@ -1062,6 +1089,7 @@ Up to 1080 lines	Hasta 1080 líneas	Fino a 1080 righe
 Up to 1440 lines	Hasta 1440 líneas	Fino a 1440 righe
 Up to 720 lines	Hasta 720 líneas	Fino a 720 righe
 Vertical spacing	Separación vertical	Spaziatura verticale
+Videos of games	Vídeos de juegos	Video di giochi
 Videos with the sound of the microphone	Vídeos con el sonido del micrófono	Video con il suono del microfono
 Wait before taking it	Espera antes de hacerla	Attendi prima di scattarla
 Wallpaper	Fondo de pantalla	Sfondo
@@ -1070,6 +1098,7 @@ Warnings	Advertencias	Avvisi
 Week numbers	Números de semana	Numeri delle settimane
 Weeks begin on	La semana empieza el	La settimana inizia il
 What each agent has set up	Lo que tenga cada agente	Ciò che ha impostato ogni agente
+What is heard	Lo que se oye	Cosa si sente
 What it may do	Qué puede hacer	Cosa può fare
 What it shows	Qué muestra	Cosa mostra
 What matters the most	Lo más importante	Il più importante
@@ -1125,7 +1154,6 @@ Light	Claro	Chiaro
 Mark of the open applications	Marca de las aplicaciones abiertas	Segno delle applicazioni aperte
 Minimal	Lo mínimo	Minimo
 None	Sin líneas	Nessuna
-Normal	Normal	Normale
 Of the bar, the Dock, the menus, the search box and the windows.	De la barra, el Dock, los menús, el buscador y las ventanas.	Della barra, del Dock, dei menu, della casella di ricerca e delle finestre.
 Only at the edges	Solo en los bordes	Solo ai bordi
 Opaque	Opaco	Opaco
@@ -1208,10 +1236,7 @@ Output	Salida	Output
 Output devices	Dispositivos de salida	Dispositivi di output
 Sound	Sonido	Audio
 Stop trying it	Dejar de probarlo	Interrompi la prova
-There is no microphone.	No hay ningún micrófono.	Non c'è alcun microfono.
-There is nowhere to play sound.	No hay por dónde sonar.	Non c'è dove riprodurre il suono.
 Try the microphone	Probar el micrófono	Prova il microfono
-Windows sounds	Sonidos de Windows	Suoni di Windows
 Do not disturb for an hour	No molestar durante una hora	Non disturbare per un'ora
 Do not disturb until I say so	No molestar hasta que lo quite	Non disturbare finché non lo disattivo
 Do not show those of {}	No mostrar los de {}	Non mostrare quelle di {}
@@ -1599,6 +1624,42 @@ Sort by	Ordenar por	Ordina per
 Text document	Documento de texto	Documento di testo
 Tiles	Mosaicos	Riquadri
 Unpin from the sidebar	Desanclar del menú lateral	Rimuovi dalla barra laterale
+Captures	Capturas	Catture
+Include my microphone	Incluir mi micrófono	Includi il mio microfono
+Keep the last {} seconds ready	Tener listos los últimos {} segundos	Tieni pronti gli ultimi {} secondi
+Last {} s	Últimos {} s	Ultimi {} s
+Only the sound of the game	Solo el sonido del juego	Solo il suono del gioco
+Picture	Captura	Screenshot
+Stop	Parar	Arresta
+Paused	En pausa	In pausa
+Performance	Rendimiento	Prestazioni
+Always over the game	Siempre sobre el juego	Sempre sopra il gioco
+Average {}	Media {}	Media {}
+Drag it wherever you want while this is open	Arrástralo adonde quieras mientras esto está abierto	Trascinalo dove vuoi mentre è aperto
+Lowest {}	Mínimo {}	Minimo {}
+Open it over a game to see its frames	Ábrela sobre un juego para ver sus fotogramas	Aprila sopra un gioco per vederne i fotogrammi
+Waiting for its first frames	Esperando sus primeros fotogramas	In attesa dei primi fotogrammi
+of {}	de {}	di {}
+1 application asleep	1 aplicación dormida	1 applicazione sospesa
+Allow	Dar permiso	Consenti
+Changing it needs your permission, only once. Windows will ask for it.	Para cambiarlo hace falta tu permiso, una sola vez. Windows te lo pedirá.	Per modificarlo serve il tuo permesso, una sola volta. Windows te lo chiederà.
+Choose what each one does	Elegir qué hace cada uno	Scegli cosa fa ciascuno
+Performance mode	Modo de rendimiento	Modalità prestazioni
+Waiting for a game	Esperando a un juego	In attesa di un gioco
+{} applications asleep	{} aplicaciones dormidas	{} applicazioni sospese
+{} free	{} libres	{} liberi
+No game in front	Ningún juego delante	Nessun gioco in primo piano
+Microphone off	Micrófono apagado	Microfono disattivato
+Microphone on	Micrófono activado	Microfono attivato
+Picture saved	Captura guardada	Screenshot salvato
+The last seconds are not being kept: turn it on in the bar	No se están guardando los últimos segundos: actívalo en la barra	Gli ultimi secondi non vengono salvati: attivala nella barra
+The last {} seconds, saved	Los últimos {} segundos, guardados	Gli ultimi {} secondi, salvati
+The picture could not be saved	No se pudo guardar la captura	Impossibile salvare lo screenshot
+There is nothing of this game yet	Todavía no hay nada de este juego	Non c'è ancora nulla di questo gioco
+They could not be saved	No se pudieron guardar	Impossibile salvarli
+Game	Juego	Gioco
+Games	Juegos	Giochi
+Screen	Pantalla	Schermo
 It closed without answering.	Se cerró sin contestar.	Si è chiuso senza rispondere.
 it is not installed.	no está instalado.	non è installato.
 RustWin could not be installed	No se pudo instalar RustWin	Impossibile installare RustWin
@@ -1706,19 +1767,14 @@ To see everything, and to change what is for all the users, it needs the permiss
 {} on of {}	{} encendidos de {}	{} attivi di {}
 It needs your permission.	Necesita tu permiso.	Serve la tua autorizzazione.
 The supervisor does not answer.	El supervisor no contesta.	Il supervisore non risponde.
-All the power for what you use. What only waits in the background goes slower.	Toda la potencia para lo que usas. Lo que solo espera de fondo va más lento.	Tutta la potenza per ciò che usi. Ciò che aspetta solo in background va più piano.
 First	Primero	Prima
-Performance	Performance	Prestazioni
 Sleeps	Duerme	Sospende
 Slow	Lento	Lenta
-The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	Il gioco e la chat vocale vanno per primi. Mentre giochi, il resto si sospende.
-Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows ripartisce il PC a modo suo.
 AMD at maximum performance	AMD al máximo rendimiento	AMD alle massime prestazioni
 Asleep	Dormida	Sospesa
 Defaults	Como viene	Predefinito
 Does something go wrong with this mode?	¿Algo va mal con este modo?	C'è qualcosa che non va con questa modalità?
 Free the memory of what sleeps	Liberar la memoria de lo que duerme	Libera la memoria di ciò che è sospeso
-Game	Juego	Gioco
 Go back to the game and keep moving the mouse	Vuelve al juego y no dejes de mover el ratón	Torna al gioco e continua a muovere il mouse
 It comes back when each one wakes up.	Vuelve cuando cada uno despierta.	Torna quando ciascuna si risveglia.
 It helps the games or the devices	Ayuda a los juegos o a los dispositivos	Aiuta i giochi o i dispositivi
@@ -1731,7 +1787,6 @@ Recording · {} left	Grabando · quedan {}	Registrazione · mancano {}
 Running	En marcha	In esecuzione
 Saving the recording…	Guardando la grabación…	Salvataggio della registrazione…
 Show it	Mostrarla	Mostrala
-Stop	Parar	Arresta
 Stopped	Parado	Arrestato
 Stopped by this mode	Parado por este modo	Arrestato da questa modalità
 The fastest preset of its driver, while this mode is in use.	El ajuste más rápido de su controlador, mientras dure el modo.	Il profilo più veloce del suo driver, finché dura la modalità.
@@ -2085,7 +2140,6 @@ the typing	lo escrito	la scrittura
 Creativity	Creatividad	Creatività
 Development	Desarrollo	Sviluppo
 Entertainment	Entretenimiento	Intrattenimento
-Games	Juegos	Giochi
 Other	Otras	Altro
 Productivity	Productividad	Produttività
 Social	Social	Social
@@ -2423,7 +2477,6 @@ Network cards	Tarjetas de red	Schede di rete
 Night light	Luz nocturna	Luce notturna
 PIN, face and fingerprint	PIN, cara y huella	PIN, volto e impronta
 Parts of Windows	Características de Windows	Funzionalità di Windows
-Performance	Rendimiento	Prestazioni
 Power	Energía	Alimentazione
 Programs and features	Programas y características	Programmi e funzionalità
 Region	Región	Area geografica
@@ -2581,7 +2634,6 @@ Let applications tell me apart for their advertising	Dejar que las aplicaciones 
 Look now	Analizar	Analizza ora
 Looking where trouble usually hides…	Mirando donde suelen esconderse los problemas…	Ricerca dove di solito si nascondono i problemi…
 Needs attention	Necesita atención	Richiede attenzione
-Paused	En pausa	In pausa
 Protection	Protección	Protezione
 Remember what I copy	Recordar lo que copio	Ricorda ciò che copio
 Rules…	Reglas…	Regole…

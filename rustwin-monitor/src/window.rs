@@ -362,7 +362,13 @@ impl Window {
             let mut view = self.tuning.borrow_mut();
             change(view.tuning.chosen(mode));
             view.tuning.save();
-            view.allowed && view.report.mode == mode
+            let in_use = view.allowed && view.report.mode == mode;
+            if view.allowed && !in_use {
+                // For who changes to it from somewhere else, such as the game bar.
+                let tuning = view.tuning.clone();
+                std::thread::spawn(move || supervisor::ask(&Request::Keep { tuning }));
+            }
+            in_use
         };
         if in_use {
             self.use_mode(mode);

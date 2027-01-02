@@ -1149,6 +1149,73 @@ pub const CONFIG_CAPTURE: &[Section] = &[
     },
 ];
 
+pub const CONFIG_GAME: &[Section] = &[
+    Section {
+        title: ("Game bar", "Barra de juegos"),
+        items: &[
+            switch("game.on", ("Open it over the game with its keys", "Abrirla sobre el juego con sus teclas")),
+            switch("game.controller", ("The Xbox button of a controller opens it while there is a game", "El botón de Xbox del mando la abre mientras hay un juego")),
+            percent("game.shade", ("Darken the game behind it", "Oscurecer el juego que queda detrás")),
+            switch("game.meter", ("Frames per second and temperatures always over the game", "Fotogramas por segundo y temperaturas siempre sobre el juego")),
+        ],
+    },
+    Section {
+        title: ("Videos of games", "Vídeos de juegos"),
+        items: &[
+            choice(
+                "game.quality",
+                ("Quality of the MP4", "Calidad del MP4"),
+                &[
+                    ("high", ("High: hardly anything is lost", "Alta: apenas se pierde nada")),
+                    ("balanced", ("Balanced", "Equilibrada")),
+                    ("small", ("Small: to send it", "Ligera: para enviarlo")),
+                    ("tiny", ("Smallest", "Mínima: pesa lo menos posible")),
+                ],
+            ),
+            choice("game.fps", ("Frames per second", "Fotogramas por segundo"), &[("30", ("30", "30")), ("60", ("60", "60")), ("120", ("120", "120"))]),
+            choice(
+                "game.size",
+                ("Size", "Tamaño"),
+                &[
+                    ("original", ("As on screen", "Como en pantalla")),
+                    ("1440", ("Up to 1440 lines", "Hasta 1440 líneas")),
+                    ("1080", ("Up to 1080 lines", "Hasta 1080 líneas")),
+                    ("720", ("Up to 720 lines", "Hasta 720 líneas")),
+                ],
+            ),
+            choice(
+                "game.sound",
+                ("What is heard", "Lo que se oye"),
+                &[
+                    ("game", ("Only the game", "Solo el juego")),
+                    ("all", ("Everything the computer plays", "Todo lo que suena en el equipo")),
+                    ("none", ("Nothing", "Nada")),
+                ],
+            ),
+            switch("game.microphone", ("Microphone", "Micrófono")),
+            switch("game.pointer", ("Include the pointer", "Incluir el puntero")),
+            switch("game.clock", ("Show over the game how long it has been recording", "Mostrar sobre el juego cuánto lleva grabando")),
+            Item { path: "game.folder", label: ("Folder", "Carpeta"), kind: Kind::Text },
+        ],
+    },
+    Section {
+        title: ("The last seconds", "Los últimos segundos"),
+        items: &[
+            switch("game.replay", ("Always keep them ready, at some cost in performance", "Tenerlos siempre listos, a costa de algo de rendimiento")),
+            choice(
+                "game.replay_seconds",
+                ("How many", "Cuántos"),
+                &[
+                    ("15", ("15 seconds", "15 segundos")),
+                    ("30", ("30 seconds", "30 segundos")),
+                    ("60", ("1 minute", "1 minuto")),
+                    ("120", ("2 minutes", "2 minutos")),
+                ],
+            ),
+        ],
+    },
+];
+
 pub const CONFIG_PREVIEW: &[Section] = &[
     Section {
         title: ("Opening", "Abrir"),
@@ -1412,6 +1479,16 @@ pub const CONFIG_SHORTCUTS: &[Section] = &[
         ],
     },
     Section {
+        title: ("Games", "Juegos"),
+        items: &[
+            keys("shortcuts.game_bar", ("Game bar", "Barra de juegos")),
+            keys("shortcuts.game_picture", ("Picture of the game", "Captura del juego")),
+            keys("shortcuts.game_record", ("Record the game, or stop", "Grabar el juego, o parar")),
+            keys("shortcuts.game_replay", ("Keep the last seconds", "Guardar los últimos segundos")),
+            keys("shortcuts.game_microphone", ("Microphone on or off while it records", "Micrófono sí o no mientras graba")),
+        ],
+    },
+    Section {
         title: ("Shortcuts of macOS", "Atajos de macOS"),
         items: &[
             keys("shortcuts.mac_search", ("Search", "Buscar")),
@@ -1441,6 +1518,11 @@ pub const CONFIG_SHORTCUTS: &[Section] = &[
             keys("shortcuts.mac_copy_area", ("Copy a part of the screen", "Copiar una parte de la pantalla")),
             keys("shortcuts.mac_capture_video", ("Record the screen, or stop", "Grabar la pantalla, o parar")),
             keys("shortcuts.mac_stop_capture", ("Stop recording", "Parar de grabar")),
+            keys("shortcuts.mac_game_bar", ("Game bar", "Barra de juegos")),
+            keys("shortcuts.mac_game_picture", ("Picture of the game", "Captura del juego")),
+            keys("shortcuts.mac_game_record", ("Record the game, or stop", "Grabar el juego, o parar")),
+            keys("shortcuts.mac_game_replay", ("Keep the last seconds", "Guardar los últimos segundos")),
+            keys("shortcuts.mac_game_microphone", ("Microphone on or off while it records", "Micrófono sí o no mientras graba")),
             keys("shortcuts.mac_language", ("Next language of the keyboard", "Idioma siguiente del teclado")),
             keys("shortcuts.mac_pause", ("Suspend these shortcuts, or go on", "Suspender estos atajos, o seguir")),
             keys("shortcuts.mac_function_keys", ("F1 to F12, or brightness and music", "De F1 a F12, o brillo y música")),
@@ -1794,6 +1876,7 @@ pub const CONFIG: &[&[Section]] = &[
     CONFIG_SHORTCUTS,
     CONFIG_TERMINAL,
     CONFIG_CAPTURE,
+    CONFIG_GAME,
     CONFIG_PREVIEW,
     CONFIG_NOTES,
     CONFIG_CAMERA,

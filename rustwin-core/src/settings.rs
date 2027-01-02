@@ -383,6 +383,13 @@ pub const PAGES: &[Page] = &[
         ..own("capture", ("Captures and videos", "Capturas y vídeos"), '\u{E722}')
     },
     Page {
+        words: "gaming xbox fps performance overlay replay clips ultra win+g juego jugar rendimiento superposición repetición",
+        config: schema::CONFIG_GAME,
+        theme: &[],
+        simple: &[],
+        ..own("game", ("Games", "Juegos"), '\u{E7FC}')
+    },
+    Page {
         words: "pdf images quick look imágenes vista rápida",
         config: schema::CONFIG_PREVIEW,
         theme: &[],

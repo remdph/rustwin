@@ -85,7 +85,7 @@ thread_local! {
 }
 
 /// Las acciones, en el orden en que viajan en `wParam`.
-pub(crate) const ACTIONS: [Action; 32] = [
+pub(crate) const ACTIONS: [Action; 37] = [
     Action::Monitor,
     Action::HideOthers,
     Action::Quit,
@@ -118,6 +118,11 @@ pub(crate) const ACTIONS: [Action; 32] = [
     Action::Desktop(3),
     Action::Desktop(4),
     Action::Desktop(5),
+    Action::GameBar,
+    Action::GamePicture,
+    Action::GameRecord,
+    Action::GameReplay,
+    Action::GameMicrophone,
 ];
 
 const HELPER: &str = "--administrator-keys";

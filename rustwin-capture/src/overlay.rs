@@ -1,7 +1,8 @@
 //! The window of the editor: the screen as it was, over everything.
 
 use crate::editor::{Editor, Held, Kind, Outcome, Screen, View};
-use crate::{grab, host};
+use crate::host;
+use rustwin_core::grab;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use rustwin_core::gfx::{Surface, rect};

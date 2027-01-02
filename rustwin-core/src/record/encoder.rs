@@ -175,6 +175,13 @@ pub fn output(file: &Path) -> Vec<std::ffi::OsString> {
     vec!["-movflags".into(), "+hybrid_fragmented".into(), "-f".into(), "mp4".into(), file.into()]
 }
 
+/// The same through a pipe, in pieces of a second that can be seen one by one.
+pub fn in_pieces(fps: u32) -> Vec<std::ffi::OsString> {
+    // What is said last is what counts.
+    let all = format!("-g {fps} -movflags +frag_keyframe+empty_moov+default_base_moof -flush_packets 1 -f mp4 pipe:1");
+    all.split(' ').map(Into::into).collect()
+}
+
 /// Whether an engine works on this computer, trying it with a few black frames.
 pub fn works(engine: Engine, codec: Codec) -> bool {
     let size = (640, 360);

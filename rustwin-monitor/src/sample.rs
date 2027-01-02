@@ -1,11 +1,12 @@
 //! Looks at everything once in a while, on a thread of its own.
 
-use crate::counters::{Counter, Counters};
+use rustwin_core::meters::counters::{Counter, Counters};
 use crate::disks::{Activity, Counted, Disk, Volume};
-use crate::graphics::{Graphics, Reading};
+use rustwin_core::meters::graphics::{Graphics, Reading};
 use crate::processes::{Known, Row};
-use crate::sensors::{Processor as Sensor, Source};
-use crate::system::{self, Memory, Times};
+use rustwin_core::meters::sensors::{Processor as Sensor, Source};
+use crate::system;
+use rustwin_core::meters::{Memory, Times};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 use std::time::{Duration, Instant};

@@ -7,7 +7,7 @@ use rustwin_core::shortcuts::{self, Chord};
 use rustwin_core::mosaic;
 use windows::Win32::UI::Input::KeyboardAndMouse::{VIRTUAL_KEY, VK_LEFT, VK_RIGHT};
 
-const TABLE: [(&str, Action, Part); 30] = [
+const TABLE: [(&str, Action, Part); 35] = [
     ("mac_search", Action::Search, Part::Always),
     ("mac_find_files", Action::FindFiles, Part::Always),
     ("mac_apps", Action::Apps, Part::Always),
@@ -35,6 +35,11 @@ const TABLE: [(&str, Action, Part); 30] = [
     ("mac_copy_area", Action::CopyArea, Part::Captures),
     ("mac_capture_video", Action::CaptureVideo, Part::Captures),
     ("mac_stop_capture", Action::StopCapture, Part::Captures),
+    ("mac_game_bar", Action::GameBar, Part::Always),
+    ("mac_game_picture", Action::GamePicture, Part::Always),
+    ("mac_game_record", Action::GameRecord, Part::Always),
+    ("mac_game_replay", Action::GameReplay, Part::Always),
+    ("mac_game_microphone", Action::GameMicrophone, Part::Always),
     ("mac_language", Action::NextLanguage, Part::Always),
     ("mac_pause", Action::TogglePause, Part::Always),
     ("mac_function_keys", Action::ToggleFkeys, Part::Always),

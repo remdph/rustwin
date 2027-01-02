@@ -13,8 +13,8 @@ Screenshots to crop and draw on, with the features of [Flameshot](https://flames
 | `live.rs` | Countdown, frame and controls while recording |
 | `host.rs` | Ties it all together: commands, saving, copying and closing |
 | `store.rs` | Names, folders, formats and other programs |
-| `grab.rs` | The screen and the pointer as an image |
-| `record/` | Recording: `image.rs` the frames, `sound.rs` the sound, `time.rs` the clock, `encoder.rs` ffmpeg |
+| `rustwin-core/src/grab.rs` | The screen and the pointer as an image, shared with the game bar |
+| `rustwin-core/src/record/` | Recording: `screen.rs` the frames, `sound.rs` the sound, `time.rs` the clock, `encoder.rs` ffmpeg, `tape.rs` the last seconds |
 | `ffmpeg/` | The ffmpeg that ships with RustWin, its license and how it is built |
 
 ## While capturing

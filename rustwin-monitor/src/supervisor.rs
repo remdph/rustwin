@@ -4,7 +4,8 @@
 //! The user gives permission once. A copy of this program goes to Program Files, where nobody else can change it, and a
 //! task of Windows opens it each time that the user signs in. The window talks with it through a pipe that only that
 //! user can open, and can ask for the few things that are here and nothing else: it never runs a command that it is told.
-//! It only listens to the window of RustWin: any other program of the user would get through it what Windows denies it.
+//! It only listens to the window of the Monitor: any other program of the user would get through it what Windows denies it.
+//! What anybody can ask for is in [`rustwin_core::modes`].
 
 use crate::engine::{self, Engine, Job, Report};
 use crate::record;
@@ -14,6 +15,8 @@ use crate::tuning::{Mode, Tuning};
 use rustwin_core::i18n::tr;
 use rustwin_core::reg::{self, HKLM};
 use rustwin_core::win::{Handle, create_window, process_path, register_class, run_message_loop, window_pid};
+use rustwin_core::meters::frames::Count;
+use rustwin_core::modes::{self, send};
 use rustwin_core::{ipc, log, process};
 use rustwin_keyboard::everywhere;
 use serde::{Deserialize, Serialize};
@@ -27,7 +30,6 @@ use windows::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToS
 use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
 use windows::Win32::Storage::FileSystem::{FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAGS_AND_ATTRIBUTES, FlushFileBuffers, PIPE_ACCESS_DUPLEX};
 use windows::Win32::System::Pipes::*;
-use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows::Win32::System::TaskScheduler::{TASK_CREATE_OR_UPDATE, TASK_LOGON_INTERACTIVE_TOKEN};
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_TERMINATE, SetProcessShutdownParameters, TerminateProcess};
 use windows::Win32::System::Variant::VARIANT;
@@ -38,7 +40,7 @@ use windows::core::{BSTR, HSTRING, PCWSTR};
 /// Its name in Program Files, for it to be told from the window.
 const PROGRAM: &str = "rustwin-supervisor.exe";
 pub const RUN: &str = "--supervisor";
-pub const INSTALL: &str = "--install-supervisor";
+pub const INSTALL: &str = modes::INSTALL;
 pub const REMOVE: &str = "--remove-supervisor";
 
 /// Changes when the window and the supervisor stop understanding each other. With another one it has to be installed again.
@@ -58,6 +60,12 @@ pub enum Request {
     Report,
     /// The mode to be in, with what each one does. It is kept here, where only an administrator writes.
     Mode { tuning: Tuning },
+    /// What each mode does was changed, and it is not the one in use.
+    Keep { tuning: Tuning },
+    /// Another mode, as it was left the last time.
+    Switch { mode: Mode },
+    /// The frames of a program, since it began.
+    Frames { pid: u32 },
     /// Writes down all that a mode does, and how the mouse takes it. Without a mode, it ends the recording there is.
     Record { tuning: Option<Tuning> },
     /// What starts with Windows, of a kind.
@@ -78,6 +86,14 @@ pub struct Answer {
     pub starters: Option<Vec<Entry>>,
     /// The processes that could not be ended.
     pub refused: Vec<u32>,
+    pub frames: Option<u64>,
+}
+
+impl Request {
+    /// Whether any program of the user can ask for it, and not only the window. See [`modes`].
+    fn is_for_anybody(&self) -> bool {
+        matches!(self, Self::Report | Self::Switch { .. } | Self::Frames { .. })
+    }
 }
 
 static ENGINE: Mutex<Option<Engine>> = Mutex::new(None);
@@ -131,12 +147,6 @@ fn answered(time: u64, late: bool) {
 
 fn with_engine<R>(run: impl FnOnce(&mut Engine) -> R) -> Option<R> {
     ENGINE.lock().unwrap_or_else(|e| e.into_inner()).as_mut().map(run)
-}
-
-fn pipe_name() -> HSTRING {
-    let mut session = 0;
-    let _ = unsafe { ProcessIdToSessionId(std::process::id(), &mut session) };
-    HSTRING::from(format!(r"\\.\pipe\{NAME}.Supervisor.{session}"))
 }
 
 // Installing it.
@@ -299,20 +309,9 @@ pub fn ask_permission() -> bool {
 
 // Talking with it.
 
-fn send(request: &Request) -> std::io::Result<Answer> {
-    let name = pipe_name();
-    // Another may be talking with it.
-    let _ = unsafe { WaitNamedPipeW(&name, 500) };
-    let mut pipe = std::fs::OpenOptions::new().read(true).write(true).open(name.to_string_lossy())?;
-    pipe.write_all((serde_json::to_string(request)? + "\n").as_bytes())?;
-    let mut line = String::new();
-    BufReader::new(pipe).read_line(&mut line)?;
-    Ok(serde_json::from_str(&line)?)
-}
-
 /// Asks it for something. It is opened if it is not there. In a thread: it may take a while.
 pub fn ask(request: &Request) -> Result<Answer, String> {
-    let answer = match send(request) {
+    let answer: Answer = match send(request) {
         Ok(answer) => answer,
         Err(_) if is_ready() && !matches!(request, Request::Quit) => {
             start()?;
@@ -355,7 +354,20 @@ fn leave() {
     }
 }
 
-/// `from`: the program that asks, which goes with this one.
+/// Changes to a mode, for now and for the next time.
+fn follow(tuning: Tuning) {
+    // A recording would put back the one before.
+    record::stop();
+    remember(&tuning);
+    // It looks at who comes to the front from now on, and not once the services have stopped.
+    change(|e| {
+        let jobs = e.follow(tuning.options(tuning.mode));
+        keep_looking();
+        jobs
+    });
+}
+
+/// `from`: the program that asks, if it goes with this one.
 fn do_it(request: Request, from: Option<PathBuf>) -> Answer {
     let mut answer = Answer::default();
     match request {
@@ -366,16 +378,12 @@ fn do_it(request: Request, from: Option<PathBuf>) -> Answer {
             }
         }
         Request::Record { tuning: None } => record::stop(),
-        Request::Mode { tuning } => {
-            // It would put back the one before.
-            record::stop();
-            remember(&tuning);
-            // It looks at who comes to the front from now on, and not once the services have stopped.
-            change(|e| {
-                let jobs = e.follow(tuning.options(tuning.mode));
-                keep_looking();
-                jobs
-            });
+        Request::Mode { tuning } => follow(tuning),
+        Request::Switch { mode } => follow(Tuning { mode, ..remembered() }),
+        Request::Keep { tuning } => remember(&Tuning { mode: remembered().mode, ..tuning }),
+        Request::Frames { pid } => {
+            answer.frames = Count::of(pid).and_then(|c| c.now());
+            return answer;
         }
         Request::Starters { kind } => {
             answer.starters = Some(starters::all(kind));
@@ -424,7 +432,7 @@ fn keep_looking() {
     }
 }
 
-/// Who is at the other side, if it is the window of RustWin.
+/// Who is at the other side, if it is the window of the Monitor.
 fn window_of(pipe: HANDLE) -> Option<PathBuf> {
     let mut pid = 0;
     unsafe { GetNamedPipeClientProcessId(pipe, &mut pid) }.ok()?;
@@ -434,17 +442,18 @@ fn window_of(pipe: HANDLE) -> Option<PathBuf> {
 
 fn serve(pipe: OwnedHandle) {
     let mut line = String::new();
-    let Some(from) = window_of(HANDLE(pipe.as_raw_handle())) else {
-        // It may insist every second.
-        static SAID: std::sync::Once = std::sync::Once::new();
-        return SAID.call_once(|| log!("another program tried to talk with the supervisor"));
-    };
+    let from = window_of(HANDLE(pipe.as_raw_handle()));
     let mut file = std::fs::File::from(pipe);
     if BufReader::new(Read::by_ref(&mut file).take(LONGEST)).read_line(&mut line).is_err() {
         return;
     }
     let answer = match serde_json::from_str(&line) {
-        Ok(request) => do_it(request, Some(from)),
+        Ok(request) if from.is_some() || Request::is_for_anybody(&request) => do_it(request, from),
+        Ok(_) => {
+            // It may insist every second.
+            static SAID: std::sync::Once = std::sync::Once::new();
+            return SAID.call_once(|| log!("another program tried to talk with the supervisor"));
+        }
         Err(e) => Answer { trouble: e.to_string(), ..Answer::default() },
     };
     let written = serde_json::to_string(&answer).unwrap_or_default() + "\n";
@@ -491,7 +500,7 @@ fn open_pipe(described: PSECURITY_DESCRIPTOR, first: bool) -> Result<OwnedHandle
     let only = if first { FILE_FLAG_FIRST_PIPE_INSTANCE } else { FILE_FLAGS_AND_ATTRIBUTES(0) };
     unsafe {
         let mode = PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS;
-        let pipe = CreateNamedPipeW(&pipe_name(), PIPE_ACCESS_DUPLEX | only, mode, PIPE_UNLIMITED_INSTANCES, 1 << 16, 1 << 16, 0, Some(&attributes));
+        let pipe = CreateNamedPipeW(&modes::pipe(), PIPE_ACCESS_DUPLEX | only, mode, PIPE_UNLIMITED_INSTANCES, 1 << 16, 1 << 16, 0, Some(&attributes));
         if pipe.is_invalid() { Err(windows::core::Error::from_thread().message()) } else { Ok(OwnedHandle::from_raw_handle(pipe.0)) }
     }
 }
@@ -609,6 +618,11 @@ mod tests {
         assert!(matches!(read(r#"{"do":"mode","tuning":{"mode":"gaming"}}"#), Ok(Request::Mode { tuning: Tuning { mode: Mode::Gaming, .. } })));
         assert!(matches!(read(r#"{"do":"starters","kind":"services"}"#), Ok(Request::Starters { kind: Kind::Services })));
         assert!(read(r#"{"do":"run","command":"cmd.exe"}"#).is_err() && read("").is_err());
+        // Any program may ask for a mode, and only the Monitor for what it does.
+        assert!(read(r#"{"do":"switch","mode":"gaming"}"#).unwrap().is_for_anybody() && read(r#"{"do":"frames","pid":4}"#).unwrap().is_for_anybody());
+        for text in [r#"{"do":"mode","tuning":{}}"#, r#"{"do":"keep","tuning":{}}"#, r#"{"do":"set","id":"a","to":"off"}"#, r#"{"do":"end","pids":[1]}"#, r#"{"do":"renew"}"#, r#"{"do":"quit"}"#] {
+            assert!(!read(text).unwrap().is_for_anybody(), "{text}");
+        }
         assert!(!do_it(Request::Set { id: r"HKLM\SOFTWARE\Anything".into(), to: "off".into() }, None).trouble.is_empty());
         // Neither Windows nor what does not exist can be ended.
         assert_eq!(do_it(Request::End { pids: vec![4, 0xFFFF_FFF0] }, None).refused, [4, 0xFFFF_FFF0]);

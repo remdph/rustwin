@@ -5,11 +5,16 @@ use crate::log;
 use super::time::SECOND;
 use std::collections::VecDeque;
 use std::io::Write;
+use std::mem::ManuallyDrop;
+use std::sync::mpsc::{SyncSender, sync_channel};
 use std::sync::atomic::Ordering::Relaxed;
 use std::time::Duration;
 use windows::Win32::Media::Audio::*;
+use windows::Win32::Foundation::RPC_E_TIMEOUT;
+use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::*;
-use windows::core::Result;
+use windows::Win32::System::Variant::VT_BLOB;
+use windows::core::{Error, HRESULT, Interface, Ref, Result, implement};
 
 pub const RATE: u32 = 48_000;
 /// Samples are written this late, so that those that were heard have arrived.
@@ -64,6 +69,51 @@ fn place(next: Option<i64>, dated: i64) -> i64 {
     }
 }
 
+/// Where sound is taken from.
+#[derive(Clone, Copy)]
+enum From {
+    /// What the computer plays, or the microphone.
+    Device(EDataFlow),
+    /// What a program plays, and those it has opened.
+    Program(u32),
+}
+
+/// Hears that Windows has the sound of a program ready.
+#[implement(IActivateAudioInterfaceCompletionHandler)]
+struct Ready(SyncSender<()>);
+
+impl IActivateAudioInterfaceCompletionHandler_Impl for Ready_Impl {
+    fn ActivateCompleted(&self, _: Ref<IActivateAudioInterfaceAsyncOperation>) -> Result<()> {
+        let _ = self.0.send(());
+        Ok(())
+    }
+}
+
+/// Windows has this since the version 2004.
+fn of_program(pid: u32) -> Result<IAudioClient> {
+    unsafe {
+        let mut wanted = AUDIOCLIENT_ACTIVATION_PARAMS {
+            ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
+            Anonymous: AUDIOCLIENT_ACTIVATION_PARAMS_0 {
+                ProcessLoopbackParams: AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS { TargetProcessId: pid, ProcessLoopbackMode: PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE },
+            },
+        };
+        // It is not freed with the rest: what it has is here.
+        let mut told = ManuallyDrop::new(PROPVARIANT::default());
+        let inside = &mut told.Anonymous.Anonymous;
+        inside.vt = VT_BLOB;
+        inside.Anonymous.blob = BLOB { cbSize: size_of_val(&wanted) as u32, pBlobData: (&raw mut wanted).cast() };
+        let (ready, wait) = sync_channel(1);
+        let handler: IActivateAudioInterfaceCompletionHandler = Ready(ready).into();
+        let asked = ActivateAudioInterfaceAsync(VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK, &IAudioClient::IID, Some(&*told), &handler)?;
+        wait.recv_timeout(Duration::from_secs(2)).map_err(|_| Error::from(RPC_E_TIMEOUT))?;
+        let (mut result, mut client) = (HRESULT(0), None);
+        asked.GetActivateResult(&mut result, &mut client)?;
+        result.ok()?;
+        client.ok_or_else(Error::empty)?.cast()
+    }
+}
+
 struct Source {
     client: IAudioClient,
     capture: IAudioCaptureClient,
@@ -71,11 +121,15 @@ struct Source {
 }
 
 impl Source {
-    fn open(flow: EDataFlow) -> Result<Self> {
+    fn open(from: From) -> Result<Self> {
         unsafe {
-            let system: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
-            let device = system.GetDefaultAudioEndpoint(flow, if flow == eRender { eConsole } else { eCommunications })?;
-            let client: IAudioClient = device.Activate(CLSCTX_ALL, None)?;
+            let client: IAudioClient = match from {
+                From::Program(pid) => of_program(pid)?,
+                From::Device(flow) => {
+                    let system: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+                    system.GetDefaultAudioEndpoint(flow, if flow == eRender { eConsole } else { eCommunications })?.Activate(CLSCTX_ALL, None)?
+                }
+            };
             let format = WAVEFORMATEX {
                 wFormatTag: 3, // Numbers with decimals.
                 nChannels: 2,
@@ -86,7 +140,7 @@ impl Source {
                 cbSize: 0,
             };
             let mut flags = AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
-            if flow == eRender {
+            if !matches!(from, From::Device(flow) if flow == eCapture) {
                 flags |= AUDCLNT_STREAMFLAGS_LOOPBACK;
             }
             client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, SECOND / 2, 0, &format, None)?;
@@ -120,20 +174,21 @@ impl Drop for Source {
 }
 
 /// Writes the sound of the recording until it ends. `pipe` opens once somebody reads from it.
-pub fn run(shared: &Shared, pipe: impl FnOnce() -> std::io::Result<std::fs::File>) {
+pub fn run(shared: &Shared, only: Option<u32>, pipe: impl FnOnce() -> std::io::Result<std::fs::File>) {
     let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
     let mut pipe = match pipe() {
         Ok(pipe) => pipe,
         Err(e) => return log!("sound: {e}"),
     };
     let mut track = Track::default();
+    let mut playing = only.map_or(From::Device(eRender), From::Program);
     let mut sources: [Option<Source>; 2] = [None, None];
     // One that does not open is tried again from time to time, in case it is plugged in.
     let mut again = [0u32; 2];
     loop {
         std::thread::sleep(Duration::from_millis(12));
         let end = shared.end.get().copied();
-        for (i, (flow, wanted)) in [(eRender, &shared.sound), (eCapture, &shared.microphone)].into_iter().enumerate() {
+        for (i, (from, wanted)) in [(playing, &shared.sound), (From::Device(eCapture), &shared.microphone)].into_iter().enumerate() {
             if !wanted.load(Relaxed) {
                 sources[i] = None;
                 again[i] = 0;
@@ -144,7 +199,12 @@ pub fn run(shared: &Shared, pipe: impl FnOnce() -> std::io::Result<std::fs::File
                     again[i] -= 1;
                     continue;
                 }
-                sources[i] = Source::open(flow).inspect_err(|e| log!("sound {i}: {e}")).ok();
+                sources[i] = Source::open(from).inspect_err(|e| log!("sound {i}: {e}")).ok();
+                if sources[i].is_none() && matches!(from, From::Program(_)) {
+                    // Everything is better than nothing.
+                    playing = From::Device(eRender);
+                    continue;
+                }
                 again[i] = 160;
             }
             let paused = shared.paused.load(Relaxed);

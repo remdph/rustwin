@@ -109,13 +109,19 @@ pub fn wanted() -> bool {
 
 /// For a window that is ready but not shown yet: it will come from nothing, and from a little aside. Show it right after.
 pub fn appear(hwnd: HWND, aside: (i32, i32)) {
+    if wanted() {
+        return come(hwnd, aside);
+    }
+    take_turn(hwnd);
+    let _ = unsafe { RemovePropW(hwnd, LEAVING) };
+    see_through(hwnd, false);
+    set(hwnd, 1.0);
+}
+
+/// The same, also when Windows has its animations off: for what makes no sense without moving.
+pub fn come(hwnd: HWND, aside: (i32, i32)) {
     let turn = take_turn(hwnd);
     let _ = unsafe { RemovePropW(hwnd, LEAVING) };
-    if !wanted() {
-        see_through(hwnd, false);
-        set(hwnd, 1.0);
-        return;
-    }
     see_through(hwnd, false);
     // One that was still leaving comes back from where it is.
     let from = if unsafe { IsWindowVisible(hwnd) }.as_bool() { seen(hwnd) } else { 0.0 };
@@ -148,6 +154,48 @@ pub fn appear(hwnd: HWND, aside: (i32, i32)) {
         }
         end_turn(hwnd, turn);
     });
+}
+
+/// Where each window that glides is going.
+static GOES: Mutex<Option<HashMap<isize, (i32, i32)>>> = Mutex::new(None);
+
+/// Takes a window to a place little by little. One that is on its way goes to the new one from where it is.
+pub fn glide(hwnd: HWND, to: (i32, i32)) {
+    let raw = hwnd.0 as isize;
+    if GOES.lock().unwrap().get_or_insert_default().insert(raw, to).is_some() {
+        return;
+    }
+    let mut r = RECT::default();
+    let _ = unsafe { GetWindowRect(hwnd, &mut r) };
+    std::thread::spawn(move || {
+        let hwnd = HWND(raw as *mut _);
+        let (mut x, mut y, mut last) = (Spring::at(r.left as f32), Spring::at(r.top as f32), Instant::now());
+        loop {
+            let _ = unsafe { DwmFlush() };
+            // Somebody else takes it from here.
+            let Some(to) = GOES.lock().unwrap().as_ref().and_then(|g| g.get(&raw).copied()) else { return };
+            let elapsed = last.elapsed().as_secs_f32().min(0.034);
+            last = Instant::now();
+            x.go(to.0 as f32, elapsed, COMES, 0.4);
+            y.go(to.1 as f32, elapsed, COMES, 0.4);
+            let flags = SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+            let moved = unsafe { SetWindowPos(hwnd, None, x.value.round() as i32, y.value.round() as i32, 0, 0, flags) };
+            let mut goes = GOES.lock().unwrap();
+            let Some(goes) = goes.as_mut() else { return };
+            let there = goes.get(&raw) == Some(&to) && x == Spring::at(to.0 as f32) && y == Spring::at(to.1 as f32);
+            if there || moved.is_err() {
+                goes.remove(&raw);
+                return;
+            }
+        }
+    });
+}
+
+/// It stays where it is, as when the user takes it.
+pub fn stay(hwnd: HWND) {
+    if let Some(goes) = GOES.lock().unwrap().as_mut() {
+        goes.remove(&(hwnd.0 as isize));
+    }
 }
 
 /// How much of it is seen now.
@@ -190,6 +238,17 @@ fn at_once(hwnd: HWND) -> bool {
 /// Instead of destroying a window: it fades, and then goes. Its procedure has to let `WM_CLOSE` through.
 pub fn vanish(hwnd: HWND) {
     if at_once(hwnd) {
+        let _ = unsafe { DestroyWindow(hwnd) };
+        return;
+    }
+    leave(hwnd, |hwnd| {
+        let _ = unsafe { PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+    });
+}
+
+/// For one that came with [`come`].
+pub fn go(hwnd: HWND) {
+    if !unsafe { IsWindowVisible(hwnd) }.as_bool() {
         let _ = unsafe { DestroyWindow(hwnd) };
         return;
     }

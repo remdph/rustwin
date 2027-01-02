@@ -6,7 +6,7 @@ use std::sync::mpsc::Sender;
 use rustwin_core::backdrop::Monitor;
 use rustwin_core::config;
 use rustwin_core::flyout::Flyout;
-use rustwin_core::ipc::{CaptureOrder, SearchMode, SpacesOrder};
+use rustwin_core::ipc::{CaptureOrder, GameOrder, SearchMode, SpacesOrder};
 use rustwin_core::log;
 use rustwin_core::i18n::tr;
 use rustwin_core::process;
@@ -179,7 +179,19 @@ impl Input {
             Action::CaptureArea => drop(process::ask_capture(CaptureOrder::Area)),
             Action::CopyArea => drop(process::ask_capture(CaptureOrder::CopyArea)),
             Action::CaptureVideo => drop(process::ask_capture(CaptureOrder::Video)),
-            Action::StopCapture => drop(process::ask_capture(CaptureOrder::Stop)),
+            Action::StopCapture => drop(process::ask_capture(CaptureOrder::Stop) || process::ask_game(GameOrder::Stop, front)),
+            Action::GameBar | Action::GamePicture | Action::GameRecord | Action::GameReplay | Action::GameMicrophone => {
+                let order = match action {
+                    Action::GamePicture => GameOrder::Picture,
+                    Action::GameRecord => GameOrder::Record,
+                    Action::GameReplay => GameOrder::Replay,
+                    Action::GameMicrophone => GameOrder::Microphone,
+                    _ => GameOrder::Bar,
+                };
+                if app::app().scene().config.game.on {
+                    process::ask_game(order, front);
+                }
+            }
             Action::FindFiles => {
                 process::open_search(SearchMode::Files);
             }

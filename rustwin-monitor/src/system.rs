@@ -7,13 +7,11 @@ use std::collections::HashMap;
 use std::ffi::c_void;
 use rustwin_core::reg;
 use windows::Win32::System::Registry::HKEY_LOCAL_MACHINE;
-use windows::Win32::System::ProcessStatus::{GetPerformanceInfo, PERFORMANCE_INFORMATION};
 use windows::Win32::System::SystemInformation::*;
 
 windows_core::link!("ntdll.dll" "system" fn NtQuerySystemInformation(class: u32, data: *mut c_void, length: u32, needed: *mut u32) -> i32);
 
 const PROCESSES: u32 = 5;
-const PROCESSOR_TIMES: u32 = 8;
 const TOO_SMALL: i32 = 0xC000_0004_u32 as i32;
 
 /// As Windows lays them out, up to where it is of interest.
@@ -69,18 +67,6 @@ struct ThreadRecord {
 }
 
 const _: () = assert!(size_of::<ProcessRecord>() == 256 && size_of::<ThreadRecord>() == 80);
-
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-struct ProcessorTimes {
-    idle: i64,
-    /// Includes the idle time.
-    kernel: i64,
-    user: i64,
-    dpc: i64,
-    interrupt: i64,
-    interrupts: u32,
-}
 
 /// A process as it was seen in one moment.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -185,35 +171,7 @@ fn each(mut found: impl FnMut(&ProcessRecord, String, &[ThreadRecord])) {
 
 /// Time that all the processors have given to the devices: what they left for later, what they could not, and all there was.
 pub fn interruptions() -> [i64; 3] {
-    processor_times().iter().fold([0; 3], |[later, now, all], t| [later + t.dpc, now + t.interrupt, all + t.kernel + t.user])
-}
-
-fn processor_times() -> Vec<ProcessorTimes> {
-    let mut all = vec![ProcessorTimes::default(); 256];
-    let mut got = 0;
-    let size = size_of_val(&all[..]) as u32;
-    let status = unsafe { NtQuerySystemInformation(PROCESSOR_TIMES, all.as_mut_ptr().cast(), size, &mut got) };
-    all.truncate(if status < 0 { 0 } else { got as usize / size_of::<ProcessorTimes>() });
-    all
-}
-
-/// Time each logical processor has worked, and all of it.
-#[derive(Clone, Debug, Default)]
-pub struct Times(Vec<(i64, i64)>);
-
-impl Times {
-    pub fn now() -> Self {
-        Self(processor_times().iter().map(|t| (t.kernel + t.user - t.idle, t.kernel + t.user)).collect())
-    }
-
-    /// How busy each one was since an earlier moment, from 0 to 1.
-    pub fn since(&self, before: &Self) -> Vec<f32> {
-        let part = |(now, then): (&(i64, i64), &(i64, i64))| {
-            let total = now.1 - then.1;
-            if total <= 0 { 0.0 } else { ((now.0 - then.0) as f32 / total as f32).clamp(0.0, 1.0) }
-        };
-        self.0.iter().zip(&before.0).map(part).collect()
-    }
+    rustwin_core::meters::processor_times().iter().fold([0; 3], |[later, now, all], t| [later + t.dpc, now + t.interrupt, all + t.kernel + t.user])
 }
 
 /// What does not change.
@@ -255,44 +213,6 @@ impl Processor {
             }
         }
         processor
-    }
-}
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Memory {
-    pub total: u64,
-    pub used: u64,
-    /// Read before and kept in case it is needed again.
-    pub cached: u64,
-    pub committed: u64,
-    pub limit: u64,
-    pub paged: u64,
-    pub fixed: u64,
-    pub processes: u32,
-    pub threads: u32,
-    pub handles: u32,
-}
-
-impl Memory {
-    pub fn now() -> Self {
-        let mut p = PERFORMANCE_INFORMATION::default();
-        let size = size_of::<PERFORMANCE_INFORMATION>() as u32;
-        if unsafe { GetPerformanceInfo(&mut p, size) }.is_err() {
-            return Self::default();
-        }
-        let bytes = |pages: usize| (pages * p.PageSize) as u64;
-        Self {
-            total: bytes(p.PhysicalTotal),
-            used: bytes(p.PhysicalTotal - p.PhysicalAvailable),
-            cached: bytes(p.SystemCache),
-            committed: bytes(p.CommitTotal),
-            limit: bytes(p.CommitLimit),
-            paged: bytes(p.KernelPaged),
-            fixed: bytes(p.KernelNonpaged),
-            processes: p.ProcessCount,
-            threads: p.ThreadCount,
-            handles: p.HandleCount,
-        }
     }
 }
 
@@ -387,6 +307,7 @@ pub fn services() -> HashMap<u32, Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rustwin_core::meters::{Memory, Times};
 
     #[test]
     fn this_very_process_is_seen_working() {

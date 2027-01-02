@@ -2,6 +2,17 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.11.0 — 2027-01-02
+
+- **A game bar of its own**, with `Win+G` in any keyboard, `Cmd+G` and `Cmd+Esc` with the shortcuts of macOS, and the Xbox button of a controller. The one of Windows does not work without Explorer. It opens over the game with four cards that you can move, put away and go through with the keyboard or the controller:
+  - **Mode:** Normal, Performance and Ultra Gaming, without leaving the game.
+  - **Performance:** frames per second, with their average and the lowest, processor, graphics card, memory and temperatures. They can stay over the game while you play, wherever you leave them. Nothing goes into the game, and no permission is needed.
+  - **Captures:** a picture (`Win+Alt+PrtScn`), a video (`Win+Alt+R`) or the last seconds (`Win+Alt+G`), with only the sound of the game if you want. Each game has its own folder, and the recording waits while you are in another program. The bar is not in them, but it is in the captures that you take with another program.
+  - **Sound:** what is playing, the volume of each application and where the sound goes, as in the sound panel.
+- **The performance modes ask for the permission of an administrator once more**, also if you had already given it: the part that carries them out is new.
+- **With the shortcuts of macOS, `Cmd+G` opens the game bar**, and no longer finds the next one in applications. *Settings → Keyboard shortcuts* changes it.
+- **In tiling mode, a group is now `Win+Shift+G`**, and taking a window out of it `Win+Ctrl+G`. The other ones are for the game bar. With the shortcuts of macOS nothing changes.
+
 ## 0.10.5 — 2027-01-02
 
 - **In stage mode, the windows at the side come over a maximized one**, which keeps its size. A fine light line at their edge tells them from what is behind. Before, it shrank to make room for them, and stretched again when they left. If you liked it better so, turn off *They come back over the windows, without shrinking them* in *Settings → Desktops and windows*, or in the menu of the stage mode icon in the status bar.

@@ -9,7 +9,7 @@ use crate::bar::{self, Bar};
 use crate::desktop::Desktop;
 use crate::clippings::Clippings;
 use crate::clips::Clips;
-use crate::playing::{Order, Playing};
+use rustwin_core::playing::{Order, Playing};
 use crate::reach::{Reach, Wanted};
 use crate::gauge::{self, Gauge, Reading};
 use crate::input::Input;
@@ -31,7 +31,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 use rustwin_core::backdrop::{self, Monitor};
 use rustwin_core::gfx::{Bitmap, Gfx, Pixels};
-use rustwin_core::ipc::{self, CaptureOrder, Command, Recording, Room};
+use rustwin_core::ipc::{self, CaptureOrder, Command, GameOrder, Recording, Room};
 use rustwin_core::{glass, log};
 use rustwin_core::menu;
 use rustwin_core::shortcuts::{self, Chord};
@@ -99,12 +99,13 @@ enum Does {
     Terminal,
     Settings,
     Capture(CaptureOrder),
+    Game(GameOrder),
     Perform(Action),
 }
 
 /// What this program does with the keys of the user, by the name of each shortcut. Search has its own, and so do the
 /// windows and the desktops.
-const KEYS: [(&str, Does); 21] = [
+const KEYS: [(&str, Does); 26] = [
     ("general_explorer", Does::Toggle),
     ("general_run", Does::Run),
     ("general_files", Does::Files),
@@ -127,6 +128,11 @@ const KEYS: [(&str, Does); 21] = [
     ("capture_copy_screen", Does::Capture(CaptureOrder::CopyScreen)),
     // The same one stops it.
     ("capture_video", Does::Capture(CaptureOrder::Video)),
+    ("game_bar", Does::Game(GameOrder::Bar)),
+    ("game_picture", Does::Game(GameOrder::Picture)),
+    ("game_record", Does::Game(GameOrder::Record)),
+    ("game_replay", Does::Game(GameOrder::Replay)),
+    ("game_microphone", Does::Game(GameOrder::Microphone)),
 ];
 
 /// Only while a window of administrator is in front.
@@ -392,6 +398,7 @@ impl App {
                 "general_terminal" => config.terminal.hotkey,
                 // The Print Screen key, unless the user prefers what Windows does with it.
                 "capture_area" | "capture_later" => config.capture.print_screen || chord.key != VK_SNAPSHOT.0 || chord.mods & !shortcuts::CTRL != 0,
+                name if name.starts_with("game_") => config.game.on,
                 _ => true,
             };
             for (id, chord) in ids.zip(shortcuts::chords(name).into_iter().take(ROOM).filter(wanted)) {
@@ -413,6 +420,7 @@ impl App {
             Does::Terminal => drop(process::open_terminal(None)),
             Does::Settings => drop(process::open_rustwin_settings("")),
             Does::Capture(order) => drop(process::ask_capture(order)),
+            Does::Game(order) => drop(process::ask_game(order, unsafe { GetForegroundWindow() })),
             Does::Perform(action) => self.input.perform(action),
         }
     }
@@ -490,6 +498,7 @@ impl App {
             // Now that Explorer is not there to have its keys.
             self.keyboard_changed();
             self.follow_controllers();
+            self.follow_games();
         }
         log!("RustWin is the shell");
         Ok(())
@@ -834,14 +843,16 @@ impl App {
         if scene.config.notifications.mute {
             self.banners.clear();
         }
-        let asked = |c: &Config| (c.terminal.hotkey, c.capture.print_screen);
+        let asked = |c: &Config| (c.terminal.hotkey, c.capture.print_screen, c.game.on);
         if (keys || asked(&scene.config) != asked(&old.config)) && !self.preview() {
             self.tries.set(0);
             self.user_hotkeys(true);
         }
-        if scene.config.system.xbox_button != old.config.system.xbox_button && !self.preview() {
+        let listens = |c: &Config| (c.system.xbox_button, c.game.on, c.game.controller);
+        if listens(&scene.config) != listens(&old.config) && !self.preview() {
             self.follow_controllers();
         }
+        self.follow_games();
         let run = || -> Result<()> {
             if scene.theme.bar.height != old.theme.bar.height {
                 self.apply_work_area();
@@ -1213,7 +1224,7 @@ impl App {
             tray.remove_dead();
             self.quiet.look(&tray);
         }
-        if self.recording.get().0 != Recording::None && ipc::find(ipc::CAPTURE_CLASS).is_none() {
+        if self.recording.get().0 != Recording::None && ipc::find(ipc::CAPTURE_CLASS).is_none() && ipc::find(ipc::GAME_CLASS).is_none() {
             log!("the capture closed unexpectedly");
             self.recording.set((Recording::None, 0));
             crate::news::set_busy(false);
@@ -1407,16 +1418,33 @@ impl App {
 
     /// Hears the Xbox button, if it is for RustWin.
     fn follow_controllers(&self) {
-        if self.scene().config.system.xbox_button {
+        let config = &self.scene().config;
+        if config.system.xbox_button || config.game.on && config.game.controller {
             crate::gamepad::start(self.hwnd, MSG_XBOX);
         } else {
             crate::gamepad::stop();
         }
     }
 
+    /// The game bar is there from the beginning when it has something to do over a game.
+    fn follow_games(&self) {
+        let scene = self.scene();
+        let game = &scene.config.game;
+        if !self.preview() && game.on && (game.replay || game.meter) && ipc::find(ipc::GAME_CLASS).is_none() {
+            process::ask_game(GameOrder::Follow, HWND::default());
+        }
+    }
+
     fn on_xbox_button(&self) {
-        // In the middle of a game nobody wants to be taken out of it.
-        if !self.is_filled() && !crate::gamepad::is_taken() {
+        if crate::gamepad::is_taken() {
+            return;
+        }
+        let (scene, front) = (self.scene(), unsafe { GetForegroundWindow() });
+        let game = &scene.config.game;
+        // In the middle of a game nobody wants to be taken out of it. The bar goes over it, and with it open it is to close it.
+        if game.on && game.controller && (self.is_filled() || rustwin_core::win::class_name(front).starts_with("RustWin.Game.")) {
+            process::ask_game(GameOrder::Bar, front);
+        } else if !self.is_filled() && scene.config.system.xbox_button {
             self.offer_explorer(
                 tr("Xbox needs the Windows desktop", "Xbox necesita el escritorio de Windows"),
                 &shortcuts::way_back(tr(

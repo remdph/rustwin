@@ -3,7 +3,7 @@
 //! Windows does not give it to programs: it takes a driver. What can be read without one is what the board
 //! declares, when it does, and what two well-known programs share while they are open.
 
-use crate::counters::{Counter, Counters};
+use super::counters::{Counter, Counters};
 use windows::Win32::Foundation::CloseHandle;
 use windows::Win32::System::Memory::{FILE_MAP_READ, MEMORY_BASIC_INFORMATION, MapViewOfFile, OpenFileMappingW, UnmapViewOfFile, VirtualQuery};
 use windows::core::{PCWSTR, w};
@@ -98,6 +98,12 @@ fn sensible(celsius: f32) -> Option<f32> {
 
 pub struct Processor {
     board: Option<(Counters, Counter)>,
+}
+
+impl Default for Processor {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Processor {

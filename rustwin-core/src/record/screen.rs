@@ -6,10 +6,10 @@
 use crate::grab;
 use std::mem::ManuallyDrop;
 use std::time::Instant;
-use rustwin_core::gfx::{Pixels, RectF, rect};
-use rustwin_core::log;
-use rustwin_core::record::{Frames, Layout, Plan, even};
-use rustwin_core::win::{height, key_down, overlap, width};
+use crate::gfx::{Pixels, RectF, rect};
+use crate::log;
+use super::{Frames, Layout, Plan, even};
+use crate::win::{height, key_down, overlap, width};
 use windows::Win32::Foundation::{HMODULE, POINT, RECT};
 use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::Direct2D::*;
@@ -458,9 +458,9 @@ impl Frames for Image {
 mod tests {
     use super::*;
     use std::time::Duration;
-    use rustwin_core::config::{Config, RecordOptions};
-    use rustwin_core::record::encoder::{self, Engine};
-    use rustwin_core::record::Recorder;
+    use crate::config::{Config, RecordOptions};
+    use crate::record::encoder::{self, Engine};
+    use crate::record::Recorder;
 
     #[test]
     #[ignore = "looks at the screen"]

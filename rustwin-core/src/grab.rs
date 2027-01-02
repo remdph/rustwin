@@ -3,9 +3,9 @@
 use std::sync::Mutex;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
-use rustwin_core::fade;
-use rustwin_core::gfx::Pixels;
-use rustwin_core::win::{height, width};
+use crate::fade;
+use crate::gfx::Pixels;
+use crate::win::{height, width};
 use windows::Win32::Foundation::{POINT, RECT};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -27,7 +27,7 @@ pub fn look_now() {
     let look = std::thread::spawn(|| {
         // The search, the launcher or the menu it was opened from.
         fade::wait_for_those_leaving();
-        screen(&everything(), rustwin_core::config::Config::load().capture.pointer)
+        screen(&everything(), crate::config::Config::load().capture.pointer)
     });
     EARLY.lock().unwrap().replace((Instant::now(), look));
 }

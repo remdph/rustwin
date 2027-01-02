@@ -26,7 +26,7 @@ const AFTER_START: Duration = Duration::from_secs(20);
 const AFTER_USE_WORKING: Duration = Duration::from_secs(60);
 
 /// The desktop itself, with the keys. If the game had more right to the processor than they do, the keys would come late.
-const PIECES: [&str; 5] = ["rustwin-desktop.exe", "rustwin-keys.exe", "rustwin-dock.exe", "rustwin-spaces.exe", "rustwin-search.exe"];
+const PIECES: [&str; 6] = ["rustwin-desktop.exe", "rustwin-keys.exe", "rustwin-dock.exe", "rustwin-spaces.exe", "rustwin-search.exe", "rustwin-game.exe"];
 /// They only open programs, which go on their own. What runs inside the others of RustWin is theirs: a command in the
 /// terminal, an assistant that is working, what the store installs or a recording.
 const OPENERS: [&str; 9] = [

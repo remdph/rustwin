@@ -196,6 +196,12 @@ pub enum Action {
     PreviousDesktop,
     NextDesktop,
     Desktop(u8),
+    /// La barra de juegos, y lo que hace sin abrirla.
+    GameBar,
+    GamePicture,
+    GameRecord,
+    GameReplay,
+    GameMicrophone,
 }
 
 /// Lo que hace un atajo de macOS.
@@ -1310,6 +1316,11 @@ mod tests {
         assert_eq!(on(&[cmd, opt], b'D' as Vk), ["ToggleDock"]);
         assert_eq!(on(&[cmd, shift], b'Q' as Vk), ["LogOut"]);
         assert_eq!(on(&[cmd], vk::F3), ["ShowDesktop"]);
+        // La de Windows en un teclado de PC hace de Option: Win+G abre la barra en todos, y como en macOS.
+        for (mods, key) in [(&[cmd][..], b'G' as Vk), (&[opt], b'G' as Vk), (&[cmd], vk::ESCAPE)] {
+            assert_eq!(on(mods, key), ["GameBar"]);
+        }
+        assert_eq!((on(&[cmd, opt], b'R' as Vk), on(&[cmd, opt], b'G' as Vk), on(&[cmd, opt], b'P' as Vk)), (s(&["GameRecord"]), s(&["GameReplay"]), s(&["GamePicture"])));
         assert_eq!(on(&[ctrl], b'A' as Vk), ["24"]);
         assert_eq!(on(&[ctrl], b'E' as Vk), ["23"]);
         assert_eq!(on(&[ctrl], b'K' as Vk), ["A0", "23", "2E", "A2"]);

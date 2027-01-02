@@ -64,20 +64,95 @@ fn frames_have_the_bytes_ffmpeg_expects() {
     assert_eq!(Layout::Bgra.bytes((10, 4)), 160);
 }
 
+/// Each frame is another grey.
+struct Grey(u8);
+
+impl Frames for Grey {
+    fn layout(&self) -> Layout {
+        Layout::Bgra
+    }
+    fn next(&mut self, frame: &mut Vec<u8>, _: f32) -> Result<bool, String> {
+        self.0 = self.0.wrapping_add(5);
+        *frame = vec![self.0; Layout::Bgra.bytes((640, 360))];
+        Ok(true)
+    }
+}
+
+/// How long a video says that it is, in seconds.
+fn length(file: &std::path::Path) -> f64 {
+    let data = std::fs::read(file).unwrap();
+    // The first one is from when it was being written.
+    let at = data.windows(4).rposition(|w| w == b"mvhd").unwrap() + 4;
+    assert_eq!(data[at], 0, "the long way of counting");
+    let word = |at: usize| u32::from_be_bytes(data[at..at + 4].try_into().unwrap()) as f64;
+    word(at + 16) / word(at + 12)
+}
+
+/// Of a recording that does not end, the last seconds and a part of it, without stopping it.
+#[test]
+fn the_last_seconds_are_a_video_too() {
+    let plan = plan("tape", |o| o.fps = "30".into());
+    let (kept, whole) = (plan.file.with_extension("kept.mp4"), plan.file.with_extension("whole.mp4"));
+    let tape = Tape::new(1);
+    let recorder = Recorder::start_with(plan, More { tape: Some(tape.clone()), only: None }, |_| Ok(Box::new(Grey(0))), || {});
+    let start = Instant::now();
+    while !tape.is_ready() {
+        assert!(start.elapsed() < Duration::from_secs(10), "it does not start");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    tape.begin(&whole).unwrap();
+    std::thread::sleep(Duration::from_millis(3200));
+    tape.keep(&kept).unwrap();
+    assert!(tape.writing().is_some_and(|t| t.as_secs() >= 3));
+    recorder.finish().unwrap();
+    tape.end(&whole).unwrap();
+    let (short, long) = (length(&kept), length(&whole));
+    assert!((1.0..2.6).contains(&short) && (2.8..5.0).contains(&long), "{short} {long}");
+    for file in [kept, whole] {
+        assert!(!file.with_extension("recording.mp4").exists());
+        std::fs::remove_file(file).unwrap();
+    }
+}
+
+/// Plays a tone that nobody notices, and hears it among what this program plays.
+#[test]
+#[ignore = "plays a sound"]
+fn only_one_program_is_heard() {
+    use windows::Win32::Media::Audio::*;
+    use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
+    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    let loud = |pid: u32| {
+        let plan = plan(&format!("only-{pid}"), |o| o.sound = true);
+        let file = plan.file.clone();
+        let recorder = Recorder::start_with(plan, More { only: Some(pid), tape: None }, |_| Ok(Box::new(Grey(0))), || {});
+        unsafe {
+            let system: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).unwrap();
+            let client: IAudioClient = system.GetDefaultAudioEndpoint(eRender, eConsole).unwrap().Activate(CLSCTX_ALL, None).unwrap();
+            let format = WAVEFORMATEX { wFormatTag: 3, nChannels: 2, nSamplesPerSec: 48_000, nAvgBytesPerSec: 384_000, nBlockAlign: 8, wBitsPerSample: 32, cbSize: 0 };
+            client.Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, SECOND, 0, &format, None).unwrap();
+            let render: IAudioRenderClient = client.GetService().unwrap();
+            let count = client.GetBufferSize().unwrap();
+            let data = std::slice::from_raw_parts_mut(render.GetBuffer(count).unwrap() as *mut f32, count as usize * 2);
+            data.iter_mut().enumerate().for_each(|(i, v)| *v = ((i / 2) as f32 * 0.058).sin() * 0.003);
+            render.ReleaseBuffer(count, 0).unwrap();
+            std::thread::sleep(Duration::from_millis(400));
+            client.Start().unwrap();
+            std::thread::sleep(Duration::from_millis(1100));
+        }
+        recorder.finish().unwrap();
+        // What is silent takes almost nothing.
+        let size = std::fs::metadata(&file).unwrap().len();
+        std::fs::remove_file(file).unwrap();
+        size
+    };
+    let (own, other) = (loud(std::process::id()), loud(unsafe { windows::Win32::System::Threading::GetProcessId(windows::Win32::System::Threading::GetCurrentProcess()) } ^ 4));
+    println!("own {own}, other {other}");
+    assert!(own > other + 4000, "{own} {other}");
+}
+
 /// Frames of any origin make a video, with a pause in the middle that is not in it.
 #[test]
 fn frames_from_anywhere_are_a_video() {
-    struct Grey(u8);
-    impl Frames for Grey {
-        fn layout(&self) -> Layout {
-            Layout::Bgra
-        }
-        fn next(&mut self, frame: &mut Vec<u8>, _: f32) -> Result<bool, String> {
-            self.0 = self.0.wrapping_add(5);
-            *frame = vec![self.0; Layout::Bgra.bytes((640, 360))];
-            Ok(true)
-        }
-    }
     let plan = plan("any", |_| {});
     let file = plan.file.clone();
     let recorder = Recorder::start(plan, |_| Ok(Box::new(Grey(0))), || {});

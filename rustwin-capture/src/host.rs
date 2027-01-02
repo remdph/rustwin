@@ -6,7 +6,7 @@ use crate::live::{self, Countdown, Live};
 use crate::notice::{self, About, Card};
 use crate::overlay::{self, Overlay};
 use crate::pin::{self, Pin};
-use crate::{grab, store};
+use crate::store;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -22,7 +22,7 @@ use rustwin_core::ipc::{self, CaptureOrder, Command, Recording};
 use rustwin_core::theme::schema::{self, Kind as OptionKind};
 use rustwin_core::theme::{self, Theme};
 use rustwin_core::win::*;
-use rustwin_core::{backdrop, clipboard, log, process};
+use rustwin_core::{backdrop, clipboard, grab, log, process};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -435,7 +435,7 @@ fn record(area: RECT, first: Rc<Pixels>) {
 }
 
 fn begin(plan: Plan, first: Pixels) {
-    let recorder = Recorder::start(plan, crate::image::frames, || {
+    let recorder = Recorder::start(plan, rustwin_core::record::screen::frames, || {
         // It may end on its own, when something goes wrong.
         back(|| {
             if let Some(live) = live::current() {

@@ -410,6 +410,7 @@ Capture	Capturas	Снимки
 Control	Control	Управление
 Files	Files	Files
 Flow	Flow	Flow
+Game Bar	Barra de juegos	Игровая панель
 Intelligence	Inteligencia	Интеллект
 Search	Buscador	Поиск
 Spaces	Escritorios	Рабочие столы
@@ -417,6 +418,14 @@ Cancel	Cancelar	Отмена
 It could not be done.	No se pudo hacer.	Не удалось выполнить.
 The name has 1 to 32 characters.	El nombre tiene de 1 a 32 caracteres.	Имя должно содержать от 1 до 32 символов.
 The password has 8 to 63 characters, without accents.	La contraseña tiene de 8 a 63 caracteres, sin acentos.	Пароль должен содержать от 8 до 63 символов: латинские буквы, цифры и знаки.
+There is no microphone.	No hay ningún micrófono.	Микрофона нет.
+There is nowhere to play sound.	No hay por dónde sonar.	Некуда выводить звук.
+Windows sounds	Sonidos de Windows	Звуки Windows
+All the power for what you use. What only waits in the background goes slower.	Toda la potencia para lo que usas. Lo que solo espera de fondo va más lento.	Вся мощность — тому, что вы используете. Что только ждёт в фоне, работает медленнее.
+Normal	Normal	Обычный
+Performance	Performance	Производительность
+The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	Игра и голосовой чат идут первыми. Пока вы играете, всё остальное спит.
+Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows распределяет компьютер по-своему.
 Capture	Captura	Снимок
 GitHub answered something unexpected.	GitHub contestó algo inesperado.	GitHub ответил неожиданно.
 GitHub answered with the error	GitHub contestó con el error	GitHub ответил ошибкой
@@ -484,11 +493,15 @@ Space	Espacio	Пробел
 That key is for writing. Hold Ctrl or Alt too.	Esa tecla es para escribir. Mantén también Ctrl o Alt.	Эта клавиша нужна для ввода. Удерживайте также Ctrl или Alt.
 Those with the Windows key are only for what works everywhere.	Las de la tecla Windows son solo para lo que funciona en todas partes.	Сочетания с клавишей Windows только для того, что работает везде.
 Windows keeps those keys for itself.	Windows se reserva esas teclas.	Эти клавиши зарезервированы Windows.
+1 minute	1 minuto	1 минута
 10 seconds	10 segundos	10 секунд
 12 hours	12 horas	12-часовой
+15 seconds	15 segundos	15 секунд
+2 minutes	2 minutos	2 минуты
 2 seconds	2 segundos	2 секунды
 24 hours	24 horas	24-часовой
 3 seconds	3 segundos	3 секунды
+30 seconds	30 segundos	30 секунд
 5 seconds	5 segundos	5 секунд
 A part of the screen	Una parte de la pantalla	Часть экрана
 A part, in three seconds	Una parte, dentro de tres segundos	Часть, через три секунды
@@ -506,6 +519,7 @@ All the applications	Todas las aplicaciones	Все приложения
 Also read QR codes while taking pictures	Leer también códigos QR al hacer fotos	Также считывать QR-коды при съёмке
 Alt+Tab brings all the windows of the application	Alt+Tab trae todas las ventanas de la aplicación	Alt+Tab показывает все окна приложения
 Alt+Tab on every monitor, and not only where the pointer is	Alt+Tab en todos los monitores, y no solo donde está el ratón	Alt+Tab на всех мониторах, а не только там, где указатель
+Always keep them ready, at some cost in performance	Tenerlos siempre listos, a costa de algo de rendimiento	Всегда держать их наготове, ценой некоторого снижения производительности
 Always the pages	Siempre las páginas	Всегда страницы
 An API key	Una clave de API	Ключ API
 Analog	Analógico	Аналоговые
@@ -554,7 +568,6 @@ CPU	CPU	ЦП
 Caps Lock	Bloq Mayús	Caps Lock
 Capture a part of the screen	Capturar una parte de la pantalla	Снять часть экрана
 Capture the whole screen	Capturar toda la pantalla	Снять весь экран
-Captures	Capturas	Снимки
 Catppuccin Mocha	Catppuccin Mocha	Catppuccin Mocha
 Centre	Centrar	По центру
 Change files without asking	Cambiar archivos sin preguntar	Менять файлы без вопросов
@@ -611,6 +624,7 @@ Ctrl+Alt and the arrows	Ctrl+Alt y las flechas	Ctrl+Alt и стрелки
 Ctrl+Alt+T opens it from anywhere	Ctrl+Alt+T la abre desde cualquier sitio	Ctrl+Alt+T открывает её из любого места
 Cursor	Cursor	Курсор
 Cyan	Cian	Голубой
+Darken the game behind it	Oscurecer el juego que queda detrás	Затемнять игру за ней
 Darken what stays out	Oscurecer lo que queda fuera	Затемнять то, что вне области
 Date format	Formato de la fecha	Формат даты
 Decide when to ask	Decidir cuándo preguntar	Решать, когда спрашивать
@@ -649,6 +663,7 @@ Evenness	Uniformidad	Ровность
 Every option	Todas las opciones	Все параметры
 Everything but what needs an administrator	Todo, salvo lo de administrador	Всё, кроме требующего администратора
 Everything it can do	Todo lo que puede hacer	Всё, что он может
+Everything the computer plays	Todo lo que suena en el equipo	Все звуки компьютера
 Everything, without asking	Todo, sin preguntar	Всё, без вопросов
 Everywhere	En todas partes	Везде
 F1 to F12	De F1 a F12	F1–F12
@@ -665,11 +680,13 @@ Folder; empty for that of RustWin. In OneDrive they reach your other computers	C
 Folder; empty for the camera roll of Windows	Carpeta; vacía para el álbum de cámara de Windows	Папка; пусто — альбом камеры Windows
 Font	Fuente	Шрифт
 Fonts and shape	Fuentes y forma	Шрифты и форма
+Frames per second and temperatures always over the game	Fotogramas por segundo y temperaturas siempre sobre el juego	Частота кадров и температуры всегда поверх игры
 Full screen inside its tile	Pantalla completa dentro de su hueco	На весь экран внутри своей плитки
 Further	Alejar	Отдалить
 Further in	Más adentro	Больше отступ
 Further out	Más afuera	Меньше отступ
 GPU	GPU	GPU
+Game bar	Barra de juegos	Игровая панель
 Gemini	Gemini	Gemini
 Gemini model	Modelo de Gemini	Модель Gemini
 General	General	Общие
@@ -713,6 +730,7 @@ High: hardly anything is lost	Alta: apenas se pierde nada	Высокое: поч
 Horizontal spacing	Separación horizontal	Горизонтальный интервал
 How a desktop begins	Cómo empieza un escritorio	Как начинается рабочий стол
 How it fits	Cómo se ajusta	Как размещать
+How many	Cuántos	Сколько
 Icon colour	Color de los iconos	Цвет значков
 Icon size	Tamaño de los iconos	Размер значков
 Icon size in lists	Tamaño de los iconos en listas	Размер значков в списках
@@ -742,6 +760,7 @@ Join the group above	Unirla al grupo de arriba	Присоединить к гр�
 Join the group at the left	Unirla al grupo de la izquierda	Присоединить к группе слева
 Join the group at the right	Unirla al grupo de la derecha	Присоединить к группе справа
 Join the group below	Unirla al grupo de abajo	Присоединить к группе снизу
+Keep the last seconds	Guardar los últimos segundos	Сохранять последние секунды
 Keep the window apart	Guardar la ventana aparte	Отложить окно отдельно
 Keep them under the calendar	Guardarlos bajo el calendario	Хранить под календарём
 Keyboards	Teclados	Клавиатуры
@@ -775,6 +794,7 @@ Material	Material	Материал
 Menus	Menús	Меню
 Mica	Mica	Mica
 Mica, stronger	Mica intensa	Mica, сильнее
+Microphone on or off while it records	Micrófono sí o no mientras graba	Микрофон вкл. или выкл. во время записи
 Mine, from my profile	El mío, el de mi perfil	Свой, из профиля
 Minimum width	Ancho mínimo	Минимальная ширина
 Monday	Lunes	понедельника
@@ -824,12 +844,14 @@ Only copy	Solo copian	Только копировать
 Only files	Solo archivos	Только файлы
 Only look and propose	Solo mirar y proponer	Только смотреть и предлагать
 Only save	Solo guardan	Только сохранять
+Only the game	Solo el juego	Только игра
 Open Files	Abrir Files	Открыть Files
 Open PDFs and pictures in Preview	Abrir los PDF y las imágenes en Preview	Открывать PDF и изображения в Preview
 Open Settings	Abrir Configuración	Открыть Параметры
 Open application	Aplicación abierta	Открытое приложение
 Open as administrator	Abrir como administrador	Открыть от имени администратора
 Open in a new tab	Abrir en una pestaña nueva	Открыть в новой вкладке
+Open it over the game with its keys	Abrirla sobre el juego con sus teclas	Открывать её поверх игры клавишами
 Open the monitor	Abrir el monitor	Открыть монитор
 Open the terminal	Abrir la terminal	Открыть терминал
 Opening	Abrir	Открытие
@@ -848,6 +870,7 @@ Pause the video	Pausar el vídeo	Приостановить видео
 Pay with	Usar	Оплата через
 Permissions	Permisos	Разрешения
 Picture files	Archivos de imagen	Файлы изображений
+Picture of the game	Captura del juego	Снимок игры
 Pictures of the windows of an application	Miniaturas de las ventanas de una aplicación	Миниатюры окон приложения
 Place	Lugar	Расположение
 PowerShell with the commands of Linux	PowerShell con los comandos de Linux	PowerShell с командами Linux
@@ -874,6 +897,7 @@ Quality of videos	Calidad de los vídeos	Качество видео
 Quick look	Vista rápida	Быстрый просмотр
 Read the text of pictures and scanned pages	Leer el texto de imágenes y páginas escaneadas	Распознавать текст на изображениях и сканах
 Recall the memory	Recuperar la memoria	Вызвать из памяти
+Record the game, or stop	Grabar el juego, o parar	Записать игру или остановить
 Record the screen, or stop	Grabar la pantalla, o parar	Записать экран или остановить
 Recording	Grabación	Запись
 Red	Rojo	Красный
@@ -921,6 +945,7 @@ Show it whole	Mostrarlo entero	Показать целиком
 Show layouts when dragging to the top	Mostrar distribuciones al arrastrar arriba	Показывать макеты при перетаскивании к верху
 Show names	Mostrar los nombres	Показывать названия
 Show or hide the options	Mostrar u ocultar las opciones	Показать или скрыть параметры
+Show over the game how long it has been recording	Mostrar sobre el juego cuánto lleva grabando	Показывать поверх игры, сколько времени идёт запись
 Show seconds	Mostrar los segundos	Показывать секунды
 Show the date	Mostrar la fecha	Показывать дату
 Show the desktop	Mostrar el escritorio	Показать рабочий стол
@@ -1017,6 +1042,7 @@ That of the active theme	El del tema activo	Как у активной темы
 The Print Screen key opens it	La tecla Impr Pant la abre	Клавиша PrtSc открывает её
 The Windows key opens	La tecla Windows abre	Клавиша Windows открывает
 The Xbox button of a controller offers to open Xbox on the Windows desktop	El botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	Кнопка Xbox на геймпаде предлагает открыть Xbox на рабочем столе Windows
+The Xbox button of a controller opens it while there is a game	El botón de Xbox del mando la abre mientras hay un juego	Кнопка Xbox на геймпаде открывает её, пока идёт игра
 The applications	Las aplicaciones	Приложения
 The arrows go through the pictures of the same folder	Las flechas pasan por las imágenes de la misma carpeta	Стрелки листают изображения в той же папке
 The best for each one	El mejor para cada uno	Лучший для каждого
@@ -1024,6 +1050,7 @@ The cursor and the text glide	El cursor y el texto se deslizan	Курсор и �
 The cursor blinks	El cursor parpadea	Курсор мигает
 The first one installed	El primero instalado	Первый установленный
 The graphics card, if it can	La tarjeta gráfica, si puede	Видеокарта, если может
+The last seconds	Los últimos segundos	Последние секунды
 The left	La izquierda	Слева
 The list	La lista	Список
 The logo menu	El menú del logotipo	Меню логотипа
@@ -1062,6 +1089,7 @@ Up to 1080 lines	Hasta 1080 líneas	До 1080 строк
 Up to 1440 lines	Hasta 1440 líneas	До 1440 строк
 Up to 720 lines	Hasta 720 líneas	До 720 строк
 Vertical spacing	Separación vertical	Вертикальный интервал
+Videos of games	Vídeos de juegos	Видео игр
 Videos with the sound of the microphone	Vídeos con el sonido del micrófono	Видео со звуком микрофона
 Wait before taking it	Espera antes de hacerla	Ждать перед съёмкой
 Wallpaper	Fondo de pantalla	Фон
@@ -1070,6 +1098,7 @@ Warnings	Advertencias	Предупреждения
 Week numbers	Números de semana	Номера недель
 Weeks begin on	La semana empieza el	Неделя начинается с
 What each agent has set up	Lo que tenga cada agente	Что настроено у каждого агента
+What is heard	Lo que se oye	Что слышно
 What it may do	Qué puede hacer	Что он может делать
 What it shows	Qué muestra	Что показывает
 What matters the most	Lo más importante	Самое важное
@@ -1125,7 +1154,6 @@ Light	Claro	Светлая
 Mark of the open applications	Marca de las aplicaciones abiertas	Отметка открытых приложений
 Minimal	Lo mínimo	Минимальный
 None	Sin líneas	Нет
-Normal	Normal	Обычный
 Of the bar, the Dock, the menus, the search box and the windows.	De la barra, el Dock, los menús, el buscador y las ventanas.	Панели, Dock, меню, поиска и окон.
 Only at the edges	Solo en los bordes	Только по краям
 Opaque	Opaco	Непрозрачный
@@ -1208,10 +1236,7 @@ Output	Salida	Вывод
 Output devices	Dispositivos de salida	Устройства вывода
 Sound	Sonido	Звук
 Stop trying it	Dejar de probarlo	Прекратить проверку
-There is no microphone.	No hay ningún micrófono.	Микрофона нет.
-There is nowhere to play sound.	No hay por dónde sonar.	Некуда выводить звук.
 Try the microphone	Probar el micrófono	Проверить микрофон
-Windows sounds	Sonidos de Windows	Звуки Windows
 Do not disturb for an hour	No molestar durante una hora	Не беспокоить час
 Do not disturb until I say so	No molestar hasta que lo quite	Не беспокоить, пока вы не выключите
 Do not show those of {}	No mostrar los de {}	Не показывать от {}
@@ -1599,6 +1624,42 @@ Sort by	Ordenar por	Сортировка по
 Text document	Documento de texto	Текстовый документ
 Tiles	Mosaicos	Плитка
 Unpin from the sidebar	Desanclar del menú lateral	Открепить от боковой панели
+Captures	Capturas	Снимки
+Include my microphone	Incluir mi micrófono	Включить мой микрофон
+Keep the last {} seconds ready	Tener listos los últimos {} segundos	Держать наготове последние {} с
+Last {} s	Últimos {} s	Последние {} с
+Only the sound of the game	Solo el sonido del juego	Только звук игры
+Picture	Captura	Снимок
+Stop	Parar	Остановить
+Paused	En pausa	Приостановлено
+Performance	Rendimiento	Производительность
+Always over the game	Siempre sobre el juego	Всегда поверх игры
+Average {}	Media {}	Среднее {}
+Drag it wherever you want while this is open	Arrástralo adonde quieras mientras esto está abierto	Перетаскивайте куда угодно, пока это открыто
+Lowest {}	Mínimo {}	Минимум {}
+Open it over a game to see its frames	Ábrela sobre un juego para ver sus fotogramas	Откройте её поверх игры, чтобы видеть кадры
+Waiting for its first frames	Esperando sus primeros fotogramas	Ожидание первых кадров
+of {}	de {}	из {}
+1 application asleep	1 aplicación dormida	1 приложение в спящем режиме
+Allow	Dar permiso	Разрешить
+Changing it needs your permission, only once. Windows will ask for it.	Para cambiarlo hace falta tu permiso, una sola vez. Windows te lo pedirá.	Для изменения нужно ваше разрешение, только один раз. Windows запросит его.
+Choose what each one does	Elegir qué hace cada uno	Выберите, что делает каждое
+Performance mode	Modo de rendimiento	Режим производительности
+Waiting for a game	Esperando a un juego	Ожидание игры
+{} applications asleep	{} aplicaciones dormidas	{} приложений в спящем режиме
+{} free	{} libres	{} свободно
+No game in front	Ningún juego delante	Нет игры на переднем плане
+Microphone off	Micrófono apagado	Микрофон выключен
+Microphone on	Micrófono activado	Микрофон включён
+Picture saved	Captura guardada	Снимок сохранён
+The last seconds are not being kept: turn it on in the bar	No se están guardando los últimos segundos: actívalo en la barra	Последние секунды не сохраняются: включите их на панели
+The last {} seconds, saved	Los últimos {} segundos, guardados	Последние {} с сохранены
+The picture could not be saved	No se pudo guardar la captura	Не удалось сохранить снимок
+There is nothing of this game yet	Todavía no hay nada de este juego	Пока ничего из этой игры нет
+They could not be saved	No se pudieron guardar	Не удалось сохранить
+Game	Juego	Игра
+Games	Juegos	Игры
+Screen	Pantalla	Экран
 It closed without answering.	Se cerró sin contestar.	Закрылось, не ответив.
 it is not installed.	no está instalado.	не установлен.
 RustWin could not be installed	No se pudo instalar RustWin	Не удалось установить RustWin
@@ -1706,19 +1767,14 @@ To see everything, and to change what is for all the users, it needs the permiss
 {} on of {}	{} encendidos de {}	Включено {} из {}
 It needs your permission.	Necesita tu permiso.	Требуется ваше разрешение.
 The supervisor does not answer.	El supervisor no contesta.	Супервизор не отвечает.
-All the power for what you use. What only waits in the background goes slower.	Toda la potencia para lo que usas. Lo que solo espera de fondo va más lento.	Вся мощность — тому, что вы используете. Что только ждёт в фоне, работает медленнее.
 First	Primero	Первый
-Performance	Performance	Производительность
 Sleeps	Duerme	Спит
 Slow	Lento	Медленно
-The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	Игра и голосовой чат идут первыми. Пока вы играете, всё остальное спит.
-Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows распределяет компьютер по-своему.
 AMD at maximum performance	AMD al máximo rendimiento	AMD на максимальной производительности
 Asleep	Dormida	Спит
 Defaults	Como viene	По умолчанию
 Does something go wrong with this mode?	¿Algo va mal con este modo?	С этим режимом что-то не так?
 Free the memory of what sleeps	Liberar la memoria de lo que duerme	Освободить память у спящих
-Game	Juego	Игра
 Go back to the game and keep moving the mouse	Vuelve al juego y no dejes de mover el ratón	Вернитесь в игру и продолжайте двигать мышь
 It comes back when each one wakes up.	Vuelve cuando cada uno despierta.	Возвращается, когда каждое проснётся.
 It helps the games or the devices	Ayuda a los juegos o a los dispositivos	Помогает играм или устройствам
@@ -1731,7 +1787,6 @@ Recording · {} left	Grabando · quedan {}	Запись · осталось {}
 Running	En marcha	Работает
 Saving the recording…	Guardando la grabación…	Сохраняем запись…
 Show it	Mostrarla	Показать
-Stop	Parar	Остановить
 Stopped	Parado	Остановлено
 Stopped by this mode	Parado por este modo	Остановлено этим режимом
 The fastest preset of its driver, while this mode is in use.	El ajuste más rápido de su controlador, mientras dure el modo.	Самый быстрый профиль его драйвера, пока действует режим.
@@ -2085,7 +2140,6 @@ the typing	lo escrito	ввод текста
 Creativity	Creatividad	Творчество
 Development	Desarrollo	Разработка
 Entertainment	Entretenimiento	Развлечения
-Games	Juegos	Игры
 Other	Otras	Другие
 Productivity	Productividad	Продуктивность
 Social	Social	Социальные
@@ -2423,7 +2477,6 @@ Network cards	Tarjetas de red	Сетевые адаптеры
 Night light	Luz nocturna	Ночной свет
 PIN, face and fingerprint	PIN, cara y huella	PIN-код, лицо и отпечаток
 Parts of Windows	Características de Windows	Компоненты Windows
-Performance	Rendimiento	Производительность
 Power	Energía	Электропитание
 Programs and features	Programas y características	Программы и компоненты
 Region	Región	Регион
@@ -2581,7 +2634,6 @@ Let applications tell me apart for their advertising	Dejar que las aplicaciones 
 Look now	Analizar	Проверить
 Looking where trouble usually hides…	Mirando donde suelen esconderse los problemas…	Поиск мест, где обычно прячутся проблемы…
 Needs attention	Necesita atención	Требует внимания
-Paused	En pausa	Приостановлено
 Protection	Protección	Защита
 Remember what I copy	Recordar lo que copio	Запоминать скопированное
 Rules…	Reglas…	Правила…

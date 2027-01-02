@@ -1,0 +1,17 @@
+[package]
+name = "rustwin-game"
+description = "RustWin Game Bar: performance, modes, sound and captures over a game"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rustwin-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+windows.workspace = true
+
+[build-dependencies]
+winresource.workspace = true

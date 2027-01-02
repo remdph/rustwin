@@ -497,7 +497,7 @@ impl Builder<'_, '_> {
             (tr("On for", "Encendido"), time(up), None),
         ]);
         match sample.cpu_temperature {
-            Some((_, source)) if source != crate::sensors::Source::Board => {
+            Some((_, source)) if source != rustwin_core::meters::sensors::Source::Board => {
                 let text = fill(tr("The temperature comes from {}.", "La temperatura viene de {}."), &[source.name()]);
                 self.note('\u{E9CA}', &text, color);
             }

@@ -4,11 +4,10 @@ use std::path::{Path, PathBuf};
 use rustwin_core::config::{CaptureOptions, RecordOptions};
 use rustwin_core::gfx::{self, Pixels};
 use rustwin_core::i18n::tr;
-use rustwin_core::places::{free, known, written};
+use rustwin_core::places::{free, known, named, now, written};
 use rustwin_core::win::take_pwstr;
-use windows::Win32::Foundation::{HWND, SYSTEMTIME};
+use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Com::*;
-use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
 use windows::Win32::UI::Shell::*;
 use windows::core::{HSTRING, Result, w};
@@ -24,40 +23,6 @@ pub fn videos(options: &RecordOptions) -> PathBuf {
     let folder = written(&options.folder).or_else(usual).unwrap_or_else(std::env::temp_dir);
     let _ = std::fs::create_dir_all(&folder);
     folder
-}
-
-/// A name with the codes of `strftime`: those that make sense in a name.
-pub fn named(pattern: &str, t: &SYSTEMTIME) -> String {
-    let mut out = String::new();
-    let mut letters = pattern.chars();
-    while let Some(c) = letters.next() {
-        if c != '%' {
-            out.push(c);
-            continue;
-        }
-        match letters.next() {
-            Some('Y') => out += &format!("{:04}", t.wYear),
-            Some('y') => out += &format!("{:02}", t.wYear % 100),
-            Some('m') => out += &format!("{:02}", t.wMonth),
-            Some('d') => out += &format!("{:02}", t.wDay),
-            Some('H') => out += &format!("{:02}", t.wHour),
-            Some('I') => out += &format!("{:02}", (t.wHour + 11) % 12 + 1),
-            Some('p') => out += if t.wHour < 12 { "AM" } else { "PM" },
-            Some('M') => out += &format!("{:02}", t.wMinute),
-            Some('S') => out += &format!("{:02}", t.wSecond),
-            Some('F') => out += &format!("{:04}-{:02}-{:02}", t.wYear, t.wMonth, t.wDay),
-            Some('T') => out += &format!("{:02}-{:02}-{:02}", t.wHour, t.wMinute, t.wSecond),
-            Some('%') => out.push('%'),
-            Some(other) => out.extend(['%', other]),
-            None => out.push('%'),
-        }
-    }
-    let clean: String = out.chars().map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { '-' } else { c }).collect();
-    clean.trim().trim_end_matches('.').to_owned()
-}
-
-fn now() -> SYSTEMTIME {
-    unsafe { GetLocalTime() }
 }
 
 pub fn picture_name(options: &CaptureOptions) -> String {
@@ -122,16 +87,6 @@ pub fn length(seconds: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const NIGHT: SYSTEMTIME = SYSTEMTIME { wYear: 2026, wMonth: 3, wDayOfWeek: 0, wDay: 9, wHour: 0, wMinute: 5, wSecond: 7, wMilliseconds: 0 };
-
-    #[test]
-    fn names_follow_their_codes_and_are_always_valid() {
-        assert_eq!(named("Captura %F %H%M%S", &NIGHT), "Captura 2026-03-09 000507");
-        assert_eq!(named("%d/%m/%y %I:%M %p", &NIGHT), "09-03-26 12-05 AM");
-        assert_eq!(named("100%% %q %", &NIGHT), "100% %q %");
-        assert_eq!(named("  hola?. ", &NIGHT), "hola-");
-    }
 
     #[test]
     fn nothing_is_written_over() {

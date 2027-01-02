@@ -38,6 +38,7 @@ pub const ALL: &[Component] = &[
         mode: Some(SearchMode::Ai),
     },
     app("rustwin:capture", ("Capture", "Capturas"), process::CAPTURE),
+    app("rustwin:game", ("Game Bar", "Barra de juegos"), process::GAME),
     app("rustwin:monitor", ("Monitor", "Monitor"), process::MONITOR),
     app("rustwin:store", ("Store", "Store"), process::STORE),
     app("rustwin:notes", ("Notes", "Notas"), process::NOTES),

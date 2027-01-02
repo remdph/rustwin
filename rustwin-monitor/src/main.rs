@@ -3,10 +3,8 @@
 #![windows_subsystem = "windows"]
 
 mod boost;
-mod counters;
 mod disks;
 mod engine;
-mod graphics;
 mod history;
 mod pace;
 mod pages;
@@ -14,7 +12,6 @@ mod probe;
 mod processes;
 mod record;
 mod sample;
-mod sensors;
 mod services;
 mod starters;
 mod starters_page;

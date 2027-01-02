@@ -6,7 +6,8 @@
 //! [`crate::probe`]. Which key was pressed, titles of windows and names of files are never written down.
 
 use crate::engine::{Engine, Job};
-use crate::system::{self, Doing, Times};
+use crate::system::{self, Doing};
+use rustwin_core::meters::Times;
 use crate::tuning::{Options, Treatment};
 use rustwin_core::log;
 use rustwin_core::win::{fullscreen, process_path, window_pid};

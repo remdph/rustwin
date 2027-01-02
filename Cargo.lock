@@ -490,6 +490,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustwin-game"
+version = "0.0.0"
+dependencies = [
+ "rustwin-core",
+ "serde",
+ "serde_json",
+ "windows",
+ "winresource",
+]
+
+[[package]]
 name = "rustwin-intelligence"
 version = "0.0.0"
 dependencies = [

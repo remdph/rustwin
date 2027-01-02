@@ -18,7 +18,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{INPUT, INPUT_MOUSE, IsWindowEn
 use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 use windows::Win32::UI::Shell::{IShellItem, SHCreateItemFromParsingName, SIGDN_NORMALDISPLAY};
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::{BOOL, HSTRING, Result};
+use windows::core::{BOOL, HSTRING, PCWSTR, Result, w};
 
 pub const FILES: &str = "rustwin-files.exe";
 
@@ -85,7 +85,27 @@ pub fn is_filled(monitor: &RECT) -> bool {
     if !front.is_invalid() && !ours && fills(front) == Some(*monitor) {
         return true;
     }
+    if class.starts_with("RustWin.Game.")
+        && let Some(game) = under_the_bar(monitor)
+    {
+        return fullscreen(game) == Some(*monitor);
+    }
     first_there(monitor).is_some_and(|h| fills(h) == Some(*monitor))
+}
+
+/// The window that darkens a game behind the game bar, and what it has: the window of the game.
+pub const SHADE: PCWSTR = w!("RustWin.Game.Shade");
+pub const OVER: PCWSTR = w!("RustWin.Over");
+
+/// The game that has the game bar over it. It is still what there is in that monitor.
+fn under_the_bar(monitor: &RECT) -> Option<HWND> {
+    unsafe {
+        let shade = FindWindowW(SHADE, None).ok()?;
+        let mut r = RECT::default();
+        GetWindowRect(shade, &mut r).ok()?;
+        let game = HWND(GetPropW(shade, OVER).0);
+        (r == *monitor && !game.is_invalid()).then_some(game)
+    }
 }
 
 /// The monitor that a window fills with something that is seen. Programs also put there windows that are not for the user:

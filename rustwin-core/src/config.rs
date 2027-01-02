@@ -354,6 +354,33 @@ pub struct RecordOptions {
     pub folder: String,
 }
 
+/// The game bar, and what it records.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct GameOptions {
+    /// Whether it answers to its keys, and to the Xbox button of a controller while there is a game.
+    pub on: bool,
+    pub controller: bool,
+    /// How dark the game gets behind it.
+    pub shade: f32,
+    /// Whether how the computer is doing is always over the game.
+    pub meter: bool,
+    /// As in `record`.
+    pub quality: String,
+    pub fps: String,
+    pub size: String,
+    /// `game`, for only what the game plays, `all` or `none`.
+    pub sound: String,
+    pub microphone: bool,
+    pub pointer: bool,
+    /// Always has the last seconds ready to be kept.
+    pub replay: bool,
+    pub replay_seconds: String,
+    /// Shows how long it has been recording over the game.
+    pub clock: bool,
+    /// Empty for one inside Videos. Each game has its own inside.
+    pub folder: String,
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct PreviewOptions {
     /// PDFs and pictures opened from RustWin open in it.
@@ -474,6 +501,7 @@ pub struct Config {
     pub terminal: TerminalOptions,
     pub capture: CaptureOptions,
     pub record: RecordOptions,
+    pub game: GameOptions,
     pub preview: PreviewOptions,
     pub monitor: MonitorOptions,
     pub notes: NotesOptions,

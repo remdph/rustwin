@@ -27,7 +27,6 @@ mod banners;
 mod notices;
 mod panel;
 mod place;
-mod playing;
 mod popup;
 mod quiet;
 mod reach;

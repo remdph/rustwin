@@ -410,6 +410,7 @@ Capture	Capturas	擷取
 Control	Control	控制中心
 Files	Files	Files
 Flow	Flow	Flow
+Game Bar	Barra de juegos	遊戲列
 Intelligence	Inteligencia	智慧助理
 Search	Buscador	搜尋
 Spaces	Escritorios	多個桌面
@@ -417,6 +418,14 @@ Cancel	Cancelar	取消
 It could not be done.	No se pudo hacer.	無法完成。
 The name has 1 to 32 characters.	El nombre tiene de 1 a 32 caracteres.	名稱長度為 1 到 32 個字元。
 The password has 8 to 63 characters, without accents.	La contraseña tiene de 8 a 63 caracteres, sin acentos.	密碼長度為 8 到 63 個字元，僅限英文字母、數字和符號。
+There is no microphone.	No hay ningún micrófono.	沒有麥克風。
+There is nowhere to play sound.	No hay por dónde sonar.	沒有可以播放聲音的裝置。
+Windows sounds	Sonidos de Windows	Windows 音效
+All the power for what you use. What only waits in the background goes slower.	Toda la potencia para lo que usas. Lo que solo espera de fondo va más lento.	把所有效能都給您正在使用的項目。只在背景等待的項目會變慢。
+Normal	Normal	一般
+Performance	Performance	效能
+The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	遊戲與語音聊天優先。遊戲進行時，其他項目休眠。
+Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows 會自行分配電腦資源。
 Capture	Captura	擷取
 GitHub answered something unexpected.	GitHub contestó algo inesperado.	GitHub 回應了非預期的內容。
 GitHub answered with the error	GitHub contestó con el error	GitHub 回應的錯誤
@@ -484,11 +493,15 @@ Space	Espacio	空白鍵
 That key is for writing. Hold Ctrl or Alt too.	Esa tecla es para escribir. Mantén también Ctrl o Alt.	這個鍵是用來輸入文字的。也請按住 Ctrl 或 Alt。
 Those with the Windows key are only for what works everywhere.	Las de la tecla Windows son solo para lo que funciona en todas partes.	使用 Windows 鍵的快速鍵只適用於任何地方都有效的功能。
 Windows keeps those keys for itself.	Windows se reserva esas teclas.	Windows 會保留這些按鍵。
+1 minute	1 minuto	1 分鐘
 10 seconds	10 segundos	10 秒
 12 hours	12 horas	12 小時制
+15 seconds	15 segundos	15 秒
+2 minutes	2 minutos	2 分鐘
 2 seconds	2 segundos	2 秒
 24 hours	24 horas	24 小時制
 3 seconds	3 segundos	3 秒
+30 seconds	30 segundos	30 秒
 5 seconds	5 segundos	5 秒
 A part of the screen	Una parte de la pantalla	螢幕的一部分
 A part, in three seconds	Una parte, dentro de tres segundos	螢幕的一部分，3 秒後擷取
@@ -506,6 +519,7 @@ All the applications	Todas las aplicaciones	所有應用程式
 Also read QR codes while taking pictures	Leer también códigos QR al hacer fotos	拍照時也讀取 QR Code
 Alt+Tab brings all the windows of the application	Alt+Tab trae todas las ventanas de la aplicación	Alt+Tab 會顯示該應用程式的所有視窗
 Alt+Tab on every monitor, and not only where the pointer is	Alt+Tab en todos los monitores, y no solo donde está el ratón	Alt+Tab 會切換所有螢幕，而不只是指標所在的螢幕
+Always keep them ready, at some cost in performance	Tenerlos siempre listos, a costa de algo de rendimiento	隨時保持就緒，但會稍微降低效能
 Always the pages	Siempre las páginas	一律顯示頁面
 An API key	Una clave de API	API 金鑰
 Analog	Analógico	類比
@@ -554,7 +568,6 @@ CPU	CPU	CPU
 Caps Lock	Bloq Mayús	Caps Lock
 Capture a part of the screen	Capturar una parte de la pantalla	擷取螢幕的一部分
 Capture the whole screen	Capturar toda la pantalla	擷取整個螢幕
-Captures	Capturas	擷取
 Catppuccin Mocha	Catppuccin Mocha	Catppuccin Mocha
 Centre	Centrar	置中
 Change files without asking	Cambiar archivos sin preguntar	不經詢問即可變更檔案
@@ -611,6 +624,7 @@ Ctrl+Alt and the arrows	Ctrl+Alt y las flechas	Ctrl+Alt 與方向鍵
 Ctrl+Alt+T opens it from anywhere	Ctrl+Alt+T la abre desde cualquier sitio	Ctrl+Alt+T 可從任何地方開啟
 Cursor	Cursor	游標
 Cyan	Cian	青
+Darken the game behind it	Oscurecer el juego que queda detrás	讓背後的遊戲變暗
 Darken what stays out	Oscurecer lo que queda fuera	將範圍外的部分變暗
 Date format	Formato de la fecha	日期格式
 Decide when to ask	Decidir cuándo preguntar	自行決定何時詢問
@@ -649,6 +663,7 @@ Evenness	Uniformidad	均勻度
 Every option	Todas las opciones	所有選項
 Everything but what needs an administrator	Todo, salvo lo de administrador	所有動作，但需要系統管理員的除外
 Everything it can do	Todo lo que puede hacer	其所有功能
+Everything the computer plays	Todo lo que suena en el equipo	電腦播放的所有聲音
 Everything, without asking	Todo, sin preguntar	所有動作，不經詢問
 Everywhere	En todas partes	所有位置
 F1 to F12	De F1 a F12	F1 到 F12
@@ -665,11 +680,13 @@ Folder; empty for that of RustWin. In OneDrive they reach your other computers	C
 Folder; empty for the camera roll of Windows	Carpeta; vacía para el álbum de cámara de Windows	資料夾；留空則使用 Windows 的相機膠卷
 Font	Fuente	字型
 Fonts and shape	Fuentes y forma	字型與外形
+Frames per second and temperatures always over the game	Fotogramas por segundo y temperaturas siempre sobre el juego	遊戲畫面上方持續顯示每秒幀數和溫度
 Full screen inside its tile	Pantalla completa dentro de su hueco	在其方格內全螢幕
 Further	Alejar	縮小
 Further in	Más adentro	增加縮排
 Further out	Más afuera	減少縮排
 GPU	GPU	GPU
+Game bar	Barra de juegos	遊戲列
 Gemini	Gemini	Gemini
 Gemini model	Modelo de Gemini	Gemini 模型
 General	General	一般
@@ -713,6 +730,7 @@ High: hardly anything is lost	Alta: apenas se pierde nada	高：幾乎不會損�
 Horizontal spacing	Separación horizontal	水平間距
 How a desktop begins	Cómo empieza un escritorio	桌面的開始方式
 How it fits	Cómo se ajusta	填滿方式
+How many	Cuántos	數量
 Icon colour	Color de los iconos	圖示顏色
 Icon size	Tamaño de los iconos	圖示大小
 Icon size in lists	Tamaño de los iconos en listas	清單中的圖示大小
@@ -742,6 +760,7 @@ Join the group above	Unirla al grupo de arriba	加入上方的群組
 Join the group at the left	Unirla al grupo de la izquierda	加入左側的群組
 Join the group at the right	Unirla al grupo de la derecha	加入右側的群組
 Join the group below	Unirla al grupo de abajo	加入下方的群組
+Keep the last seconds	Guardar los últimos segundos	儲存最近幾秒
 Keep the window apart	Guardar la ventana aparte	將視窗另外存放
 Keep them under the calendar	Guardarlos bajo el calendario	收在行事曆下方
 Keyboards	Teclados	鍵盤
@@ -775,6 +794,7 @@ Material	Material	材質
 Menus	Menús	功能表
 Mica	Mica	雲母
 Mica, stronger	Mica intensa	雲母（較強）
+Microphone on or off while it records	Micrófono sí o no mientras graba	錄製時開啟或關閉麥克風
 Mine, from my profile	El mío, el de mi perfil	我的，來自我的設定檔
 Minimum width	Ancho mínimo	最小寬度
 Monday	Lunes	星期一
@@ -824,12 +844,14 @@ Only copy	Solo copian	只複製
 Only files	Solo archivos	僅檔案
 Only look and propose	Solo mirar y proponer	僅檢視與提議
 Only save	Solo guardan	只儲存
+Only the game	Solo el juego	僅遊戲
 Open Files	Abrir Files	開啟 Files
 Open PDFs and pictures in Preview	Abrir los PDF y las imágenes en Preview	在預覽中開啟 PDF 與圖片
 Open Settings	Abrir Configuración	開啟設定
 Open application	Aplicación abierta	已開啟的應用程式
 Open as administrator	Abrir como administrador	以系統管理員身分開啟
 Open in a new tab	Abrir en una pestaña nueva	在新索引標籤中開啟
+Open it over the game with its keys	Abrirla sobre el juego con sus teclas	使用快速鍵在遊戲上方開啟
 Open the monitor	Abrir el monitor	開啟監視器
 Open the terminal	Abrir la terminal	開啟終端機
 Opening	Abrir	開啟
@@ -848,6 +870,7 @@ Pause the video	Pausar el vídeo	暫停影片
 Pay with	Usar	付費方式
 Permissions	Permisos	權限
 Picture files	Archivos de imagen	圖片檔案
+Picture of the game	Captura del juego	遊戲截圖
 Pictures of the windows of an application	Miniaturas de las ventanas de una aplicación	應用程式視窗的縮圖
 Place	Lugar	位置
 PowerShell with the commands of Linux	PowerShell con los comandos de Linux	具有 Linux 指令的 PowerShell
@@ -874,6 +897,7 @@ Quality of videos	Calidad de los vídeos	影片品質
 Quick look	Vista rápida	快速檢視
 Read the text of pictures and scanned pages	Leer el texto de imágenes y páginas escaneadas	讀取圖片與掃描頁面的文字
 Recall the memory	Recuperar la memoria	叫出記憶體
+Record the game, or stop	Grabar el juego, o parar	錄製遊戲，或停止
 Record the screen, or stop	Grabar la pantalla, o parar	錄製螢幕，或停止
 Recording	Grabación	錄製
 Red	Rojo	紅
@@ -921,6 +945,7 @@ Show it whole	Mostrarlo entero	完整顯示
 Show layouts when dragging to the top	Mostrar distribuciones al arrastrar arriba	拖曳至頂部時顯示版面配置
 Show names	Mostrar los nombres	顯示名稱
 Show or hide the options	Mostrar u ocultar las opciones	顯示或隱藏選項
+Show over the game how long it has been recording	Mostrar sobre el juego cuánto lleva grabando	在遊戲上方顯示已錄製的時間
 Show seconds	Mostrar los segundos	顯示秒數
 Show the date	Mostrar la fecha	顯示日期
 Show the desktop	Mostrar el escritorio	顯示桌面
@@ -1017,6 +1042,7 @@ That of the active theme	El del tema activo	使用中佈景主題的外觀
 The Print Screen key opens it	La tecla Impr Pant la abre	按下 Print Screen 鍵即可開啟
 The Windows key opens	La tecla Windows abre	Windows 鍵開啟
 The Xbox button of a controller offers to open Xbox on the Windows desktop	El botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	手把的 Xbox 按鈕會詢問是否在 Windows 桌面上開啟 Xbox
+The Xbox button of a controller opens it while there is a game	El botón de Xbox del mando la abre mientras hay un juego	遊戲進行中，按下手把的 Xbox 按鈕即可開啟
 The applications	Las aplicaciones	應用程式
 The arrows go through the pictures of the same folder	Las flechas pasan por las imágenes de la misma carpeta	方向鍵可瀏覽同一資料夾中的圖片
 The best for each one	El mejor para cada uno	各自的最佳大小
@@ -1024,6 +1050,7 @@ The cursor and the text glide	El cursor y el texto se deslizan	游標與文字�
 The cursor blinks	El cursor parpadea	游標閃爍
 The first one installed	El primero instalado	第一個安裝的
 The graphics card, if it can	La tarjeta gráfica, si puede	顯示卡（若支援）
+The last seconds	Los últimos segundos	最近幾秒
 The left	La izquierda	左側
 The list	La lista	清單
 The logo menu	El menú del logotipo	標誌選單
@@ -1062,6 +1089,7 @@ Up to 1080 lines	Hasta 1080 líneas	最高 1080 行
 Up to 1440 lines	Hasta 1440 líneas	最高 1440 行
 Up to 720 lines	Hasta 720 líneas	最高 720 行
 Vertical spacing	Separación vertical	垂直間距
+Videos of games	Vídeos de juegos	遊戲影片
 Videos with the sound of the microphone	Vídeos con el sonido del micrófono	錄製影片時收錄麥克風聲音
 Wait before taking it	Espera antes de hacerla	拍照前等待
 Wallpaper	Fondo de pantalla	桌布
@@ -1070,6 +1098,7 @@ Warnings	Advertencias	警告
 Week numbers	Números de semana	週數
 Weeks begin on	La semana empieza el	每週的第一天為
 What each agent has set up	Lo que tenga cada agente	各代理的設定
+What is heard	Lo que se oye	錄製的聲音
 What it may do	Qué puede hacer	可執行的動作
 What it shows	Qué muestra	顯示內容
 What matters the most	Lo más importante	最重要的項目
@@ -1125,7 +1154,6 @@ Light	Claro	淺色
 Mark of the open applications	Marca de las aplicaciones abiertas	已開啟應用程式的標記
 Minimal	Lo mínimo	最少
 None	Sin líneas	無
-Normal	Normal	一般
 Of the bar, the Dock, the menus, the search box and the windows.	De la barra, el Dock, los menús, el buscador y las ventanas.	套用於工具列、Dock、功能表、搜尋框與視窗。
 Only at the edges	Solo en los bordes	僅在邊緣
 Opaque	Opaco	不透明
@@ -1208,10 +1236,7 @@ Output	Salida	輸出
 Output devices	Dispositivos de salida	輸出裝置
 Sound	Sonido	音效
 Stop trying it	Dejar de probarlo	停止測試
-There is no microphone.	No hay ningún micrófono.	沒有麥克風。
-There is nowhere to play sound.	No hay por dónde sonar.	沒有可以播放聲音的裝置。
 Try the microphone	Probar el micrófono	測試麥克風
-Windows sounds	Sonidos de Windows	Windows 音效
 Do not disturb for an hour	No molestar durante una hora	勿擾一小時
 Do not disturb until I say so	No molestar hasta que lo quite	勿擾模式，直到我關閉為止
 Do not show those of {}	No mostrar los de {}	不顯示 {} 的通知
@@ -1599,6 +1624,42 @@ Sort by	Ordenar por	排序方式
 Text document	Documento de texto	文字文件
 Tiles	Mosaicos	並排
 Unpin from the sidebar	Desanclar del menú lateral	從側邊欄取消釘選
+Captures	Capturas	擷取
+Include my microphone	Incluir mi micrófono	包含我的麥克風
+Keep the last {} seconds ready	Tener listos los últimos {} segundos	保留最近 {} 秒
+Last {} s	Últimos {} s	最近 {} 秒
+Only the sound of the game	Solo el sonido del juego	僅遊戲音效
+Picture	Captura	截圖
+Stop	Parar	停止
+Paused	En pausa	已暫停
+Performance	Rendimiento	效能
+Always over the game	Siempre sobre el juego	永遠顯示在遊戲上方
+Average {}	Media {}	平均 {}
+Drag it wherever you want while this is open	Arrástralo adonde quieras mientras esto está abierto	面板開啟時可拖曳到任意位置
+Lowest {}	Mínimo {}	最低 {}
+Open it over a game to see its frames	Ábrela sobre un juego para ver sus fotogramas	在遊戲上方開啟即可查看其幀數
+Waiting for its first frames	Esperando sus primeros fotogramas	正在等待第一批幀數
+of {}	de {}	共 {}
+1 application asleep	1 aplicación dormida	1 個應用程式已休眠
+Allow	Dar permiso	授予權限
+Changing it needs your permission, only once. Windows will ask for it.	Para cambiarlo hace falta tu permiso, una sola vez. Windows te lo pedirá.	變更此設定需要你的許可，只需一次。Windows 會向你請求許可。
+Choose what each one does	Elegir qué hace cada uno	選擇每項的功能
+Performance mode	Modo de rendimiento	效能模式
+Waiting for a game	Esperando a un juego	等待遊戲中
+{} applications asleep	{} aplicaciones dormidas	{} 個應用程式已休眠
+{} free	{} libres	{} 可用
+No game in front	Ningún juego delante	目前沒有前景遊戲
+Microphone off	Micrófono apagado	麥克風已關閉
+Microphone on	Micrófono activado	麥克風已開啟
+Picture saved	Captura guardada	截圖已儲存
+The last seconds are not being kept: turn it on in the bar	No se están guardando los últimos segundos: actívalo en la barra	未儲存最近幾秒：請在遊戲列中開啟
+The last {} seconds, saved	Los últimos {} segundos, guardados	已儲存最近 {} 秒
+The picture could not be saved	No se pudo guardar la captura	無法儲存截圖
+There is nothing of this game yet	Todavía no hay nada de este juego	此遊戲尚無任何內容
+They could not be saved	No se pudieron guardar	無法儲存
+Game	Juego	遊戲
+Games	Juegos	遊戲
+Screen	Pantalla	螢幕
 It closed without answering.	Se cerró sin contestar.	已關閉，未回應。
 it is not installed.	no está instalado.	尚未安裝。
 RustWin could not be installed	No se pudo instalar RustWin	無法安裝 RustWin
@@ -1706,19 +1767,14 @@ To see everything, and to change what is for all the users, it needs the permiss
 {} on of {}	{} encendidos de {}	{} 個啟用中，共 {} 個
 It needs your permission.	Necesita tu permiso.	需要您的許可。
 The supervisor does not answer.	El supervisor no contesta.	監控程式沒有回應。
-All the power for what you use. What only waits in the background goes slower.	Toda la potencia para lo que usas. Lo que solo espera de fondo va más lento.	把所有效能都給您正在使用的項目。只在背景等待的項目會變慢。
 First	Primero	優先
-Performance	Performance	效能
 Sleeps	Duerme	休眠
 Slow	Lento	慢速
-The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	遊戲與語音聊天優先。遊戲進行時，其他項目休眠。
-Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows 會自行分配電腦資源。
 AMD at maximum performance	AMD al máximo rendimiento	AMD 最高效能
 Asleep	Dormida	休眠中
 Defaults	Como viene	預設值
 Does something go wrong with this mode?	¿Algo va mal con este modo?	這個模式有問題嗎？
 Free the memory of what sleeps	Liberar la memoria de lo que duerme	釋放休眠項目的記憶體
-Game	Juego	遊戲
 Go back to the game and keep moving the mouse	Vuelve al juego y no dejes de mover el ratón	回到遊戲，並持續移動滑鼠
 It comes back when each one wakes up.	Vuelve cuando cada uno despierta.	各項目喚醒時會再恢復。
 It helps the games or the devices	Ayuda a los juegos o a los dispositivos	協助遊戲或裝置
@@ -1731,7 +1787,6 @@ Recording · {} left	Grabando · quedan {}	記錄中 · 剩餘 {}
 Running	En marcha	執行中
 Saving the recording…	Guardando la grabación…	正在儲存記錄…
 Show it	Mostrarla	顯示
-Stop	Parar	停止
 Stopped	Parado	已停止
 Stopped by this mode	Parado por este modo	已被此模式停止
 The fastest preset of its driver, while this mode is in use.	El ajuste más rápido de su controlador, mientras dure el modo.	其驅動程式最快的預設設定，模式使用期間生效。
@@ -2085,7 +2140,6 @@ the typing	lo escrito	輸入
 Creativity	Creatividad	創意
 Development	Desarrollo	開發
 Entertainment	Entretenimiento	娛樂
-Games	Juegos	遊戲
 Other	Otras	其他
 Productivity	Productividad	生產力
 Social	Social	社交
@@ -2423,7 +2477,6 @@ Network cards	Tarjetas de red	網路卡
 Night light	Luz nocturna	夜間模式
 PIN, face and fingerprint	PIN, cara y huella	PIN、臉部與指紋
 Parts of Windows	Características de Windows	Windows 功能
-Performance	Rendimiento	效能
 Power	Energía	電源
 Programs and features	Programas y características	程式和功能
 Region	Región	地區
@@ -2581,7 +2634,6 @@ Let applications tell me apart for their advertising	Dejar que las aplicaciones 
 Look now	Analizar	立即掃描
 Looking where trouble usually hides…	Mirando donde suelen esconderse los problemas…	正在檢查常見的問題位置…
 Needs attention	Necesita atención	需要注意
-Paused	En pausa	已暫停
 Protection	Protección	防護
 Remember what I copy	Recordar lo que copio	記住我複製的內容
 Rules…	Reglas…	規則…

@@ -14,7 +14,7 @@ use rustwin_core::config::BarOptions;
 use rustwin_core::flyout::Flyout;
 use rustwin_core::gfx::{self, Canvas, Font, RectF, Surface, rect};
 use rustwin_core::i18n::{fill, locale, tr};
-use rustwin_core::ipc::{self, CaptureOrder, Recording, SpacesOrder};
+use rustwin_core::ipc::{self, CaptureOrder, GameOrder, Recording, SpacesOrder};
 use rustwin_core::log;
 use rustwin_core::material::{self, Material, Shape};
 use rustwin_core::menu::Menu;
@@ -667,7 +667,9 @@ impl Bar {
             }
             Some(Zone::Muted) => app::app().mute(false),
             Some(Zone::Recording) => {
+                // Whichever is recording.
                 process::ask_capture(CaptureOrder::Stop);
+                process::ask_game(GameOrder::Stop, HWND::default());
             }
             _ => {}
         }

@@ -410,6 +410,7 @@ Capture	Capturas	캡처
 Control	Control	제어
 Files	Files	Files
 Flow	Flow	Flow
+Game Bar	Barra de juegos	게임 바
 Intelligence	Inteligencia	인텔리전스
 Search	Buscador	검색
 Spaces	Escritorios	가상 데스크톱
@@ -417,6 +418,14 @@ Cancel	Cancelar	취소
 It could not be done.	No se pudo hacer.	완료할 수 없습니다.
 The name has 1 to 32 characters.	El nombre tiene de 1 a 32 caracteres.	이름은 1~32자여야 합니다.
 The password has 8 to 63 characters, without accents.	La contraseña tiene de 8 a 63 caracteres, sin acentos.	비밀번호는 8~63자이며 영문, 숫자, 기호만 사용합니다.
+There is no microphone.	No hay ningún micrófono.	마이크가 없습니다.
+There is nowhere to play sound.	No hay por dónde sonar.	소리를 재생할 곳이 없습니다.
+Windows sounds	Sonidos de Windows	Windows 소리
+All the power for what you use. What only waits in the background goes slower.	Toda la potencia para lo que usas. Lo que solo espera de fondo va más lento.	사용 중인 것에 모든 성능을 씁니다. 백그라운드에서 기다리기만 하는 것은 더 느려집니다.
+Normal	Normal	보통
+Performance	Performance	성능
+The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	게임과 음성 채팅이 먼저입니다. 게임하는 동안 나머지는 절전됩니다.
+Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows가 알아서 컴퓨터 자원을 나눕니다.
 Capture	Captura	캡처
 GitHub answered something unexpected.	GitHub contestó algo inesperado.	GitHub에서 예상치 못한 응답이 왔습니다.
 GitHub answered with the error	GitHub contestó con el error	GitHub에서 다음 오류를 보냈습니다
@@ -484,11 +493,15 @@ Space	Espacio	스페이스
 That key is for writing. Hold Ctrl or Alt too.	Esa tecla es para escribir. Mantén también Ctrl o Alt.	그 키는 글자를 입력하는 데 씁니다. Ctrl 또는 Alt도 함께 누르세요.
 Those with the Windows key are only for what works everywhere.	Las de la tecla Windows son solo para lo que funciona en todas partes.	Windows 키 조합은 어디서나 작동하는 기능에만 쓸 수 있습니다.
 Windows keeps those keys for itself.	Windows se reserva esas teclas.	그 키들은 Windows 전용입니다.
+1 minute	1 minuto	1분
 10 seconds	10 segundos	10초
 12 hours	12 horas	12시간
+15 seconds	15 segundos	15초
+2 minutes	2 minutos	2분
 2 seconds	2 segundos	2초
 24 hours	24 horas	24시간
 3 seconds	3 segundos	3초
+30 seconds	30 segundos	30초
 5 seconds	5 segundos	5초
 A part of the screen	Una parte de la pantalla	화면 일부
 A part, in three seconds	Una parte, dentro de tres segundos	3초 후 화면 일부
@@ -506,6 +519,7 @@ All the applications	Todas las aplicaciones	모든 앱
 Also read QR codes while taking pictures	Leer también códigos QR al hacer fotos	사진을 찍을 때 QR 코드도 읽기
 Alt+Tab brings all the windows of the application	Alt+Tab trae todas las ventanas de la aplicación	Alt+Tab으로 앱의 모든 창 가져오기
 Alt+Tab on every monitor, and not only where the pointer is	Alt+Tab en todos los monitores, y no solo donde está el ratón	모든 모니터에서 Alt+Tab 사용(포인터가 있는 모니터만이 아니라)
+Always keep them ready, at some cost in performance	Tenerlos siempre listos, a costa de algo de rendimiento	성능이 다소 떨어지더라도 항상 준비해 두기
 Always the pages	Siempre las páginas	항상 페이지
 An API key	Una clave de API	API 키
 Analog	Analógico	아날로그
@@ -554,7 +568,6 @@ CPU	CPU	CPU
 Caps Lock	Bloq Mayús	Caps Lock
 Capture a part of the screen	Capturar una parte de la pantalla	화면 일부 캡처
 Capture the whole screen	Capturar toda la pantalla	전체 화면 캡처
-Captures	Capturas	캡처
 Catppuccin Mocha	Catppuccin Mocha	Catppuccin Mocha
 Centre	Centrar	가운데
 Change files without asking	Cambiar archivos sin preguntar	묻지 않고 파일 변경
@@ -611,6 +624,7 @@ Ctrl+Alt and the arrows	Ctrl+Alt y las flechas	Ctrl+Alt 및 방향키
 Ctrl+Alt+T opens it from anywhere	Ctrl+Alt+T la abre desde cualquier sitio	Ctrl+Alt+T로 어디서든 열기
 Cursor	Cursor	커서
 Cyan	Cian	청록
+Darken the game behind it	Oscurecer el juego que queda detrás	뒤에 있는 게임 어둡게 하기
 Darken what stays out	Oscurecer lo que queda fuera	제외된 영역 어둡게
 Date format	Formato de la fecha	날짜 형식
 Decide when to ask	Decidir cuándo preguntar	물을 시점 결정
@@ -649,6 +663,7 @@ Evenness	Uniformidad	균일도
 Every option	Todas las opciones	모든 옵션
 Everything but what needs an administrator	Todo, salvo lo de administrador	관리자 권한이 필요한 것만 제외하고 모두 허용
 Everything it can do	Todo lo que puede hacer	할 수 있는 모든 것
+Everything the computer plays	Todo lo que suena en el equipo	컴퓨터에서 재생되는 모든 소리
 Everything, without asking	Todo, sin preguntar	묻지 않고 모두 허용
 Everywhere	En todas partes	모든 곳
 F1 to F12	De F1 a F12	F1~F12
@@ -665,11 +680,13 @@ Folder; empty for that of RustWin. In OneDrive they reach your other computers	C
 Folder; empty for the camera roll of Windows	Carpeta; vacía para el álbum de cámara de Windows	폴더. 비워 두면 Windows 카메라 롤을 사용합니다.
 Font	Fuente	글꼴
 Fonts and shape	Fuentes y forma	글꼴 및 모양
+Frames per second and temperatures always over the game	Fotogramas por segundo y temperaturas siempre sobre el juego	게임 위에 항상 초당 프레임 수와 온도 표시
 Full screen inside its tile	Pantalla completa dentro de su hueco	타일 안에서 전체 화면
 Further	Alejar	축소
 Further in	Más adentro	들여쓰기
 Further out	Más afuera	내어쓰기
 GPU	GPU	GPU
+Game bar	Barra de juegos	게임 바
 Gemini	Gemini	Gemini
 Gemini model	Modelo de Gemini	Gemini 모델
 General	General	일반
@@ -713,6 +730,7 @@ High: hardly anything is lost	Alta: apenas se pierde nada	높음: 거의 손실 
 Horizontal spacing	Separación horizontal	가로 간격
 How a desktop begins	Cómo empieza un escritorio	데스크톱이 시작되는 방식
 How it fits	Cómo se ajusta	맞춤 방식
+How many	Cuántos	개수
 Icon colour	Color de los iconos	아이콘 색
 Icon size	Tamaño de los iconos	아이콘 크기
 Icon size in lists	Tamaño de los iconos en listas	목록 아이콘 크기
@@ -742,6 +760,7 @@ Join the group above	Unirla al grupo de arriba	위 그룹에 합치기
 Join the group at the left	Unirla al grupo de la izquierda	왼쪽 그룹에 합치기
 Join the group at the right	Unirla al grupo de la derecha	오른쪽 그룹에 합치기
 Join the group below	Unirla al grupo de abajo	아래 그룹에 합치기
+Keep the last seconds	Guardar los últimos segundos	마지막 몇 초 저장
 Keep the window apart	Guardar la ventana aparte	창을 따로 보관하기
 Keep them under the calendar	Guardarlos bajo el calendario	달력 아래에 보관
 Keyboards	Teclados	키보드
@@ -775,6 +794,7 @@ Material	Material	머티리얼
 Menus	Menús	메뉴
 Mica	Mica	마이카
 Mica, stronger	Mica intensa	마이카(강함)
+Microphone on or off while it records	Micrófono sí o no mientras graba	녹화 중 마이크 켜기/끄기
 Mine, from my profile	El mío, el de mi perfil	내 프로필의 것
 Minimum width	Ancho mínimo	최소 너비
 Monday	Lunes	월요일
@@ -824,12 +844,14 @@ Only copy	Solo copian	복사만
 Only files	Solo archivos	파일만
 Only look and propose	Solo mirar y proponer	보기와 제안만
 Only save	Solo guardan	저장만
+Only the game	Solo el juego	게임만
 Open Files	Abrir Files	Files 열기
 Open PDFs and pictures in Preview	Abrir los PDF y las imágenes en Preview	Preview에서 PDF 및 이미지 열기
 Open Settings	Abrir Configuración	설정 열기
 Open application	Aplicación abierta	실행 중인 앱
 Open as administrator	Abrir como administrador	관리자 권한으로 열기
 Open in a new tab	Abrir en una pestaña nueva	새 탭에서 열기
+Open it over the game with its keys	Abrirla sobre el juego con sus teclas	단축키로 게임 위에 열기
 Open the monitor	Abrir el monitor	모니터 열기
 Open the terminal	Abrir la terminal	터미널 열기
 Opening	Abrir	열기
@@ -848,6 +870,7 @@ Pause the video	Pausar el vídeo	동영상 일시 중지
 Pay with	Usar	사용 방식
 Permissions	Permisos	권한
 Picture files	Archivos de imagen	이미지 파일
+Picture of the game	Captura del juego	게임 캡처
 Pictures of the windows of an application	Miniaturas de las ventanas de una aplicación	앱 창의 미리 보기
 Place	Lugar	위치
 PowerShell with the commands of Linux	PowerShell con los comandos de Linux	Linux 명령이 있는 PowerShell
@@ -874,6 +897,7 @@ Quality of videos	Calidad de los vídeos	동영상 품질
 Quick look	Vista rápida	빠른 보기
 Read the text of pictures and scanned pages	Leer el texto de imágenes y páginas escaneadas	이미지 및 스캔한 페이지의 텍스트 인식
 Recall the memory	Recuperar la memoria	메모리 불러오기
+Record the game, or stop	Grabar el juego, o parar	게임 녹화 또는 중지
 Record the screen, or stop	Grabar la pantalla, o parar	화면 녹화 또는 중지
 Recording	Grabación	녹화
 Red	Rojo	빨강
@@ -921,6 +945,7 @@ Show it whole	Mostrarlo entero	전체 표시
 Show layouts when dragging to the top	Mostrar distribuciones al arrastrar arriba	위로 드래그할 때 배치 표시
 Show names	Mostrar los nombres	이름 표시
 Show or hide the options	Mostrar u ocultar las opciones	옵션 표시 또는 숨기기
+Show over the game how long it has been recording	Mostrar sobre el juego cuánto lleva grabando	녹화 시간을 게임 위에 표시
 Show seconds	Mostrar los segundos	초 표시
 Show the date	Mostrar la fecha	날짜 표시
 Show the desktop	Mostrar el escritorio	바탕 화면 표시
@@ -1017,6 +1042,7 @@ That of the active theme	El del tema activo	활성 테마의 모양
 The Print Screen key opens it	La tecla Impr Pant la abre	PrtSc 키로 열기
 The Windows key opens	La tecla Windows abre	Windows 키로 열리는 것
 The Xbox button of a controller offers to open Xbox on the Windows desktop	El botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	컨트롤러의 Xbox 버튼을 누르면 Windows 바탕 화면에서 Xbox 열기를 제안
+The Xbox button of a controller opens it while there is a game	El botón de Xbox del mando la abre mientras hay un juego	게임 중에 컨트롤러의 Xbox 버튼으로 열기
 The applications	Las aplicaciones	앱
 The arrows go through the pictures of the same folder	Las flechas pasan por las imágenes de la misma carpeta	방향키로 같은 폴더의 이미지 넘기기
 The best for each one	El mejor para cada uno	각각에 맞는 크기
@@ -1024,6 +1050,7 @@ The cursor and the text glide	El cursor y el texto se deslizan	커서와 텍스�
 The cursor blinks	El cursor parpadea	커서 깜박임
 The first one installed	El primero instalado	처음 설치된 것
 The graphics card, if it can	La tarjeta gráfica, si puede	가능하면 그래픽 카드
+The last seconds	Los últimos segundos	마지막 몇 초
 The left	La izquierda	왼쪽
 The list	La lista	목록
 The logo menu	El menú del logotipo	로고 메뉴
@@ -1062,6 +1089,7 @@ Up to 1080 lines	Hasta 1080 líneas	최대 1080p
 Up to 1440 lines	Hasta 1440 líneas	최대 1440p
 Up to 720 lines	Hasta 720 líneas	최대 720p
 Vertical spacing	Separación vertical	세로 간격
+Videos of games	Vídeos de juegos	게임 동영상
 Videos with the sound of the microphone	Vídeos con el sonido del micrófono	마이크 소리를 넣어 동영상 녹화
 Wait before taking it	Espera antes de hacerla	찍기 전에 기다리기
 Wallpaper	Fondo de pantalla	배경 화면
@@ -1070,6 +1098,7 @@ Warnings	Advertencias	경고
 Week numbers	Números de semana	주차 번호
 Weeks begin on	La semana empieza el	주 시작 요일
 What each agent has set up	Lo que tenga cada agente	각 에이전트에 설정된 것
+What is heard	Lo que se oye	들리는 소리
 What it may do	Qué puede hacer	허용 범위
 What it shows	Qué muestra	표시 항목
 What matters the most	Lo más importante	가장 중요한 항목
@@ -1125,7 +1154,6 @@ Light	Claro	밝게
 Mark of the open applications	Marca de las aplicaciones abiertas	실행 중인 앱 표시
 Minimal	Lo mínimo	최소
 None	Sin líneas	없음
-Normal	Normal	보통
 Of the bar, the Dock, the menus, the search box and the windows.	De la barra, el Dock, los menús, el buscador y las ventanas.	바, Dock, 메뉴, 검색 상자 및 창의 투명도.
 Only at the edges	Solo en los bordes	가장자리에만
 Opaque	Opaco	불투명
@@ -1208,10 +1236,7 @@ Output	Salida	출력
 Output devices	Dispositivos de salida	출력 장치
 Sound	Sonido	소리
 Stop trying it	Dejar de probarlo	테스트 중지
-There is no microphone.	No hay ningún micrófono.	마이크가 없습니다.
-There is nowhere to play sound.	No hay por dónde sonar.	소리를 재생할 곳이 없습니다.
 Try the microphone	Probar el micrófono	마이크 테스트
-Windows sounds	Sonidos de Windows	Windows 소리
 Do not disturb for an hour	No molestar durante una hora	1시간 동안 방해 금지
 Do not disturb until I say so	No molestar hasta que lo quite	직접 끌 때까지 방해 금지
 Do not show those of {}	No mostrar los de {}	{}의 알림 표시 안 함
@@ -1599,6 +1624,42 @@ Sort by	Ordenar por	정렬 기준
 Text document	Documento de texto	텍스트 문서
 Tiles	Mosaicos	타일
 Unpin from the sidebar	Desanclar del menú lateral	사이드바에서 고정 해제
+Captures	Capturas	캡처
+Include my microphone	Incluir mi micrófono	내 마이크 포함
+Keep the last {} seconds ready	Tener listos los últimos {} segundos	마지막 {}초 준비해 두기
+Last {} s	Últimos {} s	마지막 {}초
+Only the sound of the game	Solo el sonido del juego	게임 소리만
+Picture	Captura	캡처
+Stop	Parar	중지
+Paused	En pausa	일시 중지됨
+Performance	Rendimiento	성능 모니터
+Always over the game	Siempre sobre el juego	항상 게임 위에
+Average {}	Media {}	평균 {}
+Drag it wherever you want while this is open	Arrástralo adonde quieras mientras esto está abierto	열려 있는 동안 원하는 곳으로 드래그
+Lowest {}	Mínimo {}	최저 {}
+Open it over a game to see its frames	Ábrela sobre un juego para ver sus fotogramas	게임 위에서 열어 프레임 확인
+Waiting for its first frames	Esperando sus primeros fotogramas	첫 프레임 기다리는 중
+of {}	de {}	{} 중
+1 application asleep	1 aplicación dormida	절전 상태 앱 1개
+Allow	Dar permiso	허용
+Changing it needs your permission, only once. Windows will ask for it.	Para cambiarlo hace falta tu permiso, una sola vez. Windows te lo pedirá.	변경하려면 한 번만 권한을 허용해야 합니다. Windows가 요청합니다.
+Choose what each one does	Elegir qué hace cada uno	각 항목의 동작 선택
+Performance mode	Modo de rendimiento	성능 모드
+Waiting for a game	Esperando a un juego	게임 실행 대기 중
+{} applications asleep	{} aplicaciones dormidas	절전 상태 앱 {}개
+{} free	{} libres	{} 사용 가능
+No game in front	Ningún juego delante	앞에 실행 중인 게임 없음
+Microphone off	Micrófono apagado	마이크 꺼짐
+Microphone on	Micrófono activado	마이크 켜짐
+Picture saved	Captura guardada	캡처 저장됨
+The last seconds are not being kept: turn it on in the bar	No se están guardando los últimos segundos: actívalo en la barra	마지막 몇 초 저장이 꺼져 있습니다. 바에서 켜세요.
+The last {} seconds, saved	Los últimos {} segundos, guardados	마지막 {}초 저장됨
+The picture could not be saved	No se pudo guardar la captura	캡처를 저장할 수 없음
+There is nothing of this game yet	Todavía no hay nada de este juego	이 게임의 기록이 아직 없음
+They could not be saved	No se pudieron guardar	저장할 수 없음
+Game	Juego	게임
+Games	Juegos	게임
+Screen	Pantalla	화면
 It closed without answering.	Se cerró sin contestar.	응답 없이 닫혔습니다.
 it is not installed.	no está instalado.	설치되어 있지 않습니다.
 RustWin could not be installed	No se pudo instalar RustWin	RustWin를 설치할 수 없습니다
@@ -1706,19 +1767,14 @@ To see everything, and to change what is for all the users, it needs the permiss
 {} on of {}	{} encendidos de {}	{} 켜짐 / 전체 {}
 It needs your permission.	Necesita tu permiso.	권한이 필요합니다.
 The supervisor does not answer.	El supervisor no contesta.	감시 프로세스가 응답하지 않습니다.
-All the power for what you use. What only waits in the background goes slower.	Toda la potencia para lo que usas. Lo que solo espera de fondo va más lento.	사용 중인 것에 모든 성능을 씁니다. 백그라운드에서 기다리기만 하는 것은 더 느려집니다.
 First	Primero	우선
-Performance	Performance	성능
 Sleeps	Duerme	절전
 Slow	Lento	느림
-The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	게임과 음성 채팅이 먼저입니다. 게임하는 동안 나머지는 절전됩니다.
-Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows가 알아서 컴퓨터 자원을 나눕니다.
 AMD at maximum performance	AMD al máximo rendimiento	AMD 최대 성능
 Asleep	Dormida	절전 중
 Defaults	Como viene	기본값
 Does something go wrong with this mode?	¿Algo va mal con este modo?	이 모드에 문제가 있나요?
 Free the memory of what sleeps	Liberar la memoria de lo que duerme	절전 중인 항목의 메모리 비우기
-Game	Juego	게임
 Go back to the game and keep moving the mouse	Vuelve al juego y no dejes de mover el ratón	게임으로 돌아가서 계속 마우스를 움직이세요
 It comes back when each one wakes up.	Vuelve cuando cada uno despierta.	각 항목이 깨어나면 메모리가 돌아옵니다.
 It helps the games or the devices	Ayuda a los juegos o a los dispositivos	게임이나 장치를 도와줍니다
@@ -1731,7 +1787,6 @@ Recording · {} left	Grabando · quedan {}	기록 중 · {} 남음
 Running	En marcha	실행 중
 Saving the recording…	Guardando la grabación…	기록을 저장하는 중…
 Show it	Mostrarla	보기
-Stop	Parar	중지
 Stopped	Parado	중지됨
 Stopped by this mode	Parado por este modo	이 모드로 중지됨
 The fastest preset of its driver, while this mode is in use.	El ajuste más rápido de su controlador, mientras dure el modo.	이 모드를 사용하는 동안 드라이버의 가장 빠른 사전 설정입니다.
@@ -2085,7 +2140,6 @@ the typing	lo escrito	입력
 Creativity	Creatividad	창작
 Development	Desarrollo	개발
 Entertainment	Entretenimiento	엔터테인먼트
-Games	Juegos	게임
 Other	Otras	기타
 Productivity	Productividad	생산성
 Social	Social	소셜
@@ -2423,7 +2477,6 @@ Network cards	Tarjetas de red	네트워크 어댑터
 Night light	Luz nocturna	야간 조명
 PIN, face and fingerprint	PIN, cara y huella	PIN, 얼굴 및 지문
 Parts of Windows	Características de Windows	Windows 기능
-Performance	Rendimiento	성능 모니터
 Power	Energía	전원
 Programs and features	Programas y características	프로그램 및 기능
 Region	Región	지역
@@ -2581,7 +2634,6 @@ Let applications tell me apart for their advertising	Dejar que las aplicaciones 
 Look now	Analizar	지금 검사
 Looking where trouble usually hides…	Mirando donde suelen esconderse los problemas…	문제가 자주 숨는 곳을 확인하는 중…
 Needs attention	Necesita atención	주의 필요
-Paused	En pausa	일시 중지됨
 Protection	Protección	보호
 Remember what I copy	Recordar lo que copio	복사한 항목 기억
 Rules…	Reglas…	규칙…
