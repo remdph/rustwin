@@ -45,6 +45,7 @@
     "on": false,
     "recent": true,
     "stretch": true,
+    "over": true,
     "near": 20,
     "windows": "all",
     "icons": false,

@@ -364,6 +364,7 @@ pub const SPACES: &[Block] = &[
                 ("They come back with the mouse at the left edge.", "Vuelven al llevar el ratón al borde izquierdo."),
                 Way::Same(C, "stage.stretch"),
             ),
+            same("stage.over"),
             same("stage.windows"),
             same("stage.icons"),
             same("stage.click"),

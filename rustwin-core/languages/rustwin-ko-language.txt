@@ -772,7 +772,6 @@ Mark how each command ended	Marcar cómo acabó cada comando	각 명령의 종�
 Mark the line as done	Marcar la línea como hecha	줄을 완료로 표시
 Markup	Anotar	주석
 Material	Material	머티리얼
-Maximizing a window hides them, and it shrinks when they come back	Al maximizar una ventana se esconden, y se encoge cuando vuelven	창을 최대화하면 숨기고, 다시 나타나면 줄어듦
 Menus	Menús	메뉴
 Mica	Mica	마이카
 Mica, stronger	Mica intensa	마이카(강함)
@@ -1248,6 +1247,7 @@ Stage mode	Modo escena	무대 모드
 Stage mode · Off	Modo escena · Desactivado	무대 모드 · 꺼짐
 Stage mode · On	Modo escena · Activado	무대 모드 · 켜짐
 The window under the mouse is the one in use	La ventana bajo el ratón es la que se usa	마우스 아래의 창이 사용 중인 창입니다
+They come back over the windows, without shrinking them	Vuelven por encima de las ventanas, sin encogerlas	창을 줄이지 않고 그 위에 표시
 This desktop in tiles	Este escritorio en mosaico	이 데스크톱: 타일
 This desktop on a tape	Este escritorio en cinta	이 데스크톱: 띠
 This desktop with free windows	Este escritorio con ventanas libres	이 데스크톱: 자유 창

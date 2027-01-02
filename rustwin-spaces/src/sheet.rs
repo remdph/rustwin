@@ -6,6 +6,7 @@
 
 use std::cell::Cell;
 use std::collections::HashMap;
+use crate::rim::Rim;
 use crate::ring::{Look, Ring};
 use rustwin_core::gfx::{Gfx, Pixels, RectF, Surface};
 use rustwin_core::miniature::{Maker, Miniature, Picture, Shape, on_top, placed};
@@ -34,6 +35,8 @@ pub struct Card {
     holder: IDCompositionVisual2,
     shadows: Box<Shadows>,
     miniature: Miniature,
+    /// The line at its edge, which is only seen at the side.
+    rim: Box<Rim>,
     layer: IDCompositionVisual2,
     /// What turns it, and whether it was turned the last time.
     depth: (IDCompositionEffectGroup, IDCompositionMatrixTransform3D),
@@ -129,6 +132,7 @@ impl Card {
         let share = small.map_or(0.0, |small| share_of_side(size.0 / small.0, turn));
         let (much, used) = self.shadows.shade.get();
         let place = || -> Result<()> {
+            self.rim.place(size, |stretch| share_of_side(stretch, turn))?;
             let holder: IDCompositionVisual3 = self.holder.cast()?;
             unsafe {
                 let left = much * (1.0 - share);
@@ -342,7 +346,8 @@ impl Sheet {
         let device = self.maker.device();
         unsafe {
             let (holder, own, more, small) = (device.CreateVisual()?, device.CreateVisual()?, device.CreateVisual()?, device.CreateVisual()?);
-            for visual in [&own, &more, &small, &miniature.frame] {
+            let rim = Box::new(Rim::new(device)?);
+            for visual in [&own, &more, &small, &miniature.frame, &rim.visual] {
                 on_top(&holder, visual)?;
             }
             on_top(&layer, &holder)?;
@@ -350,7 +355,7 @@ impl Sheet {
             depth.0.SetTransform3D(&depth.1)?;
             let casts = Cell::new(miniature.full());
             let shadows = Box::new(Shadows { own, casts, more, has_more: Cell::default(), small, small_casts: Cell::default(), shade: Cell::new((1.0, 0.0)) });
-            Ok(Card { holder, shadows, miniature, layer, depth, turned: Cell::new(false), badge: None })
+            Ok(Card { holder, shadows, miniature, rim, layer, depth, turned: Cell::new(false), badge: None })
         }
     }
 
@@ -407,6 +412,11 @@ impl Sheet {
         }
         card.shadows.small_casts.set(Some(size));
         self.maker.cast(gfx, &card.shadows.small, size, &shadow())
+    }
+
+    /// Gives it the line it has at the side, where it is of that size and its corners have that curve.
+    pub fn edge(&self, gfx: &Gfx, card: &Card, size: (f32, f32), round: f32, scale: f32) -> Result<()> {
+        card.rim.make(gfx, self.maker.device(), size, round, scale)
     }
 
     /// Gives it what the window in use has over that shadow, or nothing where it is not known. It is not seen until

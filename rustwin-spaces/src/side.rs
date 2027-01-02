@@ -348,6 +348,9 @@ impl Side {
         if let Err(e) = sheet.cast(&view.gfx, &card, size, Some(&soft)) {
             log!("side: shadow: {e}");
         }
+        if let Err(e) = sheet.edge(&view.gfx, &card, size, ROUND * self.monitor.scale, self.monitor.scale) {
+            log!("side: edge: {e}");
+        }
         Some(Picture::Card(card))
     }
 

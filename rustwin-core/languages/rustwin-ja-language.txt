@@ -772,7 +772,6 @@ Mark how each command ended	Marcar cómo acabó cada comando	各コマンドの�
 Mark the line as done	Marcar la línea como hecha	行を完了にする
 Markup	Anotar	注釈
 Material	Material	マテリアル
-Maximizing a window hides them, and it shrinks when they come back	Al maximizar una ventana se esconden, y se encoge cuando vuelven	ウィンドウを最大化すると非表示になり、戻ると縮小します
 Menus	Menús	メニュー
 Mica	Mica	Mica
 Mica, stronger	Mica intensa	Mica (強め)
@@ -1248,6 +1247,7 @@ Stage mode	Modo escena	ステージ モード
 Stage mode · Off	Modo escena · Desactivado	ステージ モード · オフ
 Stage mode · On	Modo escena · Activado	ステージ モード · オン
 The window under the mouse is the one in use	La ventana bajo el ratón es la que se usa	マウスの下にあるウィンドウが使用中になります
+They come back over the windows, without shrinking them	Vuelven por encima de las ventanas, sin encogerlas	ウィンドウを縮めずに、その上に表示
 This desktop in tiles	Este escritorio en mosaico	このデスクトップはタイル表示
 This desktop on a tape	Este escritorio en cinta	このデスクトップはテープ表示
 This desktop with free windows	Este escritorio con ventanas libres	このデスクトップはウィンドウ自由配置

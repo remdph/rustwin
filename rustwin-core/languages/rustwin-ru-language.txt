@@ -772,7 +772,6 @@ Mark how each command ended	Marcar cómo acabó cada comando	Отмечать, �
 Mark the line as done	Marcar la línea como hecha	Отметить строку как выполненную
 Markup	Anotar	Пометки
 Material	Material	Материал
-Maximizing a window hides them, and it shrinks when they come back	Al maximizar una ventana se esconden, y se encoge cuando vuelven	При развёртывании окна они скрываются, а при возврате уменьшаются
 Menus	Menús	Меню
 Mica	Mica	Mica
 Mica, stronger	Mica intensa	Mica, сильнее
@@ -1248,6 +1247,7 @@ Stage mode	Modo escena	Режим сцены
 Stage mode · Off	Modo escena · Desactivado	Режим сцены · Выкл.
 Stage mode · On	Modo escena · Activado	Режим сцены · Вкл.
 The window under the mouse is the one in use	La ventana bajo el ratón es la que se usa	Окно под указателем становится активным
+They come back over the windows, without shrinking them	Vuelven por encima de las ventanas, sin encogerlas	Возвращаются поверх окон, не уменьшая их
 This desktop in tiles	Este escritorio en mosaico	Этот рабочий стол — плитки
 This desktop on a tape	Este escritorio en cinta	Этот рабочий стол — лента
 This desktop with free windows	Este escritorio con ventanas libres	Этот рабочий стол — свободные окна

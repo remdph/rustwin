@@ -10,6 +10,7 @@ mod host;
 mod marks;
 mod model;
 mod resting;
+mod rim;
 mod ring;
 mod scene;
 mod sheet;

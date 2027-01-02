@@ -793,6 +793,7 @@ impl Stage {
             {
                 let (size, scale) = ((pose.r.right - pose.r.left, pose.r.bottom - pose.r.top), self.scale_of(item.monitor));
                 let made = sheet.refine(card, item.part, item.cut, size).and_then(|()| sheet.cast_at_side(gfx, card, size, || shadow_of(item.part, size, scale)));
+                let made = made.and_then(|()| sheet.edge(gfx, card, size, pose.round, scale));
                 if let Err(e) = made {
                     log!("small picture: {e}");
                 }

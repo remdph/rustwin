@@ -2,6 +2,10 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.10.5 — 2027-01-02
+
+- **In stage mode, the windows at the side come over a maximized one**, which keeps its size. A fine light line at their edge tells them from what is behind. Before, it shrank to make room for them, and stretched again when they left. If you liked it better so, turn off *They come back over the windows, without shrinking them* in *Settings → Desktops and windows*, or in the menu of the stage mode icon in the status bar.
+
 ## 0.10.4 — 2027-01-01
 
 - **The dialog of `Alt+Tab` and `Cmd+Tab` does not flash any more.** If you let go just when it appears, it stays for a third of a second, while the other window is there already and the mouse goes through it. `Esc` cancels the change also before the dialog is seen.

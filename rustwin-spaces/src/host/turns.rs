@@ -543,7 +543,7 @@ impl Host {
     }
 
     /// The windows in the middle that have to go to another place without leaving it: those that give room to a side that
-    /// the mouse has called, and those that get back what they gave.
+    /// the mouse has called, if the user prefers it to having the side over them, and those that get back what they gave.
     fn new_places(&self) -> Vec<NewPlace> {
         let room = &self.turns.room;
         room.check(|id| {
@@ -554,10 +554,10 @@ impl Host {
         if self.turns.is_carrying() {
             return Vec::new();
         }
-        let stretch = self.config.borrow().stage.stretch;
+        let gives = { let stage = &self.config.borrow().stage; stage.stretch && !stage.over };
         let (mut places, mut narrow) = (Vec::new(), Vec::new());
         for (i, side) in self.turns.sides.borrow().iter().enumerate() {
-            if !stretch || !self.turns.is_on() || side.is_out() || !self.turns.is_called(i) {
+            if !gives || !self.turns.is_on() || side.is_out() || !self.turns.is_called(i) {
                 continue;
             }
             let (whole, scale) = (side.monitor().rect, side.monitor().scale);

@@ -741,6 +741,7 @@ impl Bar {
             4 => config::set("stage.windows", "all".into()),
             5 => config::set("stage.windows", "one".into()),
             7 => config::set("stage.stretch", (!options.stretch).into()),
+            8 => config::set("stage.over", (!options.over).into()),
             6 => drop(process::open_rustwin_settings("spaces")),
             _ => {}
         }
@@ -748,8 +749,12 @@ impl Bar {
 
     fn stage_items(&self, menu: &Menu, options: &rustwin_core::config::StageOptions) {
         menu.check(options.recent, 2, tr("Show the recent applications", "Mostrar las aplicaciones recientes"))
-            .check(options.stretch, 7, tr("Maximized windows hide them", "Las ventanas maximizadas las esconden"))
-            .check(options.icons, 3, tr("Desktop icons behind the windows", "Iconos del escritorio detrás de las ventanas"))
+            .check(options.stretch, 7, tr("Maximized windows hide them", "Las ventanas maximizadas las esconden"));
+        // Otherwise windows leave them room, and never cover them.
+        if options.stretch {
+            menu.check(options.over, 8, tr("They come back over the windows, without shrinking them", "Vuelven por encima de las ventanas, sin encogerlas"));
+        }
+        menu.check(options.icons, 3, tr("Desktop icons behind the windows", "Iconos del escritorio detrás de las ventanas"))
             .separator()
             .check(options.windows != "one", 4, tr("All the windows of an application at once", "Todas las ventanas de una aplicación a la vez"))
             .check(options.windows == "one", 5, tr("One window at a time", "Una ventana cada vez"))

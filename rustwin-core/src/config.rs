@@ -93,9 +93,11 @@ pub struct StageOptions {
     pub on: bool,
     /// Whether the sets that wait are at the side while no window covers them, or only when the mouse goes there.
     pub recent: bool,
-    /// Whether windows may take the whole screen. The sets hide then, and when the mouse calls them windows are narrower
-    /// until they go. Otherwise they always leave them room.
+    /// Whether windows may take the whole screen. The sets hide then, until the mouse calls them. Otherwise they always leave
+    /// them room.
     pub stretch: bool,
+    /// Whether the sets come over the windows when the mouse calls them. Otherwise windows are narrower until they go.
+    pub over: bool,
     /// How near the left edge the mouse calls them when there is another monitor beyond it, where the mouse does not
     /// stop. In device-independent pixels.
     pub near: f32,

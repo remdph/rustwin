@@ -772,7 +772,6 @@ Mark how each command ended	Marcar cómo acabó cada comando	标记每条命令�
 Mark the line as done	Marcar la línea como hecha	将此行标记为已完成
 Markup	Anotar	标记
 Material	Material	材质
-Maximizing a window hides them, and it shrinks when they come back	Al maximizar una ventana se esconden, y se encoge cuando vuelven	最大化窗口会隐藏它们，它们返回时会缩小
 Menus	Menús	菜单
 Mica	Mica	Mica
 Mica, stronger	Mica intensa	Mica（较强）
@@ -1248,6 +1247,7 @@ Stage mode	Modo escena	舞台模式
 Stage mode · Off	Modo escena · Desactivado	舞台模式 · 关
 Stage mode · On	Modo escena · Activado	舞台模式 · 开
 The window under the mouse is the one in use	La ventana bajo el ratón es la que se usa	鼠标下的窗口为当前使用的窗口
+They come back over the windows, without shrinking them	Vuelven por encima de las ventanas, sin encogerlas	在窗口上方显示，不缩小窗口
 This desktop in tiles	Este escritorio en mosaico	此桌面平铺
 This desktop on a tape	Este escritorio en cinta	此桌面使用条带
 This desktop with free windows	Este escritorio con ventanas libres	此桌面使用自由窗口
