@@ -440,8 +440,16 @@ pub struct SystemOptions {
     pub alt_tab_all_windows: bool,
     /// Whether Alt+Tab is shown on every monitor, or only on the one where the pointer is.
     pub alt_tab_all_monitors: bool,
+    /// How long Alt is down before the applications are shown, in milliseconds. It is not in Settings: whoever wants another
+    /// writes it in the file.
+    #[serde(default = "usual_wait")]
+    pub alt_tab_wait: u32,
     /// That of a controller offers to change to Explorer and open Xbox.
     pub xbox_button: bool,
+}
+
+fn usual_wait() -> u32 {
+    150
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]

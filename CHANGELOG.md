@@ -2,6 +2,10 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.10.4 — 2027-01-01
+
+- **The dialog of `Alt+Tab` and `Cmd+Tab` does not flash any more.** If you let go just when it appears, it stays for a third of a second, while the other window is there already and the mouse goes through it. `Esc` cancels the change also before the dialog is seen.
+
 ## 0.10.3 — 2027-01-01
 
 - **Press the mouse wheel on a window at the side to close it** in stage mode, without bringing it first. In a set of several, the one under the pointer closes. If its program asks something before, such as whether to save, the window comes to the middle with the question.

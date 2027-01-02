@@ -11,6 +11,8 @@ use crate::app;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 use rustwin_core::tiles::tile;
@@ -37,14 +39,12 @@ use windows::core::{BOOL, PCWSTR, Result, w};
 
 const CLASS: PCWSTR = w!("RustWin.Switcher");
 
-const TIMER_SHOW: usize = 1;
 const TIMER_WATCH: usize = 2;
+const TIMER_GONE: usize = 3;
 
-/// A tap of Alt+Tab goes straight to the previous application, and there is no panel at all. It comes when Alt is still down
-/// after this.
-const TAP: Duration = Duration::from_millis(150);
-/// The same for a window of administrator, which does not let anybody see its keys: the panel takes them first.
-const SHOW_AFTER: u32 = 150;
+/// The least that the panel is seen, however soon Alt is released. It makes nobody wait: the other window is there already,
+/// and the mouse goes through the panel.
+const SEEN: Duration = Duration::from_millis(350);
 
 /// The key above Tab, held this long, shows the windows to choose from. A tap goes to the next one.
 const HELD: Duration = Duration::from_millis(380);
@@ -106,6 +106,8 @@ pub struct AltTab {
     window_key: Cell<u16>,
     /// What keeps this session open, as in `shortcuts`.
     held: Cell<u8>,
+    /// The key that goes from one to the next: Tab, or the one that the user prefers.
+    key: Cell<u16>,
     /// When that key was pressed, until it is released. Windows repeats the hotkey meanwhile.
     holding: Cell<Option<Instant>>,
     /// Windows in the order they were first seen, which does not change with use, to go through all of them.
@@ -134,12 +136,19 @@ fn are_down(held: u8) -> bool {
     holders().filter(|(bit, _)| held & bit != 0).all(|(_, keys)| keys.iter().any(|k| down(*k)))
 }
 
-/// Alt+Tab has just been pressed, and it is not known yet whether it is a tap.
+fn is_down(key: u16) -> bool {
+    unsafe { GetAsyncKeyState(key as i32) < 0 }
+}
+
+/// Tab has been pressed once, and Alt is still down. As soon as it is released, the user is in the previous application. If it
+/// goes on down for a while, or Tab is pressed again, there is a panel to choose from.
 struct Tap {
     number: u32,
     forward: bool,
-    /// Where it goes if it is.
+    /// Where it goes.
     target: Vec<HWND>,
+    /// Tab has been released. Until then, Windows repeats it, and that is not pressing it again.
+    again: Arc<AtomicBool>,
 }
 
 /// How a session ends.
@@ -190,12 +199,14 @@ impl AltTab {
             started: Cell::default(),
             window_key: Cell::default(),
             held: Cell::new(shortcuts::ALT),
+            key: Cell::new(VK_TAB.0),
             holding: Cell::default(),
             order: RefCell::default(),
         }
     }
 
     pub fn start(&self) {
+        register_class(CLASS, WNDCLASS_STYLES(0), Some(wndproc));
         self.started.set(true);
         self.register_pair(NEXT, SWITCH, VK_TAB.0);
         self.window_key.set(0);
@@ -378,7 +389,11 @@ impl AltTab {
         if (NEXT..=PREVIOUS_WINDOW).contains(&id) && self.session().is_none() {
             let name = if id < NEXT_WINDOW { SWITCH } else { WINDOWS };
             let theirs = || shortcuts::chords(name).first().map_or(shortcuts::ALT, |c| c.mods & HOLDING);
-            self.held.set(if with_windows { shortcuts::WIN } else if own { theirs() } else { shortcuts::ALT });
+            if self.tap.borrow().is_none() {
+                self.held.set(if with_windows { shortcuts::WIN } else if own { theirs() } else { shortcuts::ALT });
+                let key = shortcuts::chords(name).first().map(|c| c.key).filter(|key| own && *key != shortcuts::ABOVE_TAB);
+                self.key.set(key.unwrap_or(VK_TAB.0));
+            }
         }
         match id {
             NEXT_WINDOW | PREVIOUS_WINDOW if self.holding.get().is_some() => {}
@@ -392,20 +407,27 @@ impl AltTab {
                 }
                 let (forward, windows) = (id == NEXT || id == NEXT_WINDOW, id == NEXT_WINDOW || id == PREVIOUS_WINDOW);
                 match self.session() {
+                    // In front of a window of administrator: it has the keyboard, and is not seen yet.
+                    Some(s) if s.shown.get().is_none() => {
+                        if s.again.get() {
+                            self.show_or_not(&s);
+                            s.walk(forward);
+                        }
+                    }
                     // As on a Mac, the key above Tab walks backwards through the applications.
                     Some(s) if windows && s.window.get().is_none() => s.step(false),
                     Some(s) => s.step(forward),
                     None => {
-                        let tap = self.tap.take();
-                        match tap {
+                        let taps = self.tap.borrow().is_some();
+                        let tap = self.tap.borrow_mut().take_if(|t| t.again.load(Relaxed));
+                        if let Some(tap) = tap {
                             // Twice without letting go of Alt: the user is choosing.
-                            Some(tap) => {
-                                self.choose(scene, tap.forward);
-                                if let Some(session) = self.session() {
-                                    session.walk(forward);
-                                }
+                            self.choose(scene, tap.forward);
+                            if let Some(session) = self.session() {
+                                session.walk(forward);
                             }
-                            None => self.begin_tap(scene, forward),
+                        } else if !taps {
+                            self.begin_tap(scene, forward);
                         }
                     }
                 }
@@ -416,37 +438,65 @@ impl AltTab {
         true
     }
 
-    /// Gets everything ready to go to the previous application as soon as Alt is released. Nothing else changes until then, not
-    /// even who has the keyboard.
+    /// Gets everything ready to go to the previous application as soon as Alt is released. Nothing is seen, and nothing else
+    /// changes until then, not even who has the keyboard.
     fn begin_tap(&self, scene: &Rc<app::Scene>, forward: bool) {
         let before = unsafe { GetForegroundWindow() };
         if is_out_of_reach(before) {
-            return self.open_or_not(scene, forward, false, SHOW_AFTER);
+            // It does not let anybody see its keys: the panel takes them, without being seen yet.
+            return self.open_or_not(scene, forward, false, false);
         }
         let entries = self.entries(scene);
         let Some(selected) = chosen_first(&entries, before, forward) else { return };
         let number = self.taps.get().wrapping_add(1);
         self.taps.set(number);
-        self.tap.replace(Some(Tap { number, forward, target: target_of(&entries[selected], scene.config.system.alt_tab_all_windows) }));
+        let again = Arc::new(AtomicBool::new(false));
+        let waits = Arc::downgrade(&again);
+        self.tap.replace(Some(Tap { number, forward, target: target_of(&entries[selected], scene.config.system.alt_tab_all_windows), again }));
+        self.take_cancel();
         // The release of Alt must not open a menu in the window that has the keyboard.
         rustwin_keyboard::mask();
-        let (owner, message, held) = (self.owner.0 as isize, self.tapped, self.held.get());
+        let (owner, message, held, key) = (self.owner.0 as isize, self.tapped, self.held.get(), self.key.get());
+        let wait = Duration::from_millis(scene.config.system.alt_tab_wait.into());
         std::thread::spawn(move || {
             let since = Instant::now();
-            while are_down(held) && since.elapsed() < TAP {
+            // Until there is a panel, or the user changes their mind.
+            while let Some(again) = waits.upgrade() {
+                let holds = are_down(held);
+                if !holds || since.elapsed() >= wait {
+                    let _ = unsafe { PostMessageW(Some(HWND(owner as *mut _)), message, WPARAM(number as usize), LPARAM(holds as isize)) };
+                    return;
+                }
+                if !is_down(key) {
+                    again.store(true, Relaxed);
+                }
+                drop(again);
                 std::thread::sleep(Duration::from_millis(2));
             }
-            let holds = LPARAM(are_down(held) as isize);
-            let _ = unsafe { PostMessageW(Some(HWND(owner as *mut _)), message, WPARAM(number as usize), holds) };
         });
     }
 
-    /// Alt has been released, or it has been down for long enough to know that it `holds`.
+    /// Takes the keys that end it, and looks at the one that keeps it open.
+    fn listen(&self, hwnd: HWND) {
+        self.take_cancel();
+        unsafe { SetTimer(Some(hwnd), TIMER_WATCH, 15, None) };
+    }
+
+    fn take_cancel(&self) {
+        self.unregister(&[CANCEL, CANCEL_SHIFT]);
+        // With the Windows key, that of Alt is enough: it is only for when the panel does not have the keyboard.
+        let with = shortcuts::modifiers(if self.held.get() == shortcuts::WIN { shortcuts::ALT } else { self.held.get() });
+        self.register(CANCEL, with, VK_ESCAPE);
+        self.register(CANCEL_SHIFT, with | MOD_SHIFT, VK_ESCAPE);
+    }
+
+    /// Alt has been released after a single Tab, or it has been down for long enough to know that it `holds`.
     pub fn on_tap(&self, number: u32, holds: bool, scene: &Rc<app::Scene>) {
         let Some(tap) = self.tap.borrow_mut().take_if(|t| t.number == number) else { return };
         if holds {
             return self.choose(scene, tap.forward);
         }
+        self.unregister(&[CANCEL, CANCEL_SHIFT]);
         let target: Vec<HWND> = tap.target.into_iter().filter(|h| unsafe { IsWindow(Some(*h)) }.as_bool()).collect();
         self.go(&target);
     }
@@ -461,11 +511,25 @@ impl AltTab {
 
     /// Shows the applications to choose from, at once.
     fn choose(&self, scene: &Rc<app::Scene>, forward: bool) {
-        self.open_or_not(scene, forward, false, 0);
+        self.open_or_not(scene, forward, false, true);
     }
 
-    fn open_or_not(&self, scene: &Rc<app::Scene>, forward: bool, held: bool, after: u32) {
-        if let Err(e) = self.open(scene, forward, held, after) {
+    fn open_or_not(&self, scene: &Rc<app::Scene>, forward: bool, held: bool, seen: bool) {
+        match self.open(scene, forward, held) {
+            Ok(Some(session)) if seen => self.show_or_not(&session),
+            Ok(_) => {}
+            Err(e) => {
+                log!("switcher: {e}");
+                self.finish(End::Cancel);
+            }
+        }
+    }
+
+    fn show_or_not(&self, session: &Session) {
+        let shown = session.show();
+        // The last one may still be there, in the same place.
+        self.clear();
+        if let Err(e) = shown {
             log!("switcher: {e}");
             self.finish(End::Cancel);
         }
@@ -478,14 +542,13 @@ impl AltTab {
 
     /// Looks at the key above Tab while it is down.
     pub fn watch_window_key(&self, scene: &Rc<app::Scene>) {
-        let down = |key: u16| unsafe { GetAsyncKeyState(key as i32) } < 0;
-        let Some(since) = self.holding.get().filter(|_| down(self.window_key.get())) else {
+        let Some(since) = self.holding.get().filter(|_| is_down(self.window_key.get())) else {
             self.holding.set(None);
             let _ = unsafe { KillTimer(Some(self.owner), app::TIMER_WINDOW_KEY) };
             return;
         };
         if since.elapsed() >= HELD && self.session().is_none() && self.is_held() {
-            self.open_or_not(scene, true, true, 0);
+            self.open_or_not(scene, true, true, true);
         }
     }
 
@@ -525,17 +588,16 @@ impl AltTab {
         }
     }
 
-    /// `held`: shows the windows of the application in front, or of its set in stage mode, beginning with that one. `after`: the
-    /// milliseconds until it is seen.
-    fn open(&self, scene: &Rc<app::Scene>, forward: bool, held: bool, after: u32) -> Result<()> {
+    /// `held`: shows the windows of the application in front, or of its set in stage mode, beginning with that one.
+    /// It is not seen yet.
+    fn open(&self, scene: &Rc<app::Scene>, forward: bool, held: bool) -> Result<Option<Rc<Session>>> {
         let before = unsafe { GetForegroundWindow() };
-        register_class(CLASS, WNDCLASS_STYLES(0), Some(wndproc));
         let m = scene.monitors.first().map_or(RECT::default(), |m| m.rect);
         let area = RECT { right: m.left + 1, bottom: m.top + 1, ..m };
         let ex = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP;
         let hwnd = create_window(CLASS, "RustWin", ex, WS_POPUP, area, None)?;
-        // It takes the keyboard before anything else, to notice Alt being released however quick the tap is,
-        // but is only seen a little later.
+        // It takes the keyboard before anything else, to notice Alt being released however soon it is, and is only seen
+        // once it is painted.
         cloak(hwnd, true);
         let _ = unsafe { ShowWindow(hwnd, SW_SHOW) };
         take_foreground(hwnd);
@@ -548,47 +610,45 @@ impl AltTab {
         if entries.is_empty() {
             unsafe {
                 let _ = SetForegroundWindow(before);
-                return DestroyWindow(hwnd);
+                return DestroyWindow(hwnd).map(|()| None);
             }
         }
         let (monitor, beside) = places(&scene.monitors, cursor(), scene.config.system.alt_tab_all_monitors);
-        let session = Rc::new(Session {
-            main: Panel::new(hwnd, monitor),
-            beside,
-            others: OnceCell::new(),
-            gone: Cell::default(),
-            before,
-            scene: scene.clone(),
-            selected: Cell::new(if held { 0 } else { chosen_first(&entries, before, forward).unwrap_or(0) }),
-            window: Cell::default(),
-            entries: RefCell::new(entries),
-            pointer: Cell::new(cursor()),
-            pressed: Cell::new(Instant::now()),
-            stepped: Cell::new(Instant::now()),
-            ticks: Cell::default(),
-        });
+        let selected = if held { 0 } else { chosen_first(&entries, before, forward).unwrap_or(0) };
+        let session = Rc::new(Session::new(Panel::new(hwnd, monitor), beside, scene, before, entries, selected));
         if held {
             session.window.set(Some(0));
         }
-        self.session.replace(Some(session));
-        // With the Windows key, that of Alt is enough: it is only for when the panel does not have the keyboard.
-        let with = shortcuts::modifiers(if self.held.get() == shortcuts::WIN { shortcuts::ALT } else { self.held.get() });
-        self.register(CANCEL, with, VK_ESCAPE);
-        self.register(CANCEL_SHIFT, with | MOD_SHIFT, VK_ESCAPE);
-        unsafe {
-            if after > 0 {
-                SetTimer(Some(hwnd), TIMER_SHOW, after, None);
+        self.session.replace(Some(session.clone()));
+        self.listen(hwnd);
+        Ok(Some(session))
+    }
+
+    /// The last one goes at once: there is another in its place.
+    fn clear(&self) {
+        let windows: Vec<HWND> = self.leaving.borrow().iter().flat_map(|s| s.panels()).map(|p| p.hwnd).collect();
+        windows.into_iter().for_each(|h| drop(unsafe { DestroyWindow(h) }));
+    }
+
+    /// It goes on being seen while it fades. With `lasts`, also for what is left of [`SEEN`].
+    fn leave(&self, session: Rc<Session>, lasts: bool) {
+        let left = session.shown.get().filter(|_| lasts).map_or(Duration::ZERO, |since| SEEN.saturating_sub(since.elapsed()));
+        let windows: Vec<HWND> = session.panels().map(|p| p.hwnd).collect();
+        self.leaving.replace(Some(session));
+        for hwnd in windows {
+            if left.is_zero() {
+                rustwin_core::fade::vanish(hwnd);
+            } else {
+                rustwin_core::fade::let_through(hwnd, true);
+                unsafe { SetTimer(Some(hwnd), TIMER_GONE, left.as_millis() as u32, None) };
             }
-            SetTimer(Some(hwnd), TIMER_WATCH, 15, None);
-        }
-        match self.session().filter(|_| after == 0) {
-            Some(session) => session.show(),
-            None => Ok(()),
         }
     }
 
     fn finish(&self, end: End) {
-        self.tap.take();
+        if self.tap.take().is_some() {
+            self.unregister(&[CANCEL, CANCEL_SHIFT]);
+        }
         // Taken out first: everything below sends messages that would end it again.
         let Some(session) = self.session.take() else { return };
         self.unregister(&[CANCEL, CANCEL_SHIFT]);
@@ -599,10 +659,7 @@ impl AltTab {
         } else if end != End::Yield && !session.before.is_invalid() {
             let _ = unsafe { SetForegroundWindow(session.before) };
         }
-        // It goes on being seen while it fades.
-        let windows: Vec<HWND> = session.panels().map(|p| p.hwnd).collect();
-        self.leaving.replace(Some(session));
-        windows.into_iter().for_each(rustwin_core::fade::vanish);
+        self.leave(session, end == End::Accept);
     }
 
     /// Lets go of the last session once none of its windows is left.
@@ -738,6 +795,10 @@ struct Session {
     others: OnceCell<Vec<Panel>>,
     /// How many of its windows are gone.
     gone: Cell<usize>,
+    /// Since when it is seen.
+    shown: Cell<Option<Instant>>,
+    /// Until it is: whether Tab has been released, and pressing it is for the second time.
+    again: Cell<bool>,
     /// Window the user was in.
     before: HWND,
     scene: Rc<app::Scene>,
@@ -761,6 +822,26 @@ fn fit(count: usize, icon: f32, spacing: f32, room: f32) -> (f32, f32) {
 }
 
 impl Session {
+    fn new(main: Panel, beside: Vec<Monitor>, scene: &Rc<app::Scene>, before: HWND, entries: Vec<Entry>, selected: usize) -> Self {
+        Self {
+            main,
+            beside,
+            others: OnceCell::new(),
+            gone: Cell::default(),
+            shown: Cell::default(),
+            again: Cell::default(),
+            before,
+            scene: scene.clone(),
+            selected: Cell::new(selected),
+            window: Cell::default(),
+            entries: RefCell::new(entries),
+            pointer: Cell::new(cursor()),
+            pressed: Cell::new(Instant::now()),
+            stepped: Cell::new(Instant::now()),
+            ticks: Cell::default(),
+        }
+    }
+
     fn panels(&self) -> impl Iterator<Item = &Panel> {
         std::iter::once(&self.main).chain(self.others.get().into_iter().flatten())
     }
@@ -780,6 +861,7 @@ impl Session {
     /// Uncovers the panels, first the one where the user is.
     fn show(&self) -> Result<()> {
         self.main.show(self)?;
+        self.shown.set(Some(Instant::now()));
         let open = |m: &Monitor| Panel::beside(*m).inspect_err(|e| log!("switcher on another monitor: {e}")).ok();
         let _ = self.others.set(self.beside.iter().filter_map(open).collect());
         for panel in self.others.get().into_iter().flatten() {
@@ -1087,6 +1169,11 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
     if msg == WM_NCDESTROY {
         switcher.forget(hwnd);
     }
+    if msg == WM_TIMER && w.0 == TIMER_GONE {
+        let _ = unsafe { KillTimer(Some(hwnd), TIMER_GONE) };
+        rustwin_core::fade::vanish(hwnd);
+        return LRESULT(0);
+    }
     let session = switcher.session();
     let Some((session, panel)) = session.as_ref().and_then(|s| Some((s, s.panel(hwnd)?))) else {
         return unsafe { DefWindowProcW(hwnd, msg, w, l) };
@@ -1132,16 +1219,15 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
                     switcher.finish(End::Accept);
                 }
             }
-            WM_TIMER if w.0 == TIMER_SHOW => {
-                let _ = KillTimer(Some(hwnd), TIMER_SHOW);
-                if let Err(e) = session.show() {
-                    log!("switcher: {e}");
-                }
-            }
             WM_TIMER => {
                 // The release goes elsewhere if this window did not get the keyboard, or not in time.
                 if !switcher.is_held() {
                     switcher.finish(End::Accept);
+                } else if session.shown.get().is_none() {
+                    session.again.set(session.again.get() || !is_down(switcher.key.get()));
+                    if session.pressed.get().elapsed() >= Duration::from_millis(session.scene.config.system.alt_tab_wait.into()) {
+                        switcher.show_or_not(session);
+                    }
                 } else if session.ticks.replace(session.ticks.get() + 1) % 10 == 9 {
                     switcher.prune(session);
                 }
