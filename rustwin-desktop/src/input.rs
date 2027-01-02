@@ -186,7 +186,7 @@ impl Input {
             // With Explorer as the shell, its own search and start menu.
             Action::Search if app::app().is_shell() && process::open_search(SearchMode::Everything) => {}
             Action::Search => rustwin_keyboard::press(&[vk::LWIN, b'S' as u16]),
-            Action::Apps if app::app().is_shell() && process::open_search(SearchMode::Apps) => {}
+            Action::Apps if app::app().is_shell() && process::open_search(SearchMode::Apps) => log!("the applications, asked for with their keys"),
             Action::Apps => rustwin_keyboard::press(&[vk::LWIN]),
             Action::NextLanguage => {
                 languages::next(front);

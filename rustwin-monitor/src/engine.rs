@@ -3,11 +3,12 @@
 use crate::{boost, note};
 use crate::pace::{self, Held};
 use crate::system::{self, Process};
-use crate::tuning::{self, Mode, Nature, Options, Treatment, may_be_game};
+use crate::tuning::{self, Mode, Nature, Options, Treatment};
 use crate::watch::{self, Doubt, Tell};
 use rustwin_core::reg::{self, HKCU, HKEY, HKLM};
 use rustwin_core::backdrop::monitors;
 use rustwin_core::win::{cursor, file_description, fullscreen, is_administrator, overlap, process_path, visible_frame, window_pid};
+use rustwin_core::wheel::may_be_game;
 use rustwin_core::{ipc, log, tasks};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap, HashSet};

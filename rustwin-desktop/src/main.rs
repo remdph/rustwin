@@ -30,6 +30,7 @@ mod place;
 mod playing;
 mod popup;
 mod quiet;
+mod reach;
 mod recent;
 mod startup;
 mod status;
@@ -158,6 +159,9 @@ fn main() {
         fail(&e);
         // Not a plain return: the guard would take a crash on the way out for one of the desktop.
         rustwin_core::win::end_with(rustwin_core::win::DESKTOP_LEFT);
+    }
+    if !preview {
+        rustwin_core::wheel::watch(false);
     }
     rustwin_core::win::run_message_loop();
     rustwin_core::win::end_with(rustwin_core::win::DESKTOP_LEFT);

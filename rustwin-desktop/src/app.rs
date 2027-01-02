@@ -10,6 +10,7 @@ use crate::desktop::Desktop;
 use crate::clippings::Clippings;
 use crate::clips::Clips;
 use crate::playing::{Order, Playing};
+use crate::reach::{Reach, Wanted};
 use crate::gauge::{self, Gauge, Reading};
 use crate::input::Input;
 use crate::items;
@@ -78,6 +79,9 @@ const TIMER_OFFER: usize = 8;
 const TIMER_STARTUP: usize = 9;
 const TIMER_KEYS: usize = 11;
 const TIMER_FILLED: usize = 12;
+const TIMER_REACH: usize = 13;
+/// How often it looks whether the program that the user wants has come.
+const REACHES: u32 = 120;
 pub const TIMER_WINDOW_KEY: usize = 6;
 
 /// Start page of RustWin Files.
@@ -170,6 +174,7 @@ pub struct App {
     pub gauge: Gauge,
     pub clips: Clips,
     pub playing: Playing,
+    reached: Reach,
     /// Nobody appears before this time, besides what the options say.
     hush: Cell<i64>,
     /// How many things were told that the user has not looked at.
@@ -287,6 +292,7 @@ pub fn start(preview: Option<Monitor>, first: bool) -> std::result::Result<(), S
         gauge: Gauge::default(),
         clips: Clips::default(),
         playing: Playing::default(),
+        reached: Reach::default(),
         hush: Cell::default(),
         unseen: Cell::default(),
         loader: ImageLoader::new(hwnd, MSG_ICON, 1),
@@ -345,6 +351,13 @@ pub fn start(preview: Option<Monitor>, first: bool) -> std::result::Result<(), S
         unsafe { SetTimer(Some(hwnd), TIMER_STARTUP, 1500, None) };
     }
     Ok(())
+}
+
+/// Whether the Windows key opens the applications when it is pressed on its own. With the shortcuts of macOS it is Option and
+/// Cmd that do. The Cmd of an Apple keyboard is the Windows key, and Windows hears it before RustWin changes it: if RustWin
+/// is late, or cannot hear the keys of the program in front, Windows takes it for the key on its own.
+fn has_windows_key(shortcuts: &str, heard: bool, paused: bool) -> bool {
+    shortcuts != "macos" || !heard || paused
 }
 
 impl App {
@@ -1257,6 +1270,11 @@ impl App {
                 self.repaint_bars();
                 self.schedule_clock();
             }
+            TIMER_REACH => {
+                if !self.reached.go_on() {
+                    let _ = unsafe { KillTimer(Some(self.hwnd), TIMER_REACH) };
+                }
+            }
             TIMER_FILLED => {
                 let _ = unsafe { KillTimer(Some(self.hwnd), TIMER_FILLED) };
                 self.check_active();
@@ -1411,6 +1429,11 @@ impl App {
     }
 
     pub fn on_windows_key(&self) {
+        // Read now: the one of the scene waits until the theme is ready.
+        let shortcuts = Config::load().keyboard.shortcuts;
+        if !has_windows_key(&shortcuts, remote::is_on(), remote::is_paused()) {
+            return log!("the Windows key on its own does nothing with the shortcuts of macOS");
+        }
         match self.scene().config.system.windows_key.as_str() {
             "off" => {}
             // Without the launcher, the key still does something.
@@ -1462,6 +1485,22 @@ impl App {
     }
 
     // What programs tell.
+
+    /// The user wants to go to a program. `open` is for when it has no window.
+    pub fn reach(&self, who: Wanted, open: impl FnOnce()) {
+        self.reach_soon(self.reached.go(who, open));
+    }
+
+    /// The same once it has been told, in case it does nothing.
+    pub fn reach_told(&self, who: Wanted, tell: impl FnOnce()) {
+        self.reach_soon(self.reached.tell(who, tell));
+    }
+
+    fn reach_soon(&self, goes_on: bool) {
+        if goes_on {
+            unsafe { SetTimer(Some(self.hwnd), TIMER_REACH, REACHES, None) };
+        }
+    }
 
     fn balloon(&self, key: u64) {
         let Some(tray) = self.tray() else { return };
@@ -1720,4 +1759,17 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
         _ => return default(),
     }
     LRESULT(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::has_windows_key;
+
+    #[test]
+    fn with_the_shortcuts_of_macos_it_opens_nothing() {
+        assert!(!has_windows_key("macos", true, false));
+        assert!(has_windows_key("windows", true, false) && has_windows_key("auto", true, false));
+        // The keys are as they come: the user has paused them, or nobody is looking after them.
+        assert!(has_windows_key("macos", true, true) && has_windows_key("macos", false, false));
+    }
 }

@@ -580,6 +580,8 @@ pub fn run() {
             jobs
         })
     });
+    // Only who runs as administrator sees what the user does while a game that also does is in front.
+    rustwin_core::wheel::watch(true);
     unsafe { SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(on_front), 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS) };
     run_message_loop();
     change(Engine::end);

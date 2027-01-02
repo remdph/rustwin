@@ -346,6 +346,11 @@ impl Tray {
         key
     }
 
+    /// The window of the program that told a balloon, which may be one that is never seen.
+    pub fn teller(&self, key: u64) -> Option<HWND> {
+        self.balloons.borrow().iter().find(|b| b.key == key).map(|b| b.hwnd)
+    }
+
     /// Tells the program that the user has chosen its balloon.
     pub fn balloon_clicked(&self, key: u64) {
         const CLICKED: u32 = NIN_BALLOONUSERCLICK;

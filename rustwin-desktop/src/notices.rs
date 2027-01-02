@@ -2,6 +2,7 @@
 
 use crate::app;
 use crate::panel::Pass;
+use crate::reach::Wanted;
 use crate::tray::Balloon;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -91,15 +92,19 @@ pub unsafe fn receive(l: LPARAM) -> Fresh {
     *unsafe { Box::from_raw(l.0 as *mut Fresh) }
 }
 
-/// Goes to the program that told it.
+/// Goes to the program that told it: to its window, in whatever space or wherever it waits.
 pub fn open(told: &Told) {
     match told.origin {
-        Origin::Windows(_) => {
+        Origin::Windows(_) => app::app().reach(Wanted::told(&told.group, &told.app), || {
             process::open(None, &format!(r"shell:AppsFolder\{}", told.group), "");
-        }
+        }),
         Origin::Icon(key) => {
             if let Some(tray) = app::app().tray() {
-                tray.balloon_clicked(key);
+                let who = tray.teller(key).and_then(Wanted::of_window);
+                match who {
+                    Some(who) => app::app().reach_told(who, || tray.balloon_clicked(key)),
+                    None => tray.balloon_clicked(key),
+                }
             }
         }
     }

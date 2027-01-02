@@ -27,6 +27,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::Result;
 
 mod asks;
+mod closing;
 mod hold;
 mod room;
 mod shelf;
@@ -50,6 +51,8 @@ const TIMER_ORDERED: usize = 14;
 const TIMER_WEIGH: usize = 15;
 const TIMER_ROW: usize = 16;
 const TIMER_UNSEEN: usize = 17;
+const TIMER_CLOSING: usize = 18;
+const TIMER_TAKEN: usize = 19;
 /// What Windows says to the shell when a window blinks.
 const BLINKS: u32 = HSHELL_REDRAW | HSHELL_HIGHBIT;
 
@@ -68,6 +71,8 @@ pub struct Host {
     /// Of the windows that come and go.
     shell_hook: u32,
     turns: turns::Turns,
+    /// Those that the user has closed at the side.
+    closing: RefCell<Vec<closing::Closing>>,
     tiles: tiles::Tiles,
     /// The numbers of the keys of tiling mode that are registered.
     tile_keys: RefCell<Vec<i32>>,
@@ -220,6 +225,7 @@ impl Host {
             hooks: Cell::default(),
             shell_hook: unsafe { RegisterWindowMessageW(windows::core::w!("SHELLHOOK")) },
             turns: turns::Turns::default(),
+            closing: RefCell::default(),
             tiles: tiles::Tiles::default(),
             tile_keys: RefCell::default(),
             front: Cell::default(),
@@ -819,6 +825,7 @@ impl Host {
         if self.organizes() && (!known || !self.on_screen(owner)) {
             // It has just opened, or it was at the side.
         } else if self.model.borrow().is_here(owner) {
+            self.asks.it_comes(None);
             self.front.set(owner);
             self.turns.touch(owner);
             if self.tiles.is_on() {
@@ -828,6 +835,7 @@ impl Host {
         }
         // Windows gives the front to any window when the one that had it goes, and then it is seen in a moment. If it is
         // still there, someone has chosen this one.
+        self.asks.it_comes(Some(owner));
         let before = hwnd(self.front.get());
         let goes = unsafe { !IsWindowVisible(before).as_bool() } || tasks::is_minimized(before);
         unsafe {
@@ -842,6 +850,10 @@ impl Host {
     /// A window of another space is in front. If someone wanted it, that space comes.
     fn follow(&self) {
         let owner = root(unsafe { GetForegroundWindow() });
+        if self.asks.waits_for_another(id(owner)) {
+            unsafe { SetTimer(Some(self.hwnd), TIMER_FOLLOW, 25, None) };
+            return;
+        }
         let mode = self.stage.mode.get();
         if matches!(mode, Mode::Overview | Mode::Beside) {
             return self.look_soon();
@@ -1045,6 +1057,8 @@ impl Host {
             TIMER_WEIGH => self.weigh_front(),
             TIMER_ROW => self.open_row(),
             TIMER_UNSEEN => self.take_from_unseen(),
+            TIMER_CLOSING => self.look_at_closing(),
+            TIMER_TAKEN => drop(self.look_at_taken()),
             TIMER_DRAWER => self.tile_order(rustwin_core::mosaic::TileOrder::Drawer),
             TIMER_ORDER => {
                 if let Some(order) = self.next.take() {

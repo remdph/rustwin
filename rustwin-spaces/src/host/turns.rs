@@ -371,6 +371,10 @@ impl Host {
         if self.turns.knows(id(window)) || self.tiles.knows(id(window)) || unsafe { GetAncestor(window, GA_ROOT) } != window || !is_application(window) || !is_movable(window) {
             return;
         }
+        // Before it goes to the side with those that nobody is using.
+        if self.look_at_taken() {
+            return;
+        }
         if window == root(unsafe { GetForegroundWindow() }) && !self.stage.is_shown() {
             unsafe { SetTimer(Some(self.hwnd), TIMER_FOLLOW, 10, None) };
         } else {
@@ -625,7 +629,10 @@ impl Host {
 
     // What windows and the user do.
 
-    fn act(&self, act: Act) {
+    pub(super) fn act(&self, act: Act) {
+        if let Act::Close(id) = act {
+            return self.close_from_side(id);
+        }
         if !self.stage.mode.get().takes_turns() {
             return;
         }
@@ -644,6 +651,7 @@ impl Host {
                     scenes.gather(id);
                     (id, from)
                 }
+                Act::Close(_) => return,
             }
         };
         self.rearrange(Some(id), from);

@@ -115,16 +115,6 @@ const LIBRARIES: [&str; 12] = [
 /// In those folders, but not games.
 const NOT_GAMES: [&str; 9] = [r"\launcher\", r"\riot client\", r"\wallpaper_engine\", r"\steamvr\", r"\directxredist\", r"\soundpad\", r"\borderless", r"\crashreport", r"\redist\"];
 
-/// They fill the screen with something that is not a game.
-const PLAYERS: [&str; 18] = [
-    "chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "zen.exe", "arc.exe", "vlc.exe", "mpc-hc64.exe", "mpv.exe", "potplayermini64.exe", "powerpnt.exe",
-    "netflix.exe", "spotify.exe", "code.exe", "mstsc.exe", "vmware.exe",
-];
-
-pub fn may_be_game(key: &str) -> bool {
-    !PLAYERS.contains(&key)
-}
-
 /// The name an application is known by, whatever the version and the folder it is in.
 pub fn key(name: &str) -> String {
     name.to_lowercase()
@@ -289,7 +279,6 @@ mod tests {
         assert_eq!(of("lsass.exe", ""), Nature::Needed);
         assert_eq!(of("lghub_agent.exe", r"C:\Program Files\LGHUB\lghub_agent.exe"), Nature::Helper);
         assert_eq!(of("chrome.exe", r"C:\Program Files\Google\Chrome\Application\chrome.exe"), Nature::Other);
-        assert!(!may_be_game("chrome.exe") && may_be_game("minecraft.exe"));
     }
 
     #[test]

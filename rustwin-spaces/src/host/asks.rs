@@ -7,7 +7,8 @@
 //! messages do with each one, and it is for the dock to show it.
 //!
 //! There are also programs that put in front a window that is not seen, such as the one of WSL each time that it starts. The
-//! user would write for nobody, so the one that had the keyboard has it again.
+//! user would write for nobody, so the one that had the keyboard has it again. Others are only slow to start, such as Task
+//! Manager: they take the front first, and are seen a second later. Those have it back then.
 
 use super::*;
 use rustwin_core::win::{process_path, window_pid};
@@ -23,6 +24,11 @@ const OWN: Duration = Duration::from_millis(500);
 /// How long a window that is in front has to be seen, and how long it waits to look again at one with a menu.
 const UNSEEN: u32 = 200;
 const AGAIN: u32 = 400;
+/// How long a window that lost the keyboard for being hidden has to be seen, and how often it looks.
+const SHOWS: Duration = Duration::from_secs(10);
+const LOOKS: u32 = 60;
+/// How long a program may take to attend that its window is in front.
+const COMES: Duration = Duration::from_secs(2);
 /// How many times in a row the keyboard is taken from the same program. One that insists knows what it does.
 const TIMES: u32 = 3;
 const IN_A_ROW: Duration = Duration::from_secs(10);
@@ -39,8 +45,29 @@ pub struct Asks {
     blinked: Cell<Option<(Id, Instant)>>,
     /// The last window in front that was seen.
     last: Cell<Option<Id>>,
+    /// The one that Windows has said that is in front, from somewhere else, and when.
+    comes: Cell<Option<(Id, Instant)>>,
     /// The program from which the keyboard has been taken, how many times in a row, and when.
     unseen: Cell<Option<(u32, u32, Instant)>>,
+    /// The window that lost it, who has it since, once it is known, and when.
+    taken: Cell<Option<(Id, Option<Id>, Instant)>>,
+}
+
+impl Asks {
+    pub(super) fn it_comes(&self, owner: Option<Id>) {
+        self.comes.set(owner.map(|owner| (owner, Instant::now())));
+    }
+
+    /// Windows says that a window comes to the front before its program has attended it. One that is busy, such as a browser
+    /// that opens a page, takes a moment, and until then the one in front is still the one of before, or nobody. `front`: the
+    /// one that is now.
+    pub(super) fn waits_for_another(&self, front: Id) -> bool {
+        let waits = self.comes.get().is_some_and(|(owner, when)| owner != front && when.elapsed() < COMES);
+        if !waits {
+            self.comes.set(None);
+        }
+        waits
+    }
 }
 
 /// A window in the order they are now.
@@ -98,6 +125,25 @@ fn has_menu(window: HWND) -> bool {
         let mut data = (pid, false);
         let _ = EnumWindows(Some(look), LPARAM(&raw mut data as isize));
         data.1
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Late {
+    Wait,
+    Forget,
+    /// It is seen at last, and the user has not gone anywhere meanwhile.
+    Give,
+}
+
+/// What to do with a window that lost the keyboard for being hidden. `seen`: nothing if it is not there any more. `has`: who
+/// has the keyboard since, and `front` who has it now, 0 for nobody.
+fn late(own: Id, seen: Option<bool>, has: Option<Id>, front: Id, age: Duration) -> Late {
+    let stays = front == 0 || front == own || has.is_none_or(|has| has == front);
+    match seen {
+        Some(false) if stays && age < SHOWS => Late::Wait,
+        Some(true) if stays && front != own => Late::Give,
+        _ => Late::Forget,
     }
 }
 
@@ -203,6 +249,30 @@ impl Host {
             Some(last) if applications().iter().all(|(known, _)| *known != last) => tasks::take_foreground(hwnd(last)),
             last => self.focus(last.filter(|last| self.on_screen(*last))),
         }
+        self.asks.taken.set(Some((id(front), last, now)));
+        unsafe { SetTimer(Some(self.hwnd), TIMER_TAKEN, LOOKS, None) };
+    }
+
+    /// The window that lost the keyboard for being hidden may be seen by now. Returns whether it has it again.
+    pub(super) fn look_at_taken(&self) -> bool {
+        let Some((own, has, when)) = self.asks.taken.get() else { return false };
+        let window = hwnd(own);
+        let front = id(root(unsafe { GetForegroundWindow() }));
+        let has = has.or(Some(front).filter(|front| *front != 0 && *front != own));
+        let seen = unsafe { IsWindow(Some(window)) }.as_bool().then(|| tasks::is_on_sight(window));
+        let turn = late(own, seen, has, front, when.elapsed());
+        if turn == Late::Wait {
+            self.asks.taken.set(Some((own, has, when)));
+            unsafe { SetTimer(Some(self.hwnd), TIMER_TAKEN, LOOKS, None) };
+            return false;
+        }
+        self.asks.taken.set(None);
+        let gives = turn == Late::Give && !is_busy();
+        if gives {
+            log!("{} is seen now, and has the keyboard", program_of(own));
+            tasks::focus(window);
+        }
+        gives
     }
 
     /// Another window is in front, which may take the whole screen in a moment.
@@ -250,6 +320,40 @@ impl Host {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_one_that_comes_is_waited_for() {
+        let asks = Asks::default();
+        // Nobody has said that anyone comes.
+        assert!(!asks.waits_for_another(1));
+        asks.it_comes(Some(7));
+        // The one of before is still in front, or nobody is, until it is there.
+        assert!(asks.waits_for_another(1) && asks.waits_for_another(0) && !asks.waits_for_another(7));
+        // Only once, and not for ever.
+        assert!(!asks.waits_for_another(1));
+        asks.comes.set(Instant::now().checked_sub(COMES).map(|when| (7, when)));
+        assert!(!asks.waits_for_another(1));
+        // The user has gone to another one meanwhile.
+        asks.it_comes(Some(7));
+        asks.it_comes(None);
+        assert!(!asks.waits_for_another(1));
+    }
+
+    #[test]
+    fn one_that_was_only_slow_to_be_seen_has_the_keyboard_again() {
+        let (own, has, soon) = (7, Some(1), Duration::from_millis(900));
+        assert_eq!(late(own, Some(false), has, 1, soon), Late::Wait);
+        assert_eq!(late(own, Some(true), has, 1, soon), Late::Give);
+        // Windows still says that it is the one in front, or nobody is, until the other attends it.
+        assert_eq!(late(own, Some(false), has, own, soon), Late::Wait);
+        assert_eq!(late(own, Some(true), None, 0, soon), Late::Give);
+        // It has it already.
+        assert_eq!(late(own, Some(true), has, own, soon), Late::Forget);
+        // The user has gone to another one, it has closed, or it is never seen, as the one of WSL.
+        assert_eq!(late(own, Some(true), has, 3, soon), Late::Forget);
+        assert_eq!(late(own, None, has, 1, soon), Late::Forget);
+        assert_eq!(late(own, Some(false), has, 1, SHOWS), Late::Forget);
+    }
 
     #[test]
     fn a_program_that_insists_is_left_alone() {

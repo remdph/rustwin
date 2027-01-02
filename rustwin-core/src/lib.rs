@@ -62,6 +62,7 @@ pub mod tiles;
 pub mod tint;
 pub mod ui;
 pub mod wallpapers;
+pub mod wheel;
 pub mod wifi;
 pub mod win;
 pub mod window;

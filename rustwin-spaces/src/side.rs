@@ -94,6 +94,8 @@ pub enum Act {
     Bring(Id),
     /// Add it to what there is there. It comes from where the user has left it.
     Gather(Id, Poses),
+    /// Close one of its windows, without bringing it.
+    Close(Id),
 }
 
 /// An application of a set.
@@ -119,6 +121,8 @@ struct Shown {
     shade: Spring,
     /// It is still on its way, and someone else shows it.
     waits: bool,
+    /// It has been told to close. It is not seen from then on, however long its program takes.
+    closes: bool,
 }
 
 struct Entry {
@@ -137,6 +141,10 @@ impl Entry {
     /// None of its windows is here yet.
     fn waits(&self) -> bool {
         self.pictures.iter().all(|p| p.waits)
+    }
+
+    fn closes(&self) -> bool {
+        !self.pictures.is_empty() && self.pictures.iter().all(|p| p.closes)
     }
 
     fn pose_of(&self, id: Id) -> Option<&Pose> {
@@ -198,6 +206,8 @@ pub struct Side {
     clock: Clock,
     pointer: Cell<(f32, f32)>,
     press: Cell<Option<Press>>,
+    /// The window where the wheel was pressed.
+    wheel: Cell<Option<Id>>,
     /// The set of this window would get the one that the user has in the hand.
     called: Cell<Option<Id>>,
     ghosts: RefCell<Vec<Ghost>>,
@@ -251,6 +261,7 @@ impl Side {
             clock: Clock::default(),
             pointer: Cell::new((-1.0, -1.0)),
             press: Cell::default(),
+            wheel: Cell::default(),
             called: Cell::default(),
             ghosts: RefCell::default(),
             listener,
@@ -290,7 +301,7 @@ impl Side {
                 let (size, seen) = entry.pose_of(id).map_or(((16.0, 10.0), 0.0), |p| ((p.r.right - p.r.left, p.r.bottom - p.r.top), p.opacity));
                 let sides = entry.goal_of(id).unwrap_or_default().map(Spring::at);
                 let waits = flying.contains(&id);
-                let shown = |picture| Shown { id, picture, sides, seen: Spring::at(seen), shade: Spring::at(if waits { 1.0 } else { 0.0 }), waits };
+                let shown = |picture| Shown { id, picture, sides, seen: Spring::at(seen), shade: Spring::at(if waits { 1.0 } else { 0.0 }), waits, closes: false };
                 entry.pictures.extend(self.picture(&view, id, size).map(shown));
             }
             entry.faces.iter().for_each(|face| drop(self.icon_of(face)));
@@ -302,7 +313,7 @@ impl Side {
             }
         }
         let held = self.press.get().is_some_and(|p| p.moved);
-        for old in before.into_iter().filter(|e| !held && e.icons.value > 0.05) {
+        for old in before.into_iter().filter(|e| !held && !e.closes() && e.icons.value > 0.05) {
             let id = old.seat.windows[0];
             self.ghosts.borrow_mut().retain(|g| g.id != id);
             self.ghosts.borrow_mut().push(Ghost { id, r: self.local(&old.pose_of(id).map_or(old.seat.place, |p| p.r)), faces: old.faces, icons: old.icons });
@@ -415,7 +426,7 @@ impl Side {
             let mut pictures = std::mem::take(&mut entry.pictures);
             for shown in &mut pictures {
                 shown.sides = entry.goal_of(shown.id).unwrap_or_default().map(Spring::at);
-                shown.seen = Spring::at(entry.pose_of(shown.id).map_or(0.0, |p| p.opacity));
+                shown.seen = Spring::at(entry.pose_of(shown.id).filter(|_| !shown.closes).map_or(0.0, |p| p.opacity));
                 shown.shade = Spring::at(1.0);
             }
             entry.pictures = pictures;
@@ -533,7 +544,8 @@ impl Side {
                 moving |= *spring != Spring::at(goal);
             };
             go(&mut entry.top, entry.seat.place.top, 0.3);
-            go(&mut entry.there, if entry.seat.hidden { 0.0 } else { 1.0 }, 0.004);
+            let gone = entry.seat.hidden || entry.closes();
+            go(&mut entry.there, if gone { 0.0 } else { 1.0 }, 0.004);
             go(&mut entry.near, near, 0.004);
             let mut flies = false;
             match entry.waits() {
@@ -551,7 +563,7 @@ impl Side {
                 for (side, goal) in shown.sides.iter_mut().zip(entry.goal_of(shown.id).unwrap_or_default()) {
                     go(side, goal, 0.2);
                 }
-                go(&mut shown.seen, entry.pose_of(shown.id).map_or(0.0, |p| p.opacity), 0.004);
+                go(&mut shown.seen, entry.pose_of(shown.id).filter(|_| !shown.closes).map_or(0.0, |p| p.opacity), 0.004);
                 go(&mut shown.shade, 1.0, 0.004);
             }
             entry.pictures = pictures;
@@ -701,6 +713,31 @@ impl Side {
         self.entries.borrow().iter().position(|e| !e.seat.hidden && contains(&inset(self.local(&e.seat.place), -more, -more), x, y))
     }
 
+    /// The window that is seen there, or the first one of the set when it is beside them, over their icons.
+    fn window_at(&self, at: (f32, f32)) -> Option<Id> {
+        let i = self.hit(at)?;
+        let entries = self.entries.borrow();
+        let entry = entries.get(i)?;
+        let there = |id: &&Id| {
+            let shown = entry.pictures.iter().find(|p| p.id == **id && !p.closes);
+            shown.is_some_and(|p| { let now = self.pose_now(i, entry, p); now.opacity > 0.1 && contains(&now.r, at.0, at.1) })
+        };
+        let left = || entry.seat.windows.iter().find(|id| entry.pictures.iter().any(|p| p.id == **id && !p.closes));
+        entry.seat.windows.iter().find(there).or_else(left).copied()
+    }
+
+    fn on_wheel_released(&self, at: (f32, f32)) {
+        let Some(id) = self.wheel.take().filter(|id| self.press.get().is_none() && self.window_at(at) == Some(*id)) else { return };
+        self.close(id, true);
+        (self.listener)(Act::Close(id));
+    }
+
+    /// Stops showing a window that closes, or shows it again because it has not.
+    pub fn close(&self, id: Id, closes: bool) {
+        self.entries.borrow_mut().iter_mut().flat_map(|e| &mut e.pictures).filter(|p| p.id == id).for_each(|p| p.closes = closes);
+        self.wake();
+    }
+
     fn on_move(&self, at: (f32, f32)) {
         self.pointer.set(at);
         if let Some(mut press) = self.press.get().filter(|p| !p.moved) {
@@ -805,6 +842,8 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             }
             WM_LBUTTONDOWN => side.on_press(at()),
             WM_LBUTTONUP => side.on_release(at()),
+            WM_MBUTTONDOWN => side.wheel.set(side.window_at(at())),
+            WM_MBUTTONUP => side.on_wheel_released(at()),
             WM_CAPTURECHANGED if side.press.get().is_some() => {
                 side.press.set(None);
                 side.wake();

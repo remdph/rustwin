@@ -2,6 +2,15 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.10.3 — 2027-01-01
+
+- **Press the mouse wheel on a window at the side to close it** in stage mode, without bringing it first. In a set of several, the one under the pointer closes. If its program asks something before, such as whether to save, the window comes to the middle with the question.
+- **`Cmd` on its own does not open the applications any more** with the shortcuts of macOS. It happened now and then with an Apple keyboard, where it is the Windows key: Windows hears it a moment before RustWin changes it, and always with a game or a program of administrator in front. `Option+Cmd` still opens them.
+- **Programs that are slow to start stay in front.** Some take the front before they can be seen, as Task Manager does, and lost it since 0.10.1. Now they have it again as soon as they are seen, unless you have gone to another window.
+- **Scrolling in another screen does not move the game.** With a game filling one monitor and a conversation in the other, the wheel moved both: games read the mouse on their own for as long as they are in front. Now the window that is scrolled takes the front, and the game has it again as soon as the mouse is back, unless you have clicked or written in the other one. Only the first step of the wheel still reaches the game. Games that run as administrator need the permission of the Monitor.
+- **A link takes you to the browser**, wherever its window is: in another desktop, or at the side in stage mode. It also goes for any program that comes to the front while it is busy. Windows says it before the program has attended it, and RustWin looked too soon and saw the window of before.
+- **A click on a notification takes you to the window of its program**, be it at the side in stage mode, in another desktop, kept apart or minimized. Before, the program was only opened again, and many of them did nothing if their window was already there. It is the same for those in the panel of the clock, and for the programs that tell things through their icon.
+
 ## 0.10.2 — 2027-01-01
 
 - **Windows does not add its own animations any more** when a window opens, closes, is minimized or comes back: with those of RustWin, both were seen at once. They come back with Explorer, as you had them, and the ones that programs have inside their windows stay.
