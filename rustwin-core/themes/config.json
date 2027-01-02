@@ -186,6 +186,7 @@
   "game": {
     "on": true,
     "controller": true,
+    "share": true,
     "shade": 40,
     "meter": false,
     "quality": "balanced",

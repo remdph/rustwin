@@ -427,6 +427,10 @@ Performance	Performance	パフォーマンス
 The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	ゲームとボイスチャットが最優先。プレイ中は他のものがスリープします。
 Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows が独自の方法で PC のリソースを配分します。
 Capture	Captura	キャプチャ
+Running	En marcha	実行中
+Today	Hoy	今日
+Yesterday	Ayer	昨日
+{} days ago	Hace {} días	{}日前
 GitHub answered something unexpected.	GitHub contestó algo inesperado.	GitHub から予期しない応答がありました。
 GitHub answered with the error	GitHub contestó con el error	GitHub からエラーが返されました:
 GitHub asks to wait a while before trying again.	GitHub pide esperar un rato antes de intentarlo otra vez.	GitHub から、しばらく待ってから再試行するよう求められました。
@@ -1041,11 +1045,11 @@ Text size	Tamaño del texto	テキスト サイズ
 That of the active theme	El del tema activo	現在のテーマのもの
 The Print Screen key opens it	La tecla Impr Pant la abre	PrtSc キーで開く
 The Windows key opens	La tecla Windows abre	Windows キーで開くもの
-The Xbox button of a controller offers to open Xbox on the Windows desktop	El botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	コントローラーの Xbox ボタンで、Windows デスクトップの Xbox を開くことを提案します
-The Xbox button of a controller opens it while there is a game	El botón de Xbox del mando la abre mientras hay un juego	ゲーム中はコントローラーの Xbox ボタンで開きます
+The Xbox button of a controller opens it	El botón de Xbox del mando la abre	コントローラーの Xbox ボタンで開きます
 The applications	Las aplicaciones	アプリ
 The arrows go through the pictures of the same folder	Las flechas pasan por las imágenes de la misma carpeta	矢印キーで同じフォルダーの画像を切り替えます
 The best for each one	El mejor para cada uno	各ファイルに最適なもの
+The capture button of a controller takes a picture, and records when it is held down	El botón de captura del mando hace una foto, y graba si lo mantienes pulsado	コントローラーの共有ボタンで画像を撮影し、押し続けると録画します
 The cursor and the text glide	El cursor y el texto se deslizan	カーソルとテキストがなめらかに移動
 The cursor blinks	El cursor parpadea	カーソルが点滅
 The first one installed	El primero instalado	最初にインストールされたもの
@@ -1105,6 +1109,7 @@ What matters the most	Lo más importante	重要なもののみ
 What you say	Lo que tú dices	あなたの発言
 When a program of RustWin closes or stops answering	Cuando un programa de RustWin se cierra o deja de responder	RustWin のプログラムが終了または応答しなくなったとき
 When a program tells something	Cuando un programa avisa de algo	プログラムからの通知
+When it does not open the game bar, the Xbox button of a controller offers to open Xbox on the Windows desktop	Cuando no abre la barra de juegos, el botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	ゲーム バーが開かないときは、コントローラーの Xbox ボタンで Windows デスクトップの Xbox を開くことを提案します
 When there is a new version of RustWin	Cuando haya una versión nueva de RustWin	RustWin の新しいバージョンがあるとき
 When there is more than one page	Cuando hay más de una página	ページが複数あるとき
 When they were made	Cuándo se crearon	作成日時
@@ -1326,16 +1331,13 @@ In {} days	Dentro de {} días	{}日後
 MMMM yyyy	MMMM 'de' yyyy	yyyy'年' M'月'
 No city with that name.	Ninguna ciudad con ese nombre.	その名前の都市はありません。
 Set date and time…	Ajustar fecha y hora…	日付と時刻の設定…
-Today	Hoy	今日
 Tomorrow	Mañana	明日
 Week {} · day {}	Semana {} · día {}	{}週 · {}日目
 World clock	Hora mundial	世界時計
-Yesterday	Ayer	昨日
 dddd, MMMM d	dddd d 'de' MMMM	M'月' d'日' dddd
 same time	misma hora	同じ時刻
 week {}	semana {}	{}週
 {} day ago	Hace {} día	{}日前
-{} days ago	Hace {} días	{}日前
 Clear	Limpiar	クリア
 Clipboard	Portapapeles	クリップボード
 It is not there any more.	Ya no está ahí.	もうそこにはありません。
@@ -1631,6 +1633,9 @@ Last {} s	Últimos {} s	直前 {} 秒
 Only the sound of the game	Solo el sonido del juego	ゲームの音のみ
 Picture	Captura	キャプチャ
 Stop	Parar	停止
+Last games	Últimos juegos	最近のゲーム
+The games that you play will be here.	Aquí saldrán los juegos a los que juegues.	プレイしたゲームがここに表示されます。
+Games	Juegos	ゲーム
 Paused	En pausa	一時停止中
 Performance	Rendimiento	パフォーマンス モニター
 Always over the game	Siempre sobre el juego	常にゲームの上に表示
@@ -1649,6 +1654,8 @@ Waiting for a game	Esperando a un juego	ゲームを待機中
 {} applications asleep	{} aplicaciones dormidas	{} 個のアプリが中断中
 {} free	{} libres	{} 空き
 No game in front	Ningún juego delante	前面にゲームなし
+Opening {}	Abriendo {}	{} を開いています
+{} could not be opened	No se pudo abrir {}	{} を開けませんでした
 Microphone off	Micrófono apagado	マイク オフ
 Microphone on	Micrófono activado	マイク オン
 Picture saved	Captura guardada	キャプチャを保存しました
@@ -1658,7 +1665,6 @@ The picture could not be saved	No se pudo guardar la captura	キャプチャを�
 There is nothing of this game yet	Todavía no hay nada de este juego	このゲームの録画はまだありません
 They could not be saved	No se pudieron guardar	保存できませんでした
 Game	Juego	ゲーム
-Games	Juegos	ゲーム
 Screen	Pantalla	画面
 It closed without answering.	Se cerró sin contestar.	応答せずに終了しました。
 it is not installed.	no está instalado.	インストールされていません。
@@ -1784,7 +1790,6 @@ NVIDIA at maximum performance	NVIDIA al máximo rendimiento	NVIDIA を最大パ�
 Only sleep while there is a game	Dormir solo mientras haya un juego	ゲームがある間だけスリープ
 Power plan without savings	Plan de energía sin ahorro	省電力なしの電源プラン
 Recording · {} left	Grabando · quedan {}	記録中 · 残り {}
-Running	En marcha	実行中
 Saving the recording…	Guardando la grabación…	記録を保存しています…
 Show it	Mostrarla	表示
 Stopped	Parado	停止

@@ -11,6 +11,7 @@ use crate::clippings::Clippings;
 use crate::clips::Clips;
 use rustwin_core::playing::{Order, Playing};
 use crate::reach::{Reach, Wanted};
+use crate::gamepad::Button;
 use crate::gauge::{self, Gauge, Reading};
 use crate::input::Input;
 use crate::items;
@@ -80,6 +81,12 @@ const TIMER_STARTUP: usize = 9;
 const TIMER_KEYS: usize = 11;
 const TIMER_FILLED: usize = 12;
 const TIMER_REACH: usize = 13;
+const TIMER_SHARE: usize = 14;
+const TIMER_PLAYED: usize = 15;
+/// How long the button for captures of a controller is down when it is to record.
+const HELD: u32 = 500;
+/// How long a game is in front when it is being played, and has not just passed by.
+const PLAYED: u32 = 8000;
 /// How often it looks whether the program that the user wants has come.
 const REACHES: u32 = 120;
 pub const TIMER_WINDOW_KEY: usize = 6;
@@ -185,6 +192,10 @@ pub struct App {
     hush: Cell<i64>,
     /// How many things were told that the user has not looked at.
     unseen: Cell<u32>,
+    /// The button for captures of a controller is down, and nothing has been done yet.
+    sharing: Cell<bool>,
+    /// The window that was in front the last time it was looked at, for the games.
+    last_front: Cell<isize>,
     pub loader: ImageLoader,
     /// Dock window and the space it needs.
     reserved: Cell<(HWND, Room)>,
@@ -301,6 +312,8 @@ pub fn start(preview: Option<Monitor>, first: bool) -> std::result::Result<(), S
         reached: Reach::default(),
         hush: Cell::default(),
         unseen: Cell::default(),
+        sharing: Cell::default(),
+        last_front: Cell::default(),
         loader: ImageLoader::new(hwnd, MSG_ICON, 1),
         reserved: Cell::default(),
         absent: Default::default(),
@@ -848,7 +861,7 @@ impl App {
             self.tries.set(0);
             self.user_hotkeys(true);
         }
-        let listens = |c: &Config| (c.system.xbox_button, c.game.on, c.game.controller);
+        let listens = |c: &Config| (c.system.xbox_button, c.game.on, c.game.controller, c.game.share);
         if listens(&scene.config) != listens(&old.config) && !self.preview() {
             self.follow_controllers();
         }
@@ -902,6 +915,9 @@ impl App {
         if !self.preview() && !active.hwnd.is_invalid() {
             self.recent.touch(active.hwnd, &active.app);
             self.quiet.saw(active.hwnd);
+            if self.last_front.replace(active.hwnd.0 as isize) != active.hwnd.0 as isize {
+                unsafe { SetTimer(Some(self.hwnd), TIMER_PLAYED, PLAYED, None) };
+            }
         }
         if !active.hwnd.is_invalid() {
             self.alt_tab.touch(active.hwnd, &self.scene());
@@ -1286,6 +1302,19 @@ impl App {
                     let _ = unsafe { KillTimer(Some(self.hwnd), TIMER_REACH) };
                 }
             }
+            TIMER_SHARE => {
+                let _ = unsafe { KillTimer(Some(self.hwnd), TIMER_SHARE) };
+                if self.sharing.take() {
+                    log!("the button for captures, held");
+                    process::ask_game(GameOrder::Record, unsafe { GetForegroundWindow() });
+                }
+            }
+            TIMER_PLAYED => {
+                let _ = unsafe { KillTimer(Some(self.hwnd), TIMER_PLAYED) };
+                // It reads and writes files, and the disk may be busy with the game.
+                let front = unsafe { GetForegroundWindow() }.0 as isize;
+                std::thread::spawn(move || rustwin_core::played::note(HWND(front as *mut _)));
+            }
             TIMER_FILLED => {
                 let _ = unsafe { KillTimer(Some(self.hwnd), TIMER_FILLED) };
                 self.check_active();
@@ -1416,10 +1445,10 @@ impl App {
         }
     }
 
-    /// Hears the Xbox button, if it is for RustWin.
+    /// Hears the buttons of a controller that are for RustWin.
     fn follow_controllers(&self) {
         let config = &self.scene().config;
-        if config.system.xbox_button || config.game.on && config.game.controller {
+        if config.system.xbox_button || config.game.on && (config.game.controller || config.game.share) {
             crate::gamepad::start(self.hwnd, MSG_XBOX);
         } else {
             crate::gamepad::stop();
@@ -1441,9 +1470,10 @@ impl App {
         }
         let (scene, front) = (self.scene(), unsafe { GetForegroundWindow() });
         let game = &scene.config.game;
-        // In the middle of a game nobody wants to be taken out of it. The bar goes over it, and with it open it is to close it.
-        if game.on && game.controller && (self.is_filled() || rustwin_core::win::class_name(front).starts_with("RustWin.Game.")) {
-            process::ask_game(GameOrder::Bar, front);
+        log!("the Xbox button");
+        // With the bar open, it is to close it.
+        if game.on && game.controller {
+            process::ask_game(GameOrder::Pad, front);
         } else if !self.is_filled() && scene.config.system.xbox_button {
             self.offer_explorer(
                 tr("Xbox needs the Windows desktop", "Xbox necesita el escritorio de Windows"),
@@ -1453,6 +1483,22 @@ impl App {
                 )),
                 Some(crate::gamepad::XBOX),
             );
+        }
+    }
+
+    /// The button for captures: a picture when it is let go, or a video when it is held.
+    fn on_share_button(&self, down: bool) {
+        let game = self.scene().config.game.clone();
+        if !game.on || !game.share {
+            return;
+        }
+        if down {
+            self.sharing.set(true);
+            unsafe { SetTimer(Some(self.hwnd), TIMER_SHARE, HELD, None) };
+        } else if self.sharing.take() {
+            let _ = unsafe { KillTimer(Some(self.hwnd), TIMER_SHARE) };
+            log!("the button for captures");
+            process::ask_game(GameOrder::Picture, unsafe { GetForegroundWindow() });
         }
     }
 
@@ -1684,7 +1730,11 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
         WM_TIMER => app.on_timer(w.0),
         MSG_NEWS => app.repaint_bars(),
         MSG_CLIPS => drop(app.hurry_panel(panel::Kind::Clipboard)),
-        MSG_XBOX => app.on_xbox_button(),
+        MSG_XBOX => match Button::from_wparam(w) {
+            Some(Button::Xbox) => app.on_xbox_button(),
+            Some(button) => app.on_share_button(button == Button::Share),
+            None => {}
+        },
         MSG_LIGHT => app.show_level(Reading {
             kind: gauge::Kind::Light,
             name: tr("Brightness", "Brillo").into(),

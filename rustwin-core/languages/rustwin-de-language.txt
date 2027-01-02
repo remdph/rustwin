@@ -427,6 +427,10 @@ Performance	Performance	Leistung
 The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	Das Spiel und der Sprachchat kommen zuerst. Während Sie spielen, schläft der Rest.
 Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows verteilt den Computer selbst.
 Capture	Captura	Aufnahme
+Running	En marcha	Läuft
+Today	Hoy	Heute
+Yesterday	Ayer	Gestern
+{} days ago	Hace {} días	Vor {} Tagen
 GitHub answered something unexpected.	GitHub contestó algo inesperado.	GitHub hat etwas Unerwartetes geantwortet.
 GitHub answered with the error	GitHub contestó con el error	GitHub hat mit dem Fehler geantwortet
 GitHub asks to wait a while before trying again.	GitHub pide esperar un rato antes de intentarlo otra vez.	GitHub bittet, etwas zu warten, bevor Sie es erneut versuchen.
@@ -1041,11 +1045,11 @@ Text size	Tamaño del texto	Textgröße
 That of the active theme	El del tema activo	Das des aktiven Designs
 The Print Screen key opens it	La tecla Impr Pant la abre	Die Taste Druck öffnet es
 The Windows key opens	La tecla Windows abre	Die Windows-Taste öffnet
-The Xbox button of a controller offers to open Xbox on the Windows desktop	El botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	Der Xbox-Button des Controllers bietet an, Xbox auf dem Windows-Desktop zu öffnen
-The Xbox button of a controller opens it while there is a game	El botón de Xbox del mando la abre mientras hay un juego	Die Xbox-Taste des Controllers öffnet sie, solange ein Spiel läuft
+The Xbox button of a controller opens it	El botón de Xbox del mando la abre	Die Xbox-Taste des Controllers öffnet sie
 The applications	Las aplicaciones	Die Anwendungen
 The arrows go through the pictures of the same folder	Las flechas pasan por las imágenes de la misma carpeta	Die Pfeile blättern durch die Bilder desselben Ordners
 The best for each one	El mejor para cada uno	Das Beste für jede
+The capture button of a controller takes a picture, and records when it is held down	El botón de captura del mando hace una foto, y graba si lo mantienes pulsado	Die Teilen-Taste des Controllers nimmt ein Bild auf, und beim Gedrückthalten wird eine Aufnahme gemacht
 The cursor and the text glide	El cursor y el texto se deslizan	Cursor und Text gleiten
 The cursor blinks	El cursor parpadea	Der Cursor blinkt
 The first one installed	El primero instalado	Der zuerst installierte
@@ -1105,6 +1109,7 @@ What matters the most	Lo más importante	Das Wichtigste
 What you say	Lo que tú dices	Was Sie sagen
 When a program of RustWin closes or stops answering	Cuando un programa de RustWin se cierra o deja de responder	Wenn ein Programm von RustWin sich schließt oder nicht mehr reagiert
 When a program tells something	Cuando un programa avisa de algo	Wenn ein Programm etwas meldet
+When it does not open the game bar, the Xbox button of a controller offers to open Xbox on the Windows desktop	Cuando no abre la barra de juegos, el botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	Wenn sie die Spielleiste nicht öffnet, bietet die Xbox-Taste des Controllers an, Xbox auf dem Windows-Desktop zu öffnen
 When there is a new version of RustWin	Cuando haya una versión nueva de RustWin	Wenn es eine neue Version von RustWin gibt
 When there is more than one page	Cuando hay más de una página	Wenn es mehr als eine Seite gibt
 When they were made	Cuándo se crearon	Wann sie erstellt wurden
@@ -1326,16 +1331,13 @@ In {} days	Dentro de {} días	In {} Tagen
 MMMM yyyy	MMMM 'de' yyyy	MMMM yyyy
 No city with that name.	Ninguna ciudad con ese nombre.	Keine Stadt mit diesem Namen.
 Set date and time…	Ajustar fecha y hora…	Datum und Uhrzeit einstellen…
-Today	Hoy	Heute
 Tomorrow	Mañana	Morgen
 Week {} · day {}	Semana {} · día {}	Woche {} · Tag {}
 World clock	Hora mundial	Weltzeituhr
-Yesterday	Ayer	Gestern
 dddd, MMMM d	dddd d 'de' MMMM	dddd, d. MMMM
 same time	misma hora	gleiche Zeit
 week {}	semana {}	Woche {}
 {} day ago	Hace {} día	Vor {} Tag
-{} days ago	Hace {} días	Vor {} Tagen
 Clear	Limpiar	Leeren
 Clipboard	Portapapeles	Zwischenablage
 It is not there any more.	Ya no está ahí.	Nicht mehr vorhanden.
@@ -1631,6 +1633,9 @@ Last {} s	Últimos {} s	Letzte {} s
 Only the sound of the game	Solo el sonido del juego	Nur der Ton des Spiels
 Picture	Captura	Screenshot
 Stop	Parar	Beenden
+Last games	Últimos juegos	Zuletzt gespielt
+The games that you play will be here.	Aquí saldrán los juegos a los que juegues.	Hier erscheinen die Spiele, die Sie spielen.
+Games	Juegos	Spiele
 Paused	En pausa	Angehalten
 Performance	Rendimiento	Leistung
 Always over the game	Siempre sobre el juego	Immer über dem Spiel
@@ -1649,6 +1654,8 @@ Waiting for a game	Esperando a un juego	Warten auf ein Spiel
 {} applications asleep	{} aplicaciones dormidas	{} Anwendungen pausiert
 {} free	{} libres	{} frei
 No game in front	Ningún juego delante	Kein Spiel im Vordergrund
+Opening {}	Abriendo {}	{} wird geöffnet
+{} could not be opened	No se pudo abrir {}	{} konnte nicht geöffnet werden
 Microphone off	Micrófono apagado	Mikrofon aus
 Microphone on	Micrófono activado	Mikrofon an
 Picture saved	Captura guardada	Screenshot gespeichert
@@ -1658,7 +1665,6 @@ The picture could not be saved	No se pudo guardar la captura	Der Screenshot konn
 There is nothing of this game yet	Todavía no hay nada de este juego	Von diesem Spiel gibt es noch nichts
 They could not be saved	No se pudieron guardar	Sie konnten nicht gespeichert werden
 Game	Juego	Spiel
-Games	Juegos	Spiele
 Screen	Pantalla	Bildschirm
 It closed without answering.	Se cerró sin contestar.	Es wurde ohne Antwort geschlossen.
 it is not installed.	no está instalado.	ist nicht installiert.
@@ -1784,7 +1790,6 @@ NVIDIA at maximum performance	NVIDIA al máximo rendimiento	NVIDIA auf maximale 
 Only sleep while there is a game	Dormir solo mientras haya un juego	Nur schlafen, solange ein Spiel läuft
 Power plan without savings	Plan de energía sin ahorro	Energieplan ohne Einsparungen
 Recording · {} left	Grabando · quedan {}	Aufzeichnung · noch {}
-Running	En marcha	Läuft
 Saving the recording…	Guardando la grabación…	Aufzeichnung wird gespeichert…
 Show it	Mostrarla	Anzeigen
 Stopped	Parado	Gestoppt

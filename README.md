@@ -11,7 +11,7 @@
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-2d8cf0.svg)](LICENSE)
 [![Platform: Windows 10 & 11](https://img.shields.io/badge/Windows-10%20%26%2011-0078d6.svg)](#install)
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust%20100%25-dea584.svg)](#build-from-source)
-[![Version 0.11.0](https://img.shields.io/badge/version-0.11.0-22a56b.svg)](https://github.com/remdph/rustwin/releases)
+[![Version 0.11.1](https://img.shields.io/badge/version-0.11.1-22a56b.svg)](https://github.com/remdph/rustwin/releases)
 [![11 languages](https://img.shields.io/badge/languages-11-8a63d2.svg)](#languages)
 
 **🌐 [rustwin.dev](https://rustwin.dev)**
@@ -40,7 +40,7 @@ RustWin is a complete graphical shell for Windows. It shuts down the Windows des
 
 Nothing here is a web view or an Electron wrapper. Every pixel is drawn in Rust with Direct2D, and on Windows 11 every window uses the real acrylic material. Everything that stays running — desktop, Dock, spaces, search, keyboard and agents — takes about 150 MB of private memory in total (measured on one Windows 11 PC with a 4K screen). You keep Windows' colours, fonts and translucency; you gain the Dock, the spaces, the keyboard model and the polish of a Mac.
 
-> **Status: 0.11.0, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
+> **Status: 0.11.1, an early public release.** See the [changelog](CHANGELOG.md). It runs as a daily desktop on Windows 11 and Windows 10 22H2. See [Install](#install) for what SmartScreen and antivirus may say.
 
 <div align="center">
 
@@ -114,7 +114,7 @@ Each component is a standalone executable in its own folder. They all live in th
 | [**Terminal**](rustwin-terminal/) | `rustwin-terminal.exe` | A modern terminal: PowerShell underneath, a Linux look on top | ✅ Ready |
 | [**Monitor**](rustwin-monitor/) | `rustwin-monitor.exe` | CPU, GPU, memory, disk, temperatures and processes | ✅ Ready |
 | [**Capture**](rustwin-capture/) | `rustwin-capture.exe` | Flameshot-style screenshots to annotate, plus MP4 video | ✅ Ready |
-| [**Game Bar**](rustwin-game/) | `rustwin-game.exe` | Over your game: frames, temperatures, performance modes, music and volume, captures and instant replay | ✅ Ready |
+| [**Game Bar**](rustwin-game/) | `rustwin-game.exe` | Over your game: frames, temperatures, performance modes, music and volume, captures, instant replay and your last games | ✅ Ready |
 | [**Spaces**](rustwin-spaces/) | `rustwin-spaces.exe` | Virtual desktops, an overview of everything open, stage mode, tiling mode and places for windows | ✅ Ready |
 | [**Preview**](rustwin-preview/) | `rustwin-preview.exe` | PDFs and images — view, annotate, sign; Quick Look with the spacebar | ✅ Ready |
 | [**Notes**](rustwin-notes/) | `rustwin-notes.exe` | Notes with folders, tags, checklists, tables, pictures and a password | ✅ Ready |
@@ -428,7 +428,7 @@ To run without installing:
 ## Known limitations
 
 - Most Store apps (WhatsApp, Photos, Paint…) open without Explorer. The few pure-UWP ones can't — RustWin says so and offers to switch to the Windows desktop. For Calculator, Camera, Settings and the Store it has its own.
-- The Xbox app and the Game Bar of Windows need Explorer. RustWin has [a game bar of its own](rustwin-game/), which the Xbox button of a controller opens over a game. Without a game, that button offers to switch to the Windows desktop and open Xbox there; Settings → System turns that off.
+- The Xbox app and the Game Bar of Windows need Explorer. RustWin has [a game bar of its own](rustwin-game/), which the Xbox button of a controller opens, with or without a game. If you turn that off in Settings → Games, the button offers instead to switch to the Windows desktop and open Xbox there.
 - On Windows 10, windows have a flat background and icons come from that system's icon font. Many of its Store apps are pure UWP and won't open without Explorer.
 - Windows doesn't expose the CPU temperature; Monitor shows it when HWiNFO or Core Temp is open.
 - The Start menu of Windows depends on Explorer. Notifications don't: RustWin shows them itself, without the buttons some of them carry.

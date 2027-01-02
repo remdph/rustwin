@@ -1,6 +1,7 @@
 //! What each card shows.
 
 pub mod captures;
+pub mod games;
 pub mod home;
 pub mod meters;
 pub mod modes;

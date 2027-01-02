@@ -3,7 +3,7 @@
 use rustwin_core::backdrop::{self, Monitor};
 use rustwin_core::i18n::tr;
 use rustwin_core::win::{class_name, cursor, overlap, process_path, visible_frame, window_pid};
-use rustwin_core::{games, tasks};
+use rustwin_core::{games, played, tasks};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use windows::Win32::Foundation::{HWND, LPARAM, RECT};
@@ -91,6 +91,11 @@ impl Target {
             *last = Some(Self::known(front, last.as_ref()));
             last.clone().filter(|t| t.is_game)
         })
+    }
+
+    /// How it is known among the last games.
+    pub fn key(&self) -> String {
+        played::key(&self.program.to_string_lossy())
     }
 
     pub fn is_screen(&self) -> bool {

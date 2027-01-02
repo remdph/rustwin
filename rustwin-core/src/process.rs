@@ -281,6 +281,20 @@ fn execute(owner: Option<HWND>, verb: PCWSTR, target: &str, arguments: &str, sho
     start(owner, verb, target, arguments, show, 0).is_some()
 }
 
+/// Opens a program from its own folder, as those that look for their files there need.
+pub fn open_at_home(program: &Path) -> bool {
+    let (file, folder) = (HSTRING::from(program), HSTRING::from(program.parent().unwrap_or(Path::new(""))));
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_FLAG_NO_UI,
+        lpFile: PCWSTR(file.as_ptr()),
+        lpDirectory: PCWSTR(folder.as_ptr()),
+        nShow: SW_SHOWNORMAL.0,
+        ..Default::default()
+    };
+    unsafe { ShellExecuteExW(&mut info) }.inspect_err(|e| crate::log!("open {}: {e}", program.display())).is_ok()
+}
+
 fn start(owner: Option<HWND>, verb: PCWSTR, target: &str, arguments: &str, show: i32, more: u32) -> Option<Handle> {
     let (file, parameters) = (HSTRING::from(target), HSTRING::from(arguments));
     let mut info = SHELLEXECUTEINFOW {

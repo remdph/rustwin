@@ -842,7 +842,7 @@ pub const CONFIG_SYSTEM: &[Section] = &[Section {
             "system.alt_tab_all_monitors",
             ("Alt+Tab on every monitor, and not only where the pointer is", "Alt+Tab en todos los monitores, y no solo donde está el ratón"),
         ),
-        switch("system.xbox_button", ("The Xbox button of a controller offers to open Xbox on the Windows desktop", "El botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows")),
+        switch("system.xbox_button", ("When it does not open the game bar, the Xbox button of a controller offers to open Xbox on the Windows desktop", "Cuando no abre la barra de juegos, el botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows")),
     ],
 }, Section {
     title: ("If something fails", "Si algo falla"),
@@ -1154,7 +1154,8 @@ pub const CONFIG_GAME: &[Section] = &[
         title: ("Game bar", "Barra de juegos"),
         items: &[
             switch("game.on", ("Open it over the game with its keys", "Abrirla sobre el juego con sus teclas")),
-            switch("game.controller", ("The Xbox button of a controller opens it while there is a game", "El botón de Xbox del mando la abre mientras hay un juego")),
+            switch("game.controller", ("The Xbox button of a controller opens it", "El botón de Xbox del mando la abre")),
+            switch("game.share", ("The capture button of a controller takes a picture, and records when it is held down", "El botón de captura del mando hace una foto, y graba si lo mantienes pulsado")),
             percent("game.shade", ("Darken the game behind it", "Oscurecer el juego que queda detrás")),
             switch("game.meter", ("Frames per second and temperatures always over the game", "Fotogramas por segundo y temperaturas siempre sobre el juego")),
         ],

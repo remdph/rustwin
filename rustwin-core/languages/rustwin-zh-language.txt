@@ -427,6 +427,10 @@ Performance	Performance	性能
 The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	游戏和语音聊天优先。游戏期间，其他程序休眠。
 Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows 自行分配电脑资源。
 Capture	Captura	截图
+Running	En marcha	运行中
+Today	Hoy	今天
+Yesterday	Ayer	昨天
+{} days ago	Hace {} días	{} 天前
 GitHub answered something unexpected.	GitHub contestó algo inesperado.	GitHub 返回了意外内容。
 GitHub answered with the error	GitHub contestó con el error	GitHub 返回错误
 GitHub asks to wait a while before trying again.	GitHub pide esperar un rato antes de intentarlo otra vez.	GitHub 要求稍等片刻后再试。
@@ -1041,11 +1045,11 @@ Text size	Tamaño del texto	文字大小
 That of the active theme	El del tema activo	与当前主题相同
 The Print Screen key opens it	La tecla Impr Pant la abre	按 Print Screen 键打开
 The Windows key opens	La tecla Windows abre	Windows 键打开
-The Xbox button of a controller offers to open Xbox on the Windows desktop	El botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	手柄的 Xbox 按钮会提供在 Windows 桌面上打开 Xbox 的选项
-The Xbox button of a controller opens it while there is a game	El botón de Xbox del mando la abre mientras hay un juego	游戏进行时，手柄上的 Xbox 按钮可打开它
+The Xbox button of a controller opens it	El botón de Xbox del mando la abre	手柄的 Xbox 按钮可打开它
 The applications	Las aplicaciones	应用
 The arrows go through the pictures of the same folder	Las flechas pasan por las imágenes de la misma carpeta	方向键浏览同一文件夹中的图片
 The best for each one	El mejor para cada uno	每个文件各自最佳
+The capture button of a controller takes a picture, and records when it is held down	El botón de captura del mando hace una foto, y graba si lo mantienes pulsado	手柄的共享按钮可拍摄图片，按住时录制
 The cursor and the text glide	El cursor y el texto se deslizan	光标和文本平滑滑动
 The cursor blinks	El cursor parpadea	光标闪烁
 The first one installed	El primero instalado	第一个安装的
@@ -1105,6 +1109,7 @@ What matters the most	Lo más importante	最重要的内容
 What you say	Lo que tú dices	你说的内容
 When a program of RustWin closes or stops answering	Cuando un programa de RustWin se cierra o deja de responder	RustWin 中的程序关闭或无响应时
 When a program tells something	Cuando un programa avisa de algo	程序发出通知时
+When it does not open the game bar, the Xbox button of a controller offers to open Xbox on the Windows desktop	Cuando no abre la barra de juegos, el botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	不用于打开游戏栏时，手柄的 Xbox 按钮会提供在 Windows 桌面上打开 Xbox 的选项
 When there is a new version of RustWin	Cuando haya una versión nueva de RustWin	有新版本 RustWin 时
 When there is more than one page	Cuando hay más de una página	有多页时
 When they were made	Cuándo se crearon	创建时间
@@ -1326,16 +1331,13 @@ In {} days	Dentro de {} días	{} 天后
 MMMM yyyy	MMMM 'de' yyyy	yyyy'年'M'月'
 No city with that name.	Ninguna ciudad con ese nombre.	没有该名称的城市。
 Set date and time…	Ajustar fecha y hora…	设置日期和时间…
-Today	Hoy	今天
 Tomorrow	Mañana	明天
 Week {} · day {}	Semana {} · día {}	第 {} 周 · 第 {} 天
 World clock	Hora mundial	世界时钟
-Yesterday	Ayer	昨天
 dddd, MMMM d	dddd d 'de' MMMM	M'月'd'日' dddd
 same time	misma hora	同一时间
 week {}	semana {}	第 {} 周
 {} day ago	Hace {} día	{} 天前
-{} days ago	Hace {} días	{} 天前
 Clear	Limpiar	清除
 Clipboard	Portapapeles	剪贴板
 It is not there any more.	Ya no está ahí.	它已不在那里。
@@ -1631,6 +1633,9 @@ Last {} s	Últimos {} s	最近 {} 秒
 Only the sound of the game	Solo el sonido del juego	仅游戏声音
 Picture	Captura	截图
 Stop	Parar	停止
+Last games	Últimos juegos	最近的游戏
+The games that you play will be here.	Aquí saldrán los juegos a los que juegues.	你玩过的游戏会显示在这里。
+Games	Juegos	游戏
 Paused	En pausa	已暂停
 Performance	Rendimiento	性能
 Always over the game	Siempre sobre el juego	始终在游戏上方
@@ -1649,6 +1654,8 @@ Waiting for a game	Esperando a un juego	等待游戏
 {} applications asleep	{} aplicaciones dormidas	{} 个应用已休眠
 {} free	{} libres	剩余 {}
 No game in front	Ningún juego delante	前台没有游戏
+Opening {}	Abriendo {}	正在打开 {}
+{} could not be opened	No se pudo abrir {}	无法打开 {}
 Microphone off	Micrófono apagado	麦克风已关闭
 Microphone on	Micrófono activado	麦克风已开启
 Picture saved	Captura guardada	截图已保存
@@ -1658,7 +1665,6 @@ The picture could not be saved	No se pudo guardar la captura	无法保存截图
 There is nothing of this game yet	Todavía no hay nada de este juego	此游戏暂无内容
 They could not be saved	No se pudieron guardar	无法保存
 Game	Juego	游戏
-Games	Juegos	游戏
 Screen	Pantalla	屏幕
 It closed without answering.	Se cerró sin contestar.	它在没有回应的情况下关闭了。
 it is not installed.	no está instalado.	未安装。
@@ -1784,7 +1790,6 @@ NVIDIA at maximum performance	NVIDIA al máximo rendimiento	NVIDIA 最高性能
 Only sleep while there is a game	Dormir solo mientras haya un juego	仅在有游戏时休眠
 Power plan without savings	Plan de energía sin ahorro	不节能的电源计划
 Recording · {} left	Grabando · quedan {}	记录中 · 剩余 {}
-Running	En marcha	运行中
 Saving the recording…	Guardando la grabación…	正在保存记录…
 Show it	Mostrarla	显示
 Stopped	Parado	已停止

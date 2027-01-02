@@ -42,6 +42,7 @@ pub mod notices;
 mod pace;
 pub mod pack;
 pub mod packages;
+pub mod played;
 pub mod playing;
 pub mod power;
 pub mod places;

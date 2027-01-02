@@ -3,15 +3,17 @@
 
 use crate::board::{self, Board};
 use crate::card::View;
+use crate::faces::games;
 use crate::live::Live;
 use crate::meter::{Eye, Meter, Sample};
 use crate::small::{Piece, Pill, Place};
 use crate::target::Target;
 use rustwin_core::config::{self, Config};
 use rustwin_core::gfx::{Bitmap, Gfx};
-use rustwin_core::i18n::tr;
+use rustwin_core::i18n::{fill, tr};
 use rustwin_core::ipc::{self, Command, GameOrder};
 use rustwin_core::log;
+use rustwin_core::played::{self, Game};
 use rustwin_core::playing::Playing;
 use rustwin_core::shell::images::ImageLoader;
 use rustwin_core::theme::{self, Theme};
@@ -92,6 +94,8 @@ struct Host {
     loader: ImageLoader,
     images: RefCell<HashMap<String, Option<Bitmap>>>,
     signs: RefCell<Signs>,
+    /// The last games, once they are known. Those of the last time are shown while it looks again.
+    games: RefCell<Option<Rc<Vec<Game>>>>,
     /// What is being done where nobody sees it.
     jobs: RefCell<HashMap<u64, Then>>,
     count: Cell<u64>,
@@ -286,6 +290,7 @@ pub fn start(order: GameOrder, front: HWND) -> Result<()> {
         loader: ImageLoader::new(hwnd, MSG_IMAGE, 1),
         images: RefCell::default(),
         signs: RefCell::default(),
+        games: RefCell::default(),
         jobs: RefCell::default(),
         count: Cell::default(),
     };
@@ -299,11 +304,11 @@ fn obey(order: GameOrder, front: HWND) {
     // What is asked for from the bar, or with its keys while it is open, is about its game.
     let target = || board::current().map_or_else(|| Target::of(front), |b| b.target.clone());
     match order {
-        GameOrder::Bar => match board::current() {
+        GameOrder::Bar | GameOrder::Pad => match board::current() {
             Some(board) => board.close(true),
             None => {
                 let begun = std::time::Instant::now();
-                if let Err(e) = Board::open(&view(), Target::of(front)) {
+                if let Err(e) = Board::open(&view(), Target::of(front), order == GameOrder::Pad) {
                     log!("bar: {e}");
                     board::lost();
                 }
@@ -318,6 +323,55 @@ fn obey(order: GameOrder, front: HWND) {
         GameOrder::Follow => look(),
     }
     settle();
+}
+
+// The last games.
+
+pub fn games() -> Option<Rc<Vec<Game>>> {
+    with(|h| h.games.borrow().clone())
+}
+
+fn have_games(games: Vec<Game>) {
+    with(|h| h.games.replace(Some(Rc::new(games))));
+    if let Some(board) = board::current() {
+        board.has_games();
+        board.repaint();
+    }
+}
+
+/// Some more than those that are seen, for one that is taken out to leave its place to another.
+const KNOWN: usize = games::SHOWN * 2;
+
+pub fn look_for_games() {
+    work(|| played::last(KNOWN), have_games);
+}
+
+/// Takes one out of the list. At once: the files come later.
+pub fn forget_game(game: Game) {
+    have_games(games().iter().flat_map(|all| all.iter()).filter(|g| g.key != game.key).cloned().collect());
+    work(
+        move || {
+            played::forget(&game);
+            played::last(KNOWN)
+        },
+        have_games,
+    );
+}
+
+/// Goes to a game, or opens it, which takes as long as its store wants.
+pub fn play(game: Game) {
+    if !game.running {
+        tell('\u{E7FC}', &fill(tr("Opening {}", "Abriendo {}"), &[&game.name]));
+    }
+    let name = game.name.clone();
+    work(
+        move || game.play(),
+        move |done| {
+            if !done {
+                tell('\u{E783}', &fill(tr("{} could not be opened", "No se pudo abrir {}"), &[&name]));
+            }
+        },
+    );
 }
 
 // What is over the game while it is played.

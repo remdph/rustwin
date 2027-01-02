@@ -357,9 +357,11 @@ pub struct RecordOptions {
 /// The game bar, and what it records.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct GameOptions {
-    /// Whether it answers to its keys, and to the Xbox button of a controller while there is a game.
+    /// Whether it answers to its keys, and to the Xbox button of a controller.
     pub on: bool,
     pub controller: bool,
+    /// Whether the button for captures of a controller takes them.
+    pub share: bool,
     /// How dark the game gets behind it.
     pub shade: f32,
     /// Whether how the computer is doing is always over the game.

@@ -427,6 +427,10 @@ Performance	Performance	Производительность
 The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	Игра и голосовой чат идут первыми. Пока вы играете, всё остальное спит.
 Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows распределяет компьютер по-своему.
 Capture	Captura	Снимок
+Running	En marcha	Работает
+Today	Hoy	Сегодня
+Yesterday	Ayer	Вчера
+{} days ago	Hace {} días	{} дня назад|{} дней назад
 GitHub answered something unexpected.	GitHub contestó algo inesperado.	GitHub ответил неожиданно.
 GitHub answered with the error	GitHub contestó con el error	GitHub ответил ошибкой
 GitHub asks to wait a while before trying again.	GitHub pide esperar un rato antes de intentarlo otra vez.	GitHub просит подождать немного перед повторной попыткой.
@@ -1041,11 +1045,11 @@ Text size	Tamaño del texto	Размер текста
 That of the active theme	El del tema activo	Как у активной темы
 The Print Screen key opens it	La tecla Impr Pant la abre	Клавиша PrtSc открывает её
 The Windows key opens	La tecla Windows abre	Клавиша Windows открывает
-The Xbox button of a controller offers to open Xbox on the Windows desktop	El botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	Кнопка Xbox на геймпаде предлагает открыть Xbox на рабочем столе Windows
-The Xbox button of a controller opens it while there is a game	El botón de Xbox del mando la abre mientras hay un juego	Кнопка Xbox на геймпаде открывает её, пока идёт игра
+The Xbox button of a controller opens it	El botón de Xbox del mando la abre	Кнопка Xbox на геймпаде открывает её
 The applications	Las aplicaciones	Приложения
 The arrows go through the pictures of the same folder	Las flechas pasan por las imágenes de la misma carpeta	Стрелки листают изображения в той же папке
 The best for each one	El mejor para cada uno	Лучший для каждого
+The capture button of a controller takes a picture, and records when it is held down	El botón de captura del mando hace una foto, y graba si lo mantienes pulsado	Кнопка «Поделиться» на геймпаде делает снимок, а при долгом нажатии записывает видео
 The cursor and the text glide	El cursor y el texto se deslizan	Курсор и текст плавно скользят
 The cursor blinks	El cursor parpadea	Курсор мигает
 The first one installed	El primero instalado	Первый установленный
@@ -1105,6 +1109,7 @@ What matters the most	Lo más importante	Самое важное
 What you say	Lo que tú dices	Ваши сообщения
 When a program of RustWin closes or stops answering	Cuando un programa de RustWin se cierra o deja de responder	Когда программа RustWin закрывается или перестаёт отвечать
 When a program tells something	Cuando un programa avisa de algo	Когда программа что-то сообщает
+When it does not open the game bar, the Xbox button of a controller offers to open Xbox on the Windows desktop	Cuando no abre la barra de juegos, el botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	Если игровая панель не открывается, кнопка Xbox на геймпаде предлагает открыть Xbox на рабочем столе Windows
 When there is a new version of RustWin	Cuando haya una versión nueva de RustWin	Когда выходит новая версия RustWin
 When there is more than one page	Cuando hay más de una página	Когда страниц больше одной
 When they were made	Cuándo se crearon	Дата создания
@@ -1326,16 +1331,13 @@ In {} days	Dentro de {} días	Через {} дня|Через {} дней
 MMMM yyyy	MMMM 'de' yyyy	MMMM yyyy
 No city with that name.	Ninguna ciudad con ese nombre.	Города с таким названием нет.
 Set date and time…	Ajustar fecha y hora…	Установить дату и время…
-Today	Hoy	Сегодня
 Tomorrow	Mañana	Завтра
 Week {} · day {}	Semana {} · día {}	Неделя {} · день {}
 World clock	Hora mundial	Мировое время
-Yesterday	Ayer	Вчера
 dddd, MMMM d	dddd d 'de' MMMM	dddd, d MMMM
 same time	misma hora	то же время
 week {}	semana {}	неделя {}
 {} day ago	Hace {} día	{} день назад
-{} days ago	Hace {} días	{} дня назад|{} дней назад
 Clear	Limpiar	Очистить
 Clipboard	Portapapeles	Буфер обмена
 It is not there any more.	Ya no está ahí.	Этого там больше нет.
@@ -1631,6 +1633,9 @@ Last {} s	Últimos {} s	Последние {} с
 Only the sound of the game	Solo el sonido del juego	Только звук игры
 Picture	Captura	Снимок
 Stop	Parar	Остановить
+Last games	Últimos juegos	Последние игры
+The games that you play will be here.	Aquí saldrán los juegos a los que juegues.	Здесь появятся игры, в которые вы играете.
+Games	Juegos	Игры
 Paused	En pausa	Приостановлено
 Performance	Rendimiento	Производительность
 Always over the game	Siempre sobre el juego	Всегда поверх игры
@@ -1649,6 +1654,8 @@ Waiting for a game	Esperando a un juego	Ожидание игры
 {} applications asleep	{} aplicaciones dormidas	{} приложений в спящем режиме
 {} free	{} libres	{} свободно
 No game in front	Ningún juego delante	Нет игры на переднем плане
+Opening {}	Abriendo {}	Открывается {}
+{} could not be opened	No se pudo abrir {}	Не удалось открыть {}
 Microphone off	Micrófono apagado	Микрофон выключен
 Microphone on	Micrófono activado	Микрофон включён
 Picture saved	Captura guardada	Снимок сохранён
@@ -1658,7 +1665,6 @@ The picture could not be saved	No se pudo guardar la captura	Не удалось
 There is nothing of this game yet	Todavía no hay nada de este juego	Пока ничего из этой игры нет
 They could not be saved	No se pudieron guardar	Не удалось сохранить
 Game	Juego	Игра
-Games	Juegos	Игры
 Screen	Pantalla	Экран
 It closed without answering.	Se cerró sin contestar.	Закрылось, не ответив.
 it is not installed.	no está instalado.	не установлен.
@@ -1784,7 +1790,6 @@ NVIDIA at maximum performance	NVIDIA al máximo rendimiento	NVIDIA на макс
 Only sleep while there is a game	Dormir solo mientras haya un juego	Усыплять только во время игры
 Power plan without savings	Plan de energía sin ahorro	План электропитания без экономии
 Recording · {} left	Grabando · quedan {}	Запись · осталось {}
-Running	En marcha	Работает
 Saving the recording…	Guardando la grabación…	Сохраняем запись…
 Show it	Mostrarla	Показать
 Stopped	Parado	Остановлено

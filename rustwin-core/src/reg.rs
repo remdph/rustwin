@@ -3,7 +3,7 @@
 use windows::Win32::Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, HANDLE, WIN32_ERROR};
 pub use windows::Win32::System::Registry::{HKEY, HKEY_CURRENT_USER as HKCU, HKEY_LOCAL_MACHINE as HKLM};
 use windows::Win32::System::Registry::{
-    KEY_NOTIFY, KEY_READ, KEY_WRITE, REG_BINARY, REG_DWORD, REG_NOTIFY_CHANGE_LAST_SET, REG_NOTIFY_CHANGE_NAME, REG_OPTION_VOLATILE, REG_ROUTINE_FLAGS, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegCloseKey, RegCreateKeyExW, RegDeleteKeyValueW,
+    KEY_NOTIFY, KEY_READ, KEY_WRITE, REG_BINARY, REG_DWORD, REG_NOTIFY_CHANGE_LAST_SET, REG_NOTIFY_CHANGE_NAME, REG_OPTION_VOLATILE, REG_ROUTINE_FLAGS, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RRF_RT_REG_QWORD, RRF_RT_REG_SZ, RegCloseKey, RegCreateKeyExW, RegDeleteKeyValueW,
     RegDeleteKeyW, RegEnumKeyExW, RegEnumValueW, RegGetValueW, RegOpenKeyExW, RegNotifyChangeKeyValue, RegQueryInfoKeyW, RegSetKeyValueW,
 };
 use windows::Win32::System::Threading::{CreateEventW, INFINITE, WaitForSingleObject};
@@ -28,6 +28,11 @@ fn read(root: HKEY, key: &str, name: &str, kind: REG_ROUTINE_FLAGS) -> Option<Ve
 pub fn dword(root: HKEY, key: &str, name: &str) -> Option<u32> {
     let data = read(root, key, name, RRF_RT_REG_DWORD)?;
     Some(u32::from_le_bytes(data.get(..4)?.try_into().ok()?))
+}
+
+pub fn qword(root: HKEY, key: &str, name: &str) -> Option<u64> {
+    let data = read(root, key, name, RRF_RT_REG_QWORD)?;
+    Some(u64::from_le_bytes(data.get(..8)?.try_into().ok()?))
 }
 
 pub fn binary(root: HKEY, key: &str, name: &str) -> Option<Vec<u8>> {

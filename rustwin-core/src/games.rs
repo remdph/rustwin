@@ -38,19 +38,25 @@ pub fn name(window: HWND, program: &Path) -> String {
 /// What those who make games with an engine forget to change.
 const GENERIC: [&str; 4] = ["BootstrapPackagedGame", "UnrealGame", "UE4Game", "Unity Playback Engine"];
 
+/// The name of the folder that a store gave to the game of a program.
 fn in_library(path: &str) -> Option<String> {
+    library_folder(path)?.rsplit_once('\\').map(|(_, name)| name.to_owned())
+}
+
+/// That folder, from the beginning.
+pub fn library_folder(path: &str) -> Option<String> {
     let low = path.to_lowercase();
     if !is_in_a_library(&low) {
         return None;
     }
     // The last one, for those that are inside another.
     let (at, mark) = LIBRARIES.iter().filter_map(|l| low.rfind(l).map(|at| (at, l))).max_by_key(|(at, l)| at + l.len())?;
-    let rest = path.get(at + mark.len()..)?;
-    rest.split_once('\\').map(|(folder, _)| folder.to_owned()).filter(|f| !f.is_empty())
+    let long = path.get(at + mark.len()..)?.find('\\').filter(|l| *l > 0)?;
+    path.get(..at + mark.len() + long).map(str::to_owned)
 }
 
 /// Without the marks of who owns the name.
-fn clean(name: &str) -> String {
+pub fn clean(name: &str) -> String {
     let name = ["(TM)", "(tm)", "(R)", "(r)", "™", "®", "©"].iter().fold(name.to_owned(), |n, mark| n.replace(mark, ""));
     name.split_whitespace().collect::<Vec<_>>().join(" ")
 }

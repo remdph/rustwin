@@ -2,7 +2,8 @@
 //! the keys.
 
 use crate::card::{Card, Face, View};
-use crate::faces::{captures::Captures, home::Home, meters::Meters, modes::Modes, sound::Sound};
+use crate::faces::{captures::Captures, games::Games, home::Home, meters::Meters, modes::Modes, sound::Sound};
+use crate::faces::nth;
 use crate::host::{self, Seat};
 use crate::{pad, seen};
 use crate::target::Target;
@@ -31,6 +32,8 @@ const BAR: f32 = 32.0;
 /// The cards that can be shown or put away, from top to bottom at each side.
 pub const LEFT: [&str; 2] = ["modes", "meters"];
 pub const RIGHT: [&str; 2] = ["captures", "sound"];
+/// The one under the home.
+const UNDER: &str = "games";
 
 pub struct Board {
     shade: HWND,
@@ -42,6 +45,10 @@ pub struct Board {
     chosen: Cell<Option<(&'static str, u64)>>,
     /// The window of a question of Windows is over it, and it does not close for that.
     asking: Cell<bool>,
+    /// It was opened with a controller, and something has to be chosen from the beginning.
+    chooses: Cell<bool>,
+    /// Where the mouse was the last time: a card that comes under it says that it moves, and it does not.
+    mouse: Cell<(i32, i32)>,
 }
 
 thread_local!(static BOARD: RefCell<Option<Rc<Board>>> = const { RefCell::new(None) });
@@ -74,7 +81,8 @@ fn darken(shade: HWND, from: f32, to: f32, ends: bool) {
 }
 
 impl Board {
-    pub fn open(view: &Rc<View>, target: Target) -> Result<()> {
+    /// `pad`: with a controller.
+    pub fn open(view: &Rc<View>, target: Target, pad: bool) -> Result<()> {
         register_class(SHADE, WNDCLASS_STYLES(0), Some(shade_proc));
         let (monitor, s) = (target.monitor.rect, target.monitor.scale);
         let ex = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED;
@@ -86,16 +94,18 @@ impl Board {
             let _ = SetPropW(shade, OVER, Some(HANDLE(target.window.0)));
         }
         let home = Card::new(view, "home", Box::new(Home::new(&target)), s, height(&monitor))?;
-        let board = Rc::new(Self { shade, target, view: view.clone(), home, cards: RefCell::default(), chosen: Cell::default(), asking: Cell::default() });
+        let (chooses, mouse) = (Cell::new(pad), Cell::new(mouse_now()));
+        let board = Rc::new(Self { shade, chooses, mouse, target, view: view.clone(), home, cards: RefCell::default(), chosen: Cell::default(), asking: Cell::default() });
         BOARD.set(Some(board.clone()));
         let _ = unsafe { ShowWindow(shade, SW_SHOWNOACTIVATE) };
         darken(shade, 0.0, view.config.game.shade.clamp(0.0, 90.0) * 2.55, false);
-        for name in LEFT.into_iter().chain(RIGHT) {
+        for name in [UNDER].into_iter().chain(LEFT).chain(RIGHT) {
             if host::seat(name).on {
                 board.add(name);
             }
         }
         board.bring_all();
+        board.has_games();
         tasks::take_foreground(board.home.hwnd);
         // Games keep the mouse inside them, and some do not let it go on their own.
         let _ = unsafe { ClipCursor(None) };
@@ -108,6 +118,7 @@ impl Board {
         Some(match name {
             "modes" => ("modes", Box::new(Modes::new())),
             "meters" => ("meters", Box::new(Meters::new(&self.target))),
+            "games" => ("games", Box::new(Games::new(self.target.key()))),
             "captures" => ("captures", Box::new(Captures::new(&self.target))),
             "sound" => ("sound", Box::new(Sound::new(self.view.gfx.clone()))),
             _ => return None,
@@ -129,7 +140,25 @@ impl Board {
     /// How far from the top the home ends, in device-independent pixels, with some space after it.
     pub fn below(&self) -> f32 {
         let covered = fullscreen(self.target.window).is_some();
-        EDGE + if covered { 0.0 } else { BAR } + self.home.size().1 as f32 / self.home.scale + BETWEEN
+        let under = self.under().map_or(0, |c| c.size().1) as f32 / self.home.scale;
+        EDGE + if covered { 0.0 } else { BAR } + self.home.size().1 as f32 / self.home.scale + BETWEEN + if under > 0.0 { under + BETWEEN } else { 0.0 }
+    }
+
+    /// The card under the home, if it is there and the user has not taken it somewhere else.
+    fn under(&self) -> Option<Rc<Card>> {
+        self.cards.borrow().iter().find(|c| c.name == UNDER).filter(|_| host::seat(UNDER).at.is_none()).cloned()
+    }
+
+    /// The last games may be known. With a controller, the first one is ready to be opened, or to go back to it.
+    pub fn has_games(&self) {
+        if !self.chooses.get() || self.is_shown(UNDER) && host::games().is_none() {
+            return;
+        }
+        self.chooses.set(false);
+        if self.chosen.get().is_none() {
+            let games = self.is_shown(UNDER) && host::games().is_some_and(|g| !g.is_empty());
+            self.choose(Some(if games { (UNDER, nth("game", 0)) } else { ("home", nth("card", 0)) }));
+        }
     }
 
     /// Where each card goes, and how tall it can be there.
@@ -141,9 +170,20 @@ impl Board {
         let (wide, tall) = self.home.size();
         let mut all = vec![(self.home.clone(), ((m.left + m.right - wide) / 2, top), tall)];
         let cards = self.cards.borrow();
+        let mut low = top + tall + far(BETWEEN);
+        if let Some(card) = cards.iter().find(|c| c.name == UNDER) {
+            let (w, h) = card.size();
+            match host::seat(UNDER).at {
+                Some(at) => all.push((card.clone(), kept(&m, (w, h), at), self.most())),
+                None => {
+                    all.push((card.clone(), ((m.left + m.right - w) / 2, low), self.most()));
+                    low += h + far(BETWEEN);
+                }
+            }
+        }
         for (names, right) in [(LEFT, false), (RIGHT, true)] {
             // The first goes under the home, and each one under the one before, wherever the user has left others.
-            let mut y = top + if width(&m) > wide + far(2.0 * (380.0 + 2.0 * EDGE)) { 0 } else { tall + far(BETWEEN) };
+            let mut y = if width(&m) > wide + far(2.0 * (380.0 + 2.0 * EDGE)) { top } else { low };
             let mut left = names.iter().filter(|n| cards.iter().any(|c| c.name == **n && host::seat(n).at.is_none())).count();
             for card in names.iter().filter_map(|n| cards.iter().find(|c| c.name == *n)) {
                 let (w, h) = card.size();
@@ -170,7 +210,7 @@ impl Board {
             card.move_to(at, room);
             if !unsafe { IsWindowVisible(card.hwnd) }.as_bool() {
                 let aside = match card.name {
-                    "home" => (0, -far),
+                    "home" | UNDER => (0, -far),
                     _ if at.0 + card.size().0 / 2 < middle => (-far, 0),
                     _ => (far, 0),
                 };
@@ -250,6 +290,20 @@ impl Board {
         }
     }
 
+    /// Goes to the first thing of the next card, or of the one before.
+    fn jump(&self, by: isize) {
+        let cards = self.cards.borrow();
+        let order: Vec<Rc<Card>> = std::iter::once(self.home.clone()).chain(LEFT.into_iter().chain([UNDER]).chain(RIGHT).filter_map(|n| cards.iter().find(|c| c.name == n).cloned())).collect();
+        drop(cards);
+        let now = self.chosen.get().and_then(|(name, _)| order.iter().position(|c| c.name == name));
+        let from = now.map_or(if by > 0 { -1 } else { 0 }, |n| n as isize);
+        // One may have nothing to choose.
+        let next = (1..=order.len() as isize).map(|n| &order[(from + by * n).rem_euclid(order.len() as isize) as usize]).find_map(|c| c.spots().first().map(|s| (c.name, s.id)));
+        if next.is_some() {
+            self.choose(next);
+        }
+    }
+
     fn press(&self, by: Option<f32>) -> bool {
         let Some((name, _)) = self.chosen.get() else { return false };
         let card = std::iter::once(&self.home).chain(self.cards.borrow().iter()).find(|c| c.name == name).cloned();
@@ -269,6 +323,13 @@ impl Board {
             VK_RIGHT => self.go((1.0, 0.0)),
             VK_UP => self.go((0.0, -1.0)),
             VK_DOWN | VK_TAB => self.go((0.0, 1.0)),
+            VK_NEXT => self.jump(1),
+            VK_PRIOR => self.jump(-1),
+            VK_DELETE => {
+                let games = host::games().filter(|_| self.chosen.get().is_some_and(|(name, _)| name == UNDER));
+                let Some(game) = games.and_then(|all| all.iter().enumerate().find(|(i, _)| self.chosen.get() == Some((UNDER, nth("game", *i)))).map(|(_, g)| g.clone())) else { return false };
+                host::forget_game(game);
+            }
             VK_RETURN | VK_SPACE => return self.press(None),
             _ => return false,
         }
@@ -340,9 +401,14 @@ pub fn key(key: VIRTUAL_KEY) -> bool {
     current().is_some_and(|b| b.on_key(key))
 }
 
+fn mouse_now() -> (i32, i32) {
+    let p = cursor();
+    (p.x, p.y)
+}
+
 /// The mouse is being used again.
 pub fn mouse() {
-    if let Some(board) = current().filter(|b| b.chosen.get().is_some()) {
+    if let Some(board) = current().filter(|b| b.mouse.replace(mouse_now()) != mouse_now() && b.chosen.get().is_some()) {
         board.choose(None);
     }
 }

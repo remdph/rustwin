@@ -226,10 +226,12 @@ pub enum GameOrder {
     Microphone = 6,
     /// Begins to have the last seconds ready, or not, and shows what was left over the game: when the session begins.
     Follow = 7,
+    /// As [`Self::Bar`], with the Xbox button of a controller: there may be no mouse at hand.
+    Pad = 8,
 }
 
 impl GameOrder {
-    const ALL: [(Self, &str); 7] = [
+    const ALL: [(Self, &str); 8] = [
         (Self::Bar, "--bar"),
         (Self::Picture, "--picture"),
         (Self::Record, "--record"),
@@ -237,6 +239,7 @@ impl GameOrder {
         (Self::Replay, "--replay"),
         (Self::Microphone, "--microphone"),
         (Self::Follow, "--follow"),
+        (Self::Pad, "--pad"),
     ];
 
     pub fn from_wparam(w: WPARAM) -> Option<Self> {

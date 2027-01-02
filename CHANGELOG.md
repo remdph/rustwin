@@ -2,6 +2,14 @@
 
 What changes in each version of RustWin. The newest one is first.
 
+## 0.11.1 — 2027-01-02
+
+- **The last games you played are in the game bar**, to go back to one or to open it as its store does: Steam, Epic, Riot, Xbox or on its own. With the mouse over one, its cross takes it out of the list. It is a card like the others, which you can move or put away. The list stays in your computer.
+- **The Xbox button works with controllers by Bluetooth.** With some of them Windows did not tell that it was pressed.
+- **The Xbox button of a controller always opens the game bar**, also without a game in front, and then with the last game ready to be opened with A. Before, without a game, it offered to go to the Windows desktop for the Xbox application. It does it again if you turn off *The Xbox button of a controller opens it* in *Settings → Games*.
+- **All of the game bar can be used with a controller.** The cross or the left stick go through it, A chooses and B closes it. New: `LB` and `RB` go from one card to another, X takes a game out of the list, and there is always something chosen when it is opened with the Xbox button.
+- **The capture button of a controller** takes a picture of the game, and held for half a second it records, or stops. It depends on Windows telling it, and with the controller of Xbox that we tried by Bluetooth it is not heard yet.
+
 ## 0.11.0 — 2027-01-02
 
 - **A game bar of its own**, with `Win+G` in any keyboard, `Cmd+G` and `Cmd+Esc` with the shortcuts of macOS, and the Xbox button of a controller. The one of Windows does not work without Explorer. It opens over the game with four cards that you can move, put away and go through with the keyboard or the controller:

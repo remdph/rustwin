@@ -21,10 +21,11 @@ pub struct Home {
 }
 
 /// The cards, as they are called here.
-fn cards() -> [(&'static str, char, &'static str); 4] {
+fn cards() -> [(&'static str, char, &'static str); 5] {
     [
         ("modes", '\u{EC4A}', tr("Mode", "Modo")),
         ("meters", '\u{E9D9}', tr("Performance", "Rendimiento")),
+        ("games", '\u{E7FC}', tr("Games", "Juegos")),
         ("captures", '\u{E722}', tr("Captures", "Capturas")),
         ("sound", '\u{E767}', tr("Sound", "Sonido")),
     ]
@@ -53,7 +54,7 @@ impl Home {
 
 impl Face for Home {
     fn width(&self) -> f32 {
-        724.0
+        super::games::WIDE
     }
 
     fn tall(&self) -> Option<f32> {
@@ -65,7 +66,7 @@ impl Face for Home {
         let (w, h) = (p.w, 64.0 * s);
         let side = 36.0 * s;
         let picture = rect(14.0 * s, (h - side) / 2.0, side, side);
-        match (host::image(&self.program, 64, true).filter(|_| !self.program.is_empty()), p.ui.canvas) {
+        match (host::image(&self.program, 128, true).filter(|_| !self.program.is_empty()), p.ui.canvas) {
             (Some(bitmap), Some(c)) => c.image(&bitmap, picture, 1.0),
             _ => p.ui.glyph('\u{E7FC}', picture, t.colors.text_secondary),
         }
@@ -106,7 +107,7 @@ impl Face for Home {
         }
         let board = board::current();
         let (tile, tall) = (84.0 * s, 50.0 * s);
-        let first = clock.left - 8.0 * s - 4.0 * tile;
+        let first = clock.left - 8.0 * s - cards().len() as f32 * tile;
         for (i, (name, glyph, title)) in cards().into_iter().enumerate() {
             let r = rect(first + i as f32 * tile + 2.0 * s, (h - tall) / 2.0, tile - 4.0 * s, tall);
             let on = board.as_ref().is_some_and(|b| b.is_shown(name));

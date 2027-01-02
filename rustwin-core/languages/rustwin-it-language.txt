@@ -427,6 +427,10 @@ Performance	Performance	Prestazioni
 The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	Il gioco e la chat vocale vanno per primi. Mentre giochi, il resto si sospende.
 Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows ripartisce il PC a modo suo.
 Capture	Captura	Cattura
+Running	En marcha	In esecuzione
+Today	Hoy	Oggi
+Yesterday	Ayer	Ieri
+{} days ago	Hace {} días	{} giorni fa
 GitHub answered something unexpected.	GitHub contestó algo inesperado.	GitHub ha risposto in modo imprevisto.
 GitHub answered with the error	GitHub contestó con el error	GitHub ha risposto con l'errore
 GitHub asks to wait a while before trying again.	GitHub pide esperar un rato antes de intentarlo otra vez.	GitHub chiede di attendere un po' prima di riprovare.
@@ -1041,11 +1045,11 @@ Text size	Tamaño del texto	Dimensione del testo
 That of the active theme	El del tema activo	Quello del tema attivo
 The Print Screen key opens it	La tecla Impr Pant la abre	Il tasto Stamp la apre
 The Windows key opens	La tecla Windows abre	Il tasto Windows apre
-The Xbox button of a controller offers to open Xbox on the Windows desktop	El botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	Il pulsante Xbox del controller propone di aprire Xbox sul desktop di Windows
-The Xbox button of a controller opens it while there is a game	El botón de Xbox del mando la abre mientras hay un juego	Il pulsante Xbox del controller la apre mentre c'è un gioco
+The Xbox button of a controller opens it	El botón de Xbox del mando la abre	Il pulsante Xbox del controller la apre
 The applications	Las aplicaciones	Le applicazioni
 The arrows go through the pictures of the same folder	Las flechas pasan por las imágenes de la misma carpeta	Le frecce scorrono le immagini della stessa cartella
 The best for each one	El mejor para cada uno	La migliore per ognuna
+The capture button of a controller takes a picture, and records when it is held down	El botón de captura del mando hace una foto, y graba si lo mantienes pulsado	Il pulsante Condividi del controller scatta un'immagine e registra se lo tieni premuto
 The cursor and the text glide	El cursor y el texto se deslizan	Il cursore e il testo scorrono
 The cursor blinks	El cursor parpadea	Il cursore lampeggia
 The first one installed	El primero instalado	Il primo installato
@@ -1105,6 +1109,7 @@ What matters the most	Lo más importante	Il più importante
 What you say	Lo que tú dices	Ciò che dici tu
 When a program of RustWin closes or stops answering	Cuando un programa de RustWin se cierra o deja de responder	Quando un programma di RustWin si chiude o smette di rispondere
 When a program tells something	Cuando un programa avisa de algo	Quando un programma segnala qualcosa
+When it does not open the game bar, the Xbox button of a controller offers to open Xbox on the Windows desktop	Cuando no abre la barra de juegos, el botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	Quando non apre la Barra di gioco, il pulsante Xbox del controller propone di aprire Xbox sul desktop di Windows
 When there is a new version of RustWin	Cuando haya una versión nueva de RustWin	Quando c'è una nuova versione di RustWin
 When there is more than one page	Cuando hay más de una página	Quando ci sono più pagine
 When they were made	Cuándo se crearon	Data di creazione
@@ -1326,16 +1331,13 @@ In {} days	Dentro de {} días	Tra {} giorni
 MMMM yyyy	MMMM 'de' yyyy	MMMM yyyy
 No city with that name.	Ninguna ciudad con ese nombre.	Nessuna città con quel nome.
 Set date and time…	Ajustar fecha y hora…	Imposta data e ora…
-Today	Hoy	Oggi
 Tomorrow	Mañana	Domani
 Week {} · day {}	Semana {} · día {}	Settimana {} · giorno {}
 World clock	Hora mundial	Orologio mondiale
-Yesterday	Ayer	Ieri
 dddd, MMMM d	dddd d 'de' MMMM	dddd d MMMM
 same time	misma hora	stessa ora
 week {}	semana {}	settimana {}
 {} day ago	Hace {} día	{} giorno fa
-{} days ago	Hace {} días	{} giorni fa
 Clear	Limpiar	Cancella
 Clipboard	Portapapeles	Appunti
 It is not there any more.	Ya no está ahí.	Non è più disponibile.
@@ -1631,6 +1633,9 @@ Last {} s	Últimos {} s	Ultimi {} s
 Only the sound of the game	Solo el sonido del juego	Solo il suono del gioco
 Picture	Captura	Screenshot
 Stop	Parar	Arresta
+Last games	Últimos juegos	Ultimi giochi
+The games that you play will be here.	Aquí saldrán los juegos a los que juegues.	Qui compariranno i giochi a cui giochi.
+Games	Juegos	Giochi
 Paused	En pausa	In pausa
 Performance	Rendimiento	Prestazioni
 Always over the game	Siempre sobre el juego	Sempre sopra il gioco
@@ -1649,6 +1654,8 @@ Waiting for a game	Esperando a un juego	In attesa di un gioco
 {} applications asleep	{} aplicaciones dormidas	{} applicazioni sospese
 {} free	{} libres	{} liberi
 No game in front	Ningún juego delante	Nessun gioco in primo piano
+Opening {}	Abriendo {}	Apertura di {}
+{} could not be opened	No se pudo abrir {}	Impossibile aprire {}
 Microphone off	Micrófono apagado	Microfono disattivato
 Microphone on	Micrófono activado	Microfono attivato
 Picture saved	Captura guardada	Screenshot salvato
@@ -1658,7 +1665,6 @@ The picture could not be saved	No se pudo guardar la captura	Impossibile salvare
 There is nothing of this game yet	Todavía no hay nada de este juego	Non c'è ancora nulla di questo gioco
 They could not be saved	No se pudieron guardar	Impossibile salvarli
 Game	Juego	Gioco
-Games	Juegos	Giochi
 Screen	Pantalla	Schermo
 It closed without answering.	Se cerró sin contestar.	Si è chiuso senza rispondere.
 it is not installed.	no está instalado.	non è installato.
@@ -1784,7 +1790,6 @@ NVIDIA at maximum performance	NVIDIA al máximo rendimiento	NVIDIA alle massime 
 Only sleep while there is a game	Dormir solo mientras haya un juego	Sospendi solo mentre c'è un gioco
 Power plan without savings	Plan de energía sin ahorro	Piano di alimentazione senza risparmio
 Recording · {} left	Grabando · quedan {}	Registrazione · mancano {}
-Running	En marcha	In esecuzione
 Saving the recording…	Guardando la grabación…	Salvataggio della registrazione…
 Show it	Mostrarla	Mostrala
 Stopped	Parado	Arrestato

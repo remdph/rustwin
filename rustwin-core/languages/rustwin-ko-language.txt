@@ -427,6 +427,10 @@ Performance	Performance	성능
 The game and the voice chat go first. While you play, the rest sleeps.	El juego y el chat de voz van primero. Mientras juegas, lo demás duerme.	게임과 음성 채팅이 먼저입니다. 게임하는 동안 나머지는 절전됩니다.
 Windows shares the computer out on its own.	Windows reparte el equipo a su manera.	Windows가 알아서 컴퓨터 자원을 나눕니다.
 Capture	Captura	캡처
+Running	En marcha	실행 중
+Today	Hoy	오늘
+Yesterday	Ayer	어제
+{} days ago	Hace {} días	{}일 전
 GitHub answered something unexpected.	GitHub contestó algo inesperado.	GitHub에서 예상치 못한 응답이 왔습니다.
 GitHub answered with the error	GitHub contestó con el error	GitHub에서 다음 오류를 보냈습니다
 GitHub asks to wait a while before trying again.	GitHub pide esperar un rato antes de intentarlo otra vez.	GitHub에서 잠시 기다린 후 다시 시도하라고 요청했습니다.
@@ -1041,11 +1045,11 @@ Text size	Tamaño del texto	텍스트 크기
 That of the active theme	El del tema activo	활성 테마의 모양
 The Print Screen key opens it	La tecla Impr Pant la abre	PrtSc 키로 열기
 The Windows key opens	La tecla Windows abre	Windows 키로 열리는 것
-The Xbox button of a controller offers to open Xbox on the Windows desktop	El botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	컨트롤러의 Xbox 버튼을 누르면 Windows 바탕 화면에서 Xbox 열기를 제안
-The Xbox button of a controller opens it while there is a game	El botón de Xbox del mando la abre mientras hay un juego	게임 중에 컨트롤러의 Xbox 버튼으로 열기
+The Xbox button of a controller opens it	El botón de Xbox del mando la abre	컨트롤러의 Xbox 버튼으로 엽니다
 The applications	Las aplicaciones	앱
 The arrows go through the pictures of the same folder	Las flechas pasan por las imágenes de la misma carpeta	방향키로 같은 폴더의 이미지 넘기기
 The best for each one	El mejor para cada uno	각각에 맞는 크기
+The capture button of a controller takes a picture, and records when it is held down	El botón de captura del mando hace una foto, y graba si lo mantienes pulsado	컨트롤러의 공유 버튼으로 이미지를 찍고, 누르고 있으면 녹화합니다
 The cursor and the text glide	El cursor y el texto se deslizan	커서와 텍스트가 미끄러짐
 The cursor blinks	El cursor parpadea	커서 깜박임
 The first one installed	El primero instalado	처음 설치된 것
@@ -1105,6 +1109,7 @@ What matters the most	Lo más importante	가장 중요한 항목
 What you say	Lo que tú dices	내 메시지
 When a program of RustWin closes or stops answering	Cuando un programa de RustWin se cierra o deja de responder	RustWin 프로그램이 종료되거나 응답하지 않을 때
 When a program tells something	Cuando un programa avisa de algo	프로그램이 알림을 보낼 때
+When it does not open the game bar, the Xbox button of a controller offers to open Xbox on the Windows desktop	Cuando no abre la barra de juegos, el botón de Xbox del mando ofrece abrir Xbox en el escritorio de Windows	게임 바가 열리지 않으면 컨트롤러의 Xbox 버튼으로 Windows 바탕 화면에서 Xbox 열기를 제안합니다
 When there is a new version of RustWin	Cuando haya una versión nueva de RustWin	RustWin 새 버전이 있을 때
 When there is more than one page	Cuando hay más de una página	페이지가 여러 개일 때
 When they were made	Cuándo se crearon	만든 날짜
@@ -1326,16 +1331,13 @@ In {} days	Dentro de {} días	{}일 후
 MMMM yyyy	MMMM 'de' yyyy	yyyy'년' M'월'
 No city with that name.	Ninguna ciudad con ese nombre.	그 이름의 도시가 없습니다.
 Set date and time…	Ajustar fecha y hora…	날짜 및 시간 설정…
-Today	Hoy	오늘
 Tomorrow	Mañana	내일
 Week {} · day {}	Semana {} · día {}	{}주 · {}일
 World clock	Hora mundial	세계 시계
-Yesterday	Ayer	어제
 dddd, MMMM d	dddd d 'de' MMMM	M'월' d'일' dddd
 same time	misma hora	같은 시간
 week {}	semana {}	{}주
 {} day ago	Hace {} día	{}일 전
-{} days ago	Hace {} días	{}일 전
 Clear	Limpiar	지우기
 Clipboard	Portapapeles	클립보드
 It is not there any more.	Ya no está ahí.	더 이상 그곳에 없습니다.
@@ -1631,6 +1633,9 @@ Last {} s	Últimos {} s	마지막 {}초
 Only the sound of the game	Solo el sonido del juego	게임 소리만
 Picture	Captura	캡처
 Stop	Parar	중지
+Last games	Últimos juegos	최근 게임
+The games that you play will be here.	Aquí saldrán los juegos a los que juegues.	플레이한 게임이 여기에 표시됩니다.
+Games	Juegos	게임
 Paused	En pausa	일시 중지됨
 Performance	Rendimiento	성능 모니터
 Always over the game	Siempre sobre el juego	항상 게임 위에
@@ -1649,6 +1654,8 @@ Waiting for a game	Esperando a un juego	게임 실행 대기 중
 {} applications asleep	{} aplicaciones dormidas	절전 상태 앱 {}개
 {} free	{} libres	{} 사용 가능
 No game in front	Ningún juego delante	앞에 실행 중인 게임 없음
+Opening {}	Abriendo {}	{} 여는 중
+{} could not be opened	No se pudo abrir {}	{}을(를) 열 수 없습니다
 Microphone off	Micrófono apagado	마이크 꺼짐
 Microphone on	Micrófono activado	마이크 켜짐
 Picture saved	Captura guardada	캡처 저장됨
@@ -1658,7 +1665,6 @@ The picture could not be saved	No se pudo guardar la captura	캡처를 저장할
 There is nothing of this game yet	Todavía no hay nada de este juego	이 게임의 기록이 아직 없음
 They could not be saved	No se pudieron guardar	저장할 수 없음
 Game	Juego	게임
-Games	Juegos	게임
 Screen	Pantalla	화면
 It closed without answering.	Se cerró sin contestar.	응답 없이 닫혔습니다.
 it is not installed.	no está instalado.	설치되어 있지 않습니다.
@@ -1784,7 +1790,6 @@ NVIDIA at maximum performance	NVIDIA al máximo rendimiento	NVIDIA 최대 성능
 Only sleep while there is a game	Dormir solo mientras haya un juego	게임이 있는 동안에만 절전
 Power plan without savings	Plan de energía sin ahorro	절약 없는 전원 계획
 Recording · {} left	Grabando · quedan {}	기록 중 · {} 남음
-Running	En marcha	실행 중
 Saving the recording…	Guardando la grabación…	기록을 저장하는 중…
 Show it	Mostrarla	보기
 Stopped	Parado	중지됨

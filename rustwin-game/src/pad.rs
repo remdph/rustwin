@@ -1,4 +1,5 @@
-//! The controller, while the bar is open: the cross goes through it, A chooses and B closes it.
+//! The controller, while the bar is open: the cross or the stick go through it, A chooses, B closes it, the buttons above
+//! the triggers go from one card to another, and X takes a game out of the list.
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
@@ -20,7 +21,9 @@ struct State {
     right: [i16; 2],
 }
 
-const CROSS: [(u16, VIRTUAL_KEY); 6] = [(1, VK_UP), (2, VK_DOWN), (4, VK_LEFT), (8, VK_RIGHT), (0x1000, VK_RETURN), (0x2000, VK_ESCAPE)];
+const KEYS: [(u16, VIRTUAL_KEY); 9] = [
+    (1, VK_UP), (2, VK_DOWN), (4, VK_LEFT), (8, VK_RIGHT), (0x1000, VK_RETURN), (0x2000, VK_ESCAPE), (0x4000, VK_DELETE), (0x100, VK_PRIOR), (0x200, VK_NEXT),
+];
 /// How far the stick goes before it counts.
 const FAR: i16 = 18_000;
 /// What is held goes on after a while, and then quickly.
@@ -44,7 +47,7 @@ struct Held(Option<(u16, Instant)>);
 
 impl Held {
     fn look(&mut self, before: u16, now: u16, at: Instant) -> Option<VIRTUAL_KEY> {
-        if let Some((bit, key)) = CROSS.into_iter().find(|(bit, _)| now & !before & bit != 0) {
+        if let Some((bit, key)) = KEYS.into_iter().find(|(bit, _)| now & !before & bit != 0) {
             self.0 = Some((bit, at + FIRST));
             return Some(key);
         }
@@ -58,7 +61,7 @@ impl Held {
             return None;
         }
         self.0 = Some((bit, at + NEXT));
-        CROSS.into_iter().find(|(b, _)| *b == bit).map(|(_, key)| key)
+        KEYS.into_iter().find(|(b, _)| *b == bit).map(|(_, key)| key)
     }
 }
 
